@@ -1,0 +1,23 @@
+.DS_Store
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.vscode/
+.idea/
+# 비밀값
+.env
+.env.*
+!.env.example
+mosquitto_passwd
+# 모델·가중치 (드라이브로 공유)
+*.pt
+*.onnx
+*.engine
+*.gguf
+*.safetensors
+# 빌드·로그
+build/
+runs/
+*.log
