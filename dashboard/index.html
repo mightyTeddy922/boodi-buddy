@@ -1,0 +1,20 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>부디버디</title>
+<style>body{font:16px system-ui;max-width:720px;margin:24px auto;padding:0 16px;color:#14285a}
+#state{display:flex;flex-wrap:wrap;gap:8px}#state span{background:#e8eef8;border-radius:8px;padding:6px 10px}
+form{display:flex;gap:8px;margin:16px 0}input{flex:1;padding:10px;font:inherit}button{padding:10px 18px;font:inherit}
+#report p:first-child{font-size:1.4em}pre{font-size:12px;white-space:pre-wrap;background:#f5f5f5;padding:10px}</style>
+<h1>부디버디</h1><div id="state">연결 대기 중</div>
+<form><input maxlength="200" placeholder="말 걸기 (예: 이제 자자)" aria-label="말 걸기"><button>보내기</button></form>
+<div id="report"></div><h2>판단 기록</h2><pre id="log"></pre>
+<script>
+const $=s=>document.querySelector(s);
+async function refresh(){try{const d=await(await fetch('/api')).json(),s=d.state,v=s.sensors||{};
+if(s.name)$('#state').replaceChildren(...[s.name,'포만감 '+s.satiety,'체력 '+s.health,s.sleeping?'자는 중':'깨어 있음',
+'코인 '+s.coins,'티켓 '+s.tickets,'온도 '+(v.temp??'-'),'습도 '+(v.hum??'-')].map(t=>Object.assign(document.createElement('span'),{textContent:t})));
+$('#report').replaceChildren(...d.report.map(r=>Object.assign(document.createElement('p'),{textContent:r.text})));
+$('#log').textContent=d.log.map(l=>l.error&&!l.ctx?l.error:`[${l.source} ${l.ms}ms] ${l.ctx.event} → ${JSON.stringify(l.call)} ${l.rejected||''}`).join('\n')}catch(e){}}
+$('form').onsubmit=async e=>{e.preventDefault();const i=$('input');
+const r=await fetch('/api/say',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:i.value})});if(r.ok)i.value=''};
+setInterval(refresh,500);refresh();
+</script></html>

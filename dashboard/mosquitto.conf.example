@@ -1,0 +1,4 @@
+# Jetson 안에서만 접속. 비밀번호 파일: mosquitto_passwd -c mosquitto_passwd boodi
+listener 1883 127.0.0.1
+allow_anonymous false
+password_file /etc/mosquitto/mosquitto_passwd

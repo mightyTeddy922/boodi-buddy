@@ -1,0 +1,25 @@
+{
+  "thresholds": {"hot": 28, "humid": 70, "dark": 300, "hysteresis": 2, "dark_hysteresis": 40, "shake_cooldown_s": 5},
+  "vision": {"model": "yolo11n.pt", "camera": 0, "confidence": 0.5, "window": 5, "needed": 3, "timeout_s": 15},
+  "llm": {"url": "http://127.0.0.1:8080/v1/chat/completions", "timeout_s": 5},
+  "characters": {
+    "상상부기": {"식탐": 80, "활발함": 30, "까칠함": 20, "likes": ["banana"], "dislikes": ["broccoli"], "tier": 2},
+    "한성냥이": {"식탐": 40, "활발함": 60, "까칠함": 80, "likes": ["apple"], "dislikes": ["carrot"], "tier": 2},
+    "상찌": {"식탐": 50, "활발함": 90, "까칠함": 30, "likes": ["broccoli", "carrot"], "dislikes": ["orange"], "tier": 2}
+  },
+  "game": {"feed_gain": 45, "satiety_loss_per_hour": 10, "health_loss_per_hour": 5, "start_coins": 0, "start_tickets": 0,
+           "coins_per_minute": 2, "coins_per_place": 20, "special_bonus": 30},
+  "shop": [
+    {"id": "potion_s", "label": "POTION S", "price": 20, "kind": "potion", "heal": 20},
+    {"id": "potion_l", "label": "POTION L", "price": 50, "kind": "potion", "heal": 60},
+    {"id": "room_1", "label": "ROOM 1", "price": 80, "kind": "room"},
+    {"id": "room_2", "label": "ROOM 2", "price": 80, "kind": "room"},
+    {"id": "wear_1", "label": "WEAR 1", "price": 120, "kind": "wear"},
+    {"id": "wear_2", "label": "WEAR 2", "price": 120, "kind": "wear"}
+  ],
+  "places": [
+    {"name": "상상부기 동상", "lat": null, "lon": null, "special": true},
+    {"name": "지점 2 (미정)", "lat": null, "lon": null, "special": false},
+    {"name": "지점 3 (미정)", "lat": null, "lon": null, "special": false}
+  ]
+}

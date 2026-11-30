@@ -1,0 +1,5 @@
+pyserial>=3.5
+paho-mqtt>=2.0
+# Jetson에서는 NVIDIA용 torch를 먼저 설치한 뒤 설치할 것
+# ultralytics
+# opencv-python
