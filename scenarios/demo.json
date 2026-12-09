@@ -1,0 +1,13 @@
+{
+  "name": "시연 리허설용 기본 시나리오",
+  "steps": [
+    {"at": 0,  "do": "normal"},
+    {"at": 3,  "do": "btn OK"},
+    {"at": 6,  "do": "shake"},
+    {"at": 9,  "do": "hot"},
+    {"at": 12, "do": "shake"},
+    {"at": 15, "do": "dark"},
+    {"at": 18, "do": "bright"},
+    {"at": 20, "do": "walk 25 statue"}
+  ]
+}
