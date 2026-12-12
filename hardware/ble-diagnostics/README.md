@@ -19,7 +19,7 @@ GPS ── UART D0 ───→ Nano ── walk Notify ───→ Jetson (산
 ```
 
 - **USB**는 Nano 펌웨어 업로드와 전원 공급에 쓴다. 센서 수신이나 액션 제어에 `pyserial`, `/dev/ttyACM*`, `Serial.read()`를 사용하지 않는다. BLE 연결 실패 시 연결 끊김을 표시하고 재검색한다. USB 또는 가상 데이터로 자동 전환하지 않는다.
-- **UART**는 게임기 내부의 GPS → Nano 경로다. `Serial1.begin(9600)`과 D0(RX)는 유지한다. Uno는 현재 GPS 전원만 공급한다.
+- **UART**는 게임기 내부의 GPS → Nano 경로다. `Serial1.begin(9600)`과 D0(RX)는 유지한다. Uno는 GPS 전원만 공급한다.
 - **웹캠**은 Jetson이 직접 읽는다. 웹 화면에는 Jetson이 확정한 상태를 Flask와 MQTT로 전달한다. Pi 브로커가 중단돼도 Nano와 Jetson의 BLE 제어는 유지한다.
 
 ### 구현에 들어가기 전 결정할 두 가지
@@ -43,7 +43,18 @@ GPS ── UART D0 ───→ Nano ── walk Notify ───→ Jetson (산
 | GY-NEO6MV2 | TX → Nano D0(RX), GPS RX 미연결, VCC → USB로 켠 Uno 5V, Uno·Nano·GPS 공통 GND | 9,600bps. 시야 내 위성 6개, 위치 계산 5개로 좌표 확정. 캠퍼스 방문 판정은 별도 검증 필요 |
 | 웹캠 | Jetson USB, 실측 당시 `/dev/video0` | 3프레임 수신 확인. 음식 검출 및 모델 정확도는 별도 검증 |
 
-**전원 및 핀 확인** — 배선 변경 전 전원을 끈다. Nano GPIO는 3.3V 전용이다. GPS TX와 부저 S의 신호 레벨을 확인하고 Uno 5V와 Nano 3V3 레일을 분리한다. Nano의 5V 핀은 기본 USB 급전을 가정하지 않는다. 모듈별 소비 전류, 합산 전류와 기판 정격을 검토한다. 휴대용 최종 전원은 아직 미확정이다.
+### 확정 배선 — Uno로 GPS 전원 공급
+
+**시연과 휴대용 구성 모두 Arduino Uno를 필수로 포함한다.** 납땜 없이 사용하는 구성으로, Nano의 VUSB 점퍼를 변경하지 않는다. Uno에는 별도 스케치나 Jetson 통신 코드가 필요 없다.
+
+| 연결 | 역할 |
+|---|---|
+| USB 전원 → Uno USB 포트 → Uno 5V 핀 → GPS VCC | GPS에 전원 공급 |
+| USB 전원 → Nano USB 포트 | 센서 처리와 BLE 통신을 담당하는 Nano에 전원 공급 |
+| Uno GND ↔ GPS GND ↔ Nano GND | 세 장치의 기준 전위 공유 |
+| GPS TX → Nano D0(RX) | 3.3V UART 신호로 위치 데이터 수신. GPS RX는 비워 둔다 |
+
+전원을 끈 상태에서 배선한다. Uno 5V 레일과 Nano 3V3 레일은 분리한다. Nano GPIO에는 3.3V 신호만 연결하고, 모듈 정격과 합산 전류를 확인한다. 산책 중에는 보조배터리로 두 보드의 USB 전원을 모두 유지한다. BLE 연결이 살아 있어도 Uno의 전원이 끊기면 GPS 데이터가 멈추므로 두 상태를 따로 확인한다.
 
 **부저** — 기획안은 2핀 예시다. 실제 3핀 모듈은 제품 핀맵을 확인한 뒤 S → D3, VCC → 모듈 정격 전원, − → 공통 GND로 연결한다. 가운데 핀이 항상 VCC라고 가정하지 않는다. 2핀 부품은 D3 직접 구동이 가능한 정격일 때만 사용한다. 상승음 테스트는 제어 방식만 검증한다.
 
@@ -125,7 +136,7 @@ python3 -B -m unittest -q       # 모의 데이터 및 파서 검사
 
 ### 실물 통합 완료 기준
 
-- [ ] Nano에 별도 전원을 공급하고 Jetson과의 USB 데이터 케이블을 분리해도 BLE Notify, Write, 실행 ACK가 동작한다. GPS 전원과 공통 GND는 유지한다.
+- [ ] Nano에 별도 전원을 공급하고 Jetson과의 USB 데이터 케이블을 분리해도 BLE Notify, Write, 실행 ACK가 동작한다. Uno의 USB 전원과 공통 GND를 유지하고 GPS의 유효 GGA/RMC 수신도 함께 확인한다.
 - [ ] BLE를 끄면 끊김이 표시되고 시리얼·가상값으로 전환되지 않는다. 재연결하면 새 센서값이 표시된다.
 - [ ] TFT 애니메이션과 부저가 동작하는 동안 DHT11 새 측정 10회, GPS 문장 수신, D5 눌림·해제 10회를 함께 검사한다. 오류와 누락 건수를 기록한다.
 - [ ] 시뮬레이터와 실물에 같은 명령을 주고 같은 이벤트 형식과 ACK 처리를 확인한다. 잘못된 길이, ACK 유실, 중복 명령도 검사한다.
