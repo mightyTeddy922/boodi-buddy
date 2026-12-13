@@ -2,6 +2,8 @@
 
 import json
 import os
+import re
+from dataclasses import dataclass, field
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from time import monotonic_ns, time
@@ -12,6 +14,22 @@ STATUS_FILE = "runtime-status.json"
 STATUS_INTERVAL = 5
 STATUS_EXPIRY = 3 * STATUS_INTERVAL
 ACTION_MS = 4 * 160
+FAILED_PHOTO_TTL = 300
+PHOTO_REASONS = ("unconfirmed", "multiple", "low_confidence")
+
+
+@dataclass(frozen=True)
+class FailedFoodPhoto:
+    photo_id: str
+    jpeg: bytes = field(repr=False)
+    reason: str
+    captured_at: int = field(default_factory=lambda: int(time()))
+
+    def active(self) -> bool:
+        return 0 <= time() - self.captured_at < FAILED_PHOTO_TTL
+
+    def metadata(self) -> dict[str, str | int]:
+        return {"id": self.photo_id, "reason": self.reason, "captured_at": self.captured_at}
 
 
 def write_local_file(path: Path, data: str, *, durable: bool = False) -> None:
@@ -35,10 +53,13 @@ def write_local_file(path: Path, data: str, *, durable: bool = False) -> None:
 
 def write_runtime_status(path: Path, online: bool, connected: bool, env: dict[str, float] | None,
                          vision: VisionResult | None = None, *, walking: bool = False,
-                         action: dict[str, int | str] | None = None) -> None:
+                         action: dict[str, int | str] | None = None,
+                         failed_photo: FailedFoodPhoto | None = None) -> None:
     write_local_file(path, json.dumps({
         "recorded_at": time(), "online": online, "arduino_connected": connected, "env": env,
         "vision": vision.payload() if vision is not None else None,
+        "food_photo_id": vision.photo_id if vision is not None else None,
+        "failed_food_photo": failed_photo.metadata() if failed_photo and failed_photo.active() else None,
         "walking": walking, "action": action,
     }))
 
@@ -85,6 +106,14 @@ def read_runtime_status(path: Path) -> tuple[dict[str, object], dict[str, float]
     system: dict[str, object] = {"online": True, "arduino_connected": connected,
                                  "walking": connected and record.get("walking") is True}
     action = active_action(record.get("action")) if connected else None
+    photo_id = record.get("food_photo_id")
+    if vision and vision.confirmed and isinstance(photo_id, str) and re.fullmatch("[0-9a-f]{32}", photo_id):
+        system["food_photo_id"] = photo_id
+    failed = record.get("failed_food_photo")
+    if (connected and isinstance(failed, dict) and isinstance(failed.get("id"), str)
+            and re.fullmatch("[0-9a-f]{32}", failed["id"]) and failed.get("reason") in PHOTO_REASONS
+            and type(failed.get("captured_at")) is int and 0 <= time() - failed["captured_at"] < FAILED_PHOTO_TTL):
+        system["failed_food_photo"] = {key: failed[key] for key in ("id", "reason", "captured_at")}
     if action is not None:
         system["action"] = action
     return system, env, vision

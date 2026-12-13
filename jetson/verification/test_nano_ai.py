@@ -9,14 +9,15 @@ import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from contextlib import closing
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(1, str(ROOT / "simulator"))
 from jetson.ai_bridge import AIEventBridge
 from jetson.game_data import history
-from jetson.runtime_session import GameSession
+from jetson.command_processor import CommandProcessor
+from jetson.runtime_session import GameSession, PendingBell
 from jetson.runtime_status import STATUS_FILE, read_runtime_status
 from jetson.runtime_store import RuntimeStore, CommandIds
 from jetson.satiety import SatietyClock
@@ -224,6 +225,8 @@ class NanoAITests(unittest.IsolatedAsyncioTestCase):
         self.feed(s)
         await self.until(lambda: len(self.records()) == 2 and self.records()[-1][0] == "success")
         self.assertEqual(self.store.state().satiety, 20)
+        # DB 완료 직후에도 세션이 포만감 시계를 갱신 중일 수 있다. 가상 시간 이동 전 큐를 비운다.
+        await self.advance(s, 0)
         await self.advance(s, 59)
         self.assertEqual(self.store.state().satiety, 20)
         await self.advance(s, 1)
@@ -340,6 +343,64 @@ class NanoAITests(unittest.IsolatedAsyncioTestCase):
         status, _, text, _ = await self.wait_record()
         self.assertEqual((status, text, self.store.state().satiety), ("unknown", None, 30))
         self.assertNotIn("action", read_runtime_status(self.path.with_name(STATUS_FILE))[0])
+
+    async def test_web_camera_uses_one_food_event_per_feed_message(self):
+        session, _ = await self.connect()
+        session._detect = AsyncMock(side_effect=[
+            VisionResult(None, 0, 5, photo=b"private-scene", photo_id="a"*32),
+            VisionResult("banana", .9, 5, photo=b"private-food", photo_id="b"*32),
+        ])
+        bell = PendingBell()
+        bell.attach(asyncio.get_running_loop(), session)
+        processor = CommandProcessor(self.path, bell.ring, camera_session=bell.camera_session)
+
+        def completed(key):
+            return any(topic == "boodi/chat/out" and payload.get("request_id") == key
+                       for topic, payload in self.messages)
+
+        self.assertEqual(processor.submit("plain", "밥 먹었어?")[0], 202)
+        await self.until(lambda: completed("plain"))
+        session._detect.assert_not_awaited()
+        self.assertEqual(processor.submit("plain", "밥주기")[0], 409)
+        for key, text in (("miss", "밥 먹자!"), ("hit", "밥주기")):
+            self.assertEqual(processor.submit(key, text)[0], 202)
+            self.assertEqual(processor.submit(key, text)[0], 202)
+            await self.until(lambda: completed(key))
+            self.assertEqual(processor.submit(key, text)[0], 202)
+            self.assertEqual(processor.submit(key, "재워줘")[0], 409)
+        self.assertEqual(session._detect.await_count, 2)
+        self.assertEqual([v["event"] for v in self.runtime.inputs], ["user_command", "food_seen", "food_seen"])
+        self.assertIsNone(self.runtime.inputs[1]["vision"]["food"])
+        self.assertEqual(self.runtime.inputs[2]["vision"]["food"], "banana")
+        self.assertEqual(self.store.state().satiety, 50)
+        self.assertEqual(bell.food_photo("a"*32), b"private-scene")
+        self.assertEqual(bell.food_photo("b"*32), b"private-food")
+        rows = self.sql("SELECT input_json FROM game_events")
+        self.assertEqual(len(rows), 3)
+        self.assertNotIn("private-", str(rows) + str(self.runtime.inputs) + str(self.messages))
+        bell.detach(session)
+        self.assertEqual(processor.submit("offline", "밥 줄게")[0], 503)
+
+    async def test_web_camera_unavailable_explains_the_failure(self):
+        processor = CommandProcessor(self.path, lambda _: None, camera_session=lambda: "session")
+        processor.submit("offline-test", "밥주기")
+        rec = self.bridge.run_pending_event(self.bridge.pending_events()[0], Mock(), camera_session="session",
+                                            capture_food=lambda: (None, "vision_unavailable"))
+        self.assertEqual(rec["db_status"], "failed")
+        self.assertIn("웹캠", self.sql("SELECT report_text FROM game_events")[0][0])
+        self.assertFalse(self.runtime.inputs)
+
+    async def test_web_camera_does_not_fire_after_delay_or_reconnect(self):
+        processor = CommandProcessor(self.path, lambda _: None, camera_session=lambda: "first")
+        capture = Mock()
+        for key, current in (("old", "first"), ("changed", "second")):
+            processor.submit(key, "밥 줄게")
+            if key == "old":
+                self.sql("UPDATE game_events SET created_at='2000-01-01 12:00:00'")
+            rec = self.bridge.run_pending_event(self.bridge.pending_events()[0], Mock(),
+                                                camera_session=current, capture_food=capture)
+            self.assertEqual(rec["db_status"], "failed")
+        capture.assert_not_called()
 
     async def test_feed_success_and_duplicate(self):
         s,_ = await self.connect()
@@ -560,9 +621,10 @@ class VisionHTTPTests(unittest.TestCase):
         camera=Mock()
         camera.s=None
         model.wait_for_food.side_effect=[
-            {"food":"banana","conf":.4999,"latency_ms":3,"person":True},
-            {"food":"multiple","conf":.9,"latency_ms":4,"person":False},
-            {"food":None,"conf":0,"latency_ms":3,"person":None},
+            {"food":"banana","conf":.4999,"latency_ms":3,"person":True,
+             "photo":b"\xff\xd8\xff" + b"x"*2048 + b"\xff\xd9"},
+            {"food":"multiple","conf":.9,"latency_ms":4,"person":False,"photo":b"\xff\xd8\xffmany\xff\xd9"},
+            {"food":None,"conf":0,"latency_ms":3,"person":None,"photo":b"\xff\xd8\xffnone\xff\xd9"},
             {"food":None,"conf":0,"latency_ms":None,"person":None},
             ValueError("camera failure")]
         detector=Detector(model,"0",3,Mock(return_value=camera))
@@ -573,6 +635,12 @@ class VisionHTTPTests(unittest.TestCase):
                 client=VisionClient(2,"127.0.0.1",server.server_port)
                 a,b,c=client.detect(),client.detect(),client.detect()
                 self.assertEqual((a.food,a.conf,a.person),("banana",.4999,True))
+                self.assertEqual(len(a.photo),2053)
+                self.assertNotIn("photo",a.detection_payload())
+                self.assertNotIn("photo_id",a.payload())
+                self.assertEqual(b.photo,b"\xff\xd8\xffmany\xff\xd9")
+                self.assertEqual(c.photo,b"\xff\xd8\xffnone\xff\xd9")
+                self.assertNotIn("photo",c.detection_payload())
                 self.assertEqual((b.food,b.person),("multiple",False))
                 self.assertIsNone(c.food)
                 self.assertGreaterEqual(c.latency_ms,0)

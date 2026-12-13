@@ -55,7 +55,7 @@ async (page) => {
     await (await accepted).finished();
     await view.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     if (queries !== 1 || await view.locator("#chat-status").textContent() !== "완료" ||
-        await view.locator("#check-chat").isVisible() || await view.locator("#chat button").isDisabled()) {
+        await view.locator("#check-chat").count() || await view.locator("#chat button").isDisabled()) {
       throw new Error("접수 응답이 먼저 도착한 최종 결과를 덮어썼습니다.");
     }
     return "가상 MQTT 결과와 HTTP 조회가 202 응답보다 먼저 끝나는 경우 통과";

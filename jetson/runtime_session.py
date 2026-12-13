@@ -3,6 +3,7 @@
 import asyncio
 import sqlite3
 import threading
+from dataclasses import replace
 from time import monotonic, monotonic_ns
 from uuid import uuid4
 from collections.abc import Awaitable, Callable, Mapping
@@ -13,9 +14,10 @@ from simulator.ble_codec import (
 )
 
 from jetson.runtime_store import CommandIds, Pet, RuntimeStore
-from jetson.runtime_status import STATUS_FILE, write_runtime_status
+from jetson.runtime_status import STATUS_FILE, FailedFoodPhoto, write_runtime_status
 from jetson.satiety import SatietyClock
 from jetson.vision_result import VisionResult, VisionUnavailable
+from llm import thresholds as T
 
 Payload = Mapping[str, int | str | bool | float | list[str]]
 Publish = Callable[[str, Payload], None]
@@ -54,6 +56,25 @@ class PendingBell:
             return False
         loop.call_soon_threadsafe(session.notify_pending)
         return True
+
+    def camera_session(self) -> str | None:
+        with self._lock:
+            session = self._session
+            if not session or session.closed or not session.connected or session.walking:
+                return None
+            return session._session_id
+
+    def food_photo(self, photo_id: str) -> bytes | None:
+        """현재 세션의 음식 또는 아직 만료되지 않은 실패 사진만 읽는다."""
+        with self._lock:
+            session = self._session
+            if session is None or session.closed or not session.connected:
+                return None
+            failed = session.failed_photo
+            if failed and failed.photo_id == photo_id and failed.active():
+                return failed.jpeg
+            vision = session.vision
+            return vision.photo if vision and vision.photo_id == photo_id else None
 
 
 class GameSession:
@@ -95,6 +116,7 @@ class GameSession:
         self._satiety = satiety or SatietyClock()
         self._tick_queued = False
         self.vision: VisionResult | None = None
+        self.failed_photo: FailedFoodPhoto | None = None
 
     def fresh_environment(self) -> dict[str, float] | None:
         """AI 판단에 쓸 온습도. 마지막 수신이 env_max_age초보다 오래되면 None(입력 없음)으로 본다."""
@@ -130,8 +152,11 @@ class GameSession:
             pass  # 다음 점검 때 경과 시간을 합산한다.
 
     def update_status(self) -> None:
+        if self.failed_photo and not self.failed_photo.active():
+            self.failed_photo = None
         write_runtime_status(self._store.directory / STATUS_FILE, True, self.connected and not self.closed,
-                             self.environment, self.vision, walking=self.walking, action=self._display)
+                             self.environment, self.vision, walking=self.walking, action=self._display,
+                             failed_photo=self.failed_photo)
 
     def _display_changed(self) -> None:
         # 상태 파일 오류가 BLE 완료 응답이나 보상 처리를 가로막지 않게 한다.
@@ -158,6 +183,7 @@ class GameSession:
         self.environment = None
         self.environment_at = None
         self.vision = None
+        self.failed_photo = None
         if self._waiting and not self._waiting[1].done():
             self._waiting[1].set_result(None)
         if not self._queue.full():
@@ -296,10 +322,16 @@ class GameSession:
             self._log("web_request_expired", "rejected", "오래된 웹 요청을 실행하지 않고 닫았습니다.", event_id=event_id)
             self._publish("boodi/chat/out", {"event_id": event_id, "request_id": request_id,
                                              "execution_status": "failed", "text": EXPIRED_TEXT})
+        loop = asyncio.get_running_loop()
+
+        def capture_food():
+            return asyncio.run_coroutine_threadsafe(self._capture_food(), loop).result()
+
         for event_id in await asyncio.to_thread(self._ai.pending_events):
             if self.closed:
                 return
             await self._ai_run(write, event_id, self._ai.run_pending_event, event_id,
+                               camera_session=self._session_id, capture_food=capture_food,
                                environment=self.fresh_environment(), walking=self._walk_pending)
 
     async def _ai_run(self, write, event_id: str, run, *args, **kwargs) -> None:
@@ -347,8 +379,11 @@ class GameSession:
                   duplicate=rec.get("duplicate", False), report_source=report.get("source"),
                   report_latency_ms=report.get("latency_ms"))
 
-    async def _feed(self, write: Callable[[bytes], Awaitable[None]], pet: Pet, sequence: int) -> None:
+    async def _capture_food(self) -> tuple[dict | None, str | None]:
+        if self.closed or not self.connected or self._walk_pending:
+            return None, "camera_unavailable"
         self.vision = None
+        self._display_changed()
         result: VisionResult | None = None
         input_error = None
         if self._detect is not None:
@@ -358,16 +393,30 @@ class GameSession:
                 input_error = "vision_unavailable"
                 self._log("vision_unavailable", "failure", "음식 인식 서비스에서 응답을 받지 못했습니다.")
         if self.closed:
-            return
+            return None, "camera_disconnected"
         # 기존 웹/상태 파일은 확정된 단일 음식만 표시한다. Guard에는 multiple/person도 전달한다.
         self.vision = result if result is not None and result.confirmed else None
+        if result is None or not result.confirmed or result.conf < T.LOW_CONF:
+            # 재시도에 성공해도 직전 실패를 볼 수 있다. 실패 사진은 자동으로 표시하지 않는다.
+            self.failed_photo = None
+            if result and result.photo and result.photo_id:
+                reason = {None: "unconfirmed", "multiple": "multiple"}.get(result.food, "low_confidence")
+                self.failed_photo = FailedFoodPhoto(result.photo_id, result.photo, reason)
+                if self.vision is not None:
+                    self.vision = replace(result, photo=None, photo_id=None)
+        self._display_changed()
         if self.vision is not None:
             self._publish("boodi/ai/vision", self.vision.payload())
+        if self._detect is None:
+            input_error = "vision_not_configured"
+        return result.detection_payload() if result else None, input_error
+
+    async def _feed(self, write: Callable[[bytes], Awaitable[None]], pet: Pet, sequence: int) -> None:
+        vision, input_error = await self._capture_food()
+        if self.closed:
+            return
         if self._ai is not None:
-            if self._detect is None:
-                input_error = "vision_not_configured"
-            await self._ai_event(write, "food_seen", sequence,
-                                 vision=result.detection_payload() if result else None, input_error=input_error)
+            await self._ai_event(write, "food_seen", sequence, vision=vision, input_error=input_error)
         else:
             await self._action(write, pet, sequence, "feed", (5, 2, 2), self.vision)
 
@@ -382,7 +431,6 @@ class GameSession:
             self.environment_at = monotonic()
             self._publish("boodi/sensor/env", environment)
             if self._ai is not None and self._ai_extra_events and not self._walk_pending:
-                from llm import thresholds as T
                 signature = (environment["temp"] >= T.HOT_TEMP, environment["humidity"] >= T.HUMID,
                              environment["temp"] <= T.COLD_TEMP)
                 if self._env_signature is None:
@@ -430,6 +478,9 @@ class GameSession:
             if self._walk_pending:
                 raise ValueError("산책이 정산되기 전에는 캐릭터를 바꿀 수 없습니다.")
             pet = await asyncio.to_thread(self._store.select_character, CHARACTER_MENU[MenuId(args[0])])
+            self.vision = None
+            self.failed_photo = None
+            self._display_changed()
             self._publish("boodi/pet/state", pet.mqtt_state())
             await self._sync(write, pet)
         elif args == (MenuId.SLEEP,):

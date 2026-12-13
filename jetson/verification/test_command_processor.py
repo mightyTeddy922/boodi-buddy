@@ -32,6 +32,14 @@ class CommandProcessorTests(unittest.TestCase):
         self.notified: list[str] = []
         self.processor = CommandProcessor(self.path, self.notified.append)
 
+    def test_only_direct_feed_messages_require_camera(self) -> None:
+        for text in ("밥주기", "밥 주기", "밥 먹자!", " 밥 줄게~ ", "밥 줘", "밥줄께"):
+            with self.subTest(text=text):
+                self.assertEqual(self.processor.submit("camera-offline", text)[0], 503)
+        self.assertEqual(self.notified, [])
+        for number, text in enumerate(("밥 먹었어?", "밥 주지 마", "밥주기 설명해 줘", "밥 먹자고 했어")):
+            self.assertEqual(self.processor.submit(f"plain-{number}", text)[0], 202)
+
     def execute(self, sql: str, parameters: tuple = ()) -> list[sqlite3.Row]:
         with closing(sqlite3.connect(self.path)) as db, db:
             db.row_factory = sqlite3.Row

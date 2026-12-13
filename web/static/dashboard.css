@@ -544,13 +544,77 @@ button:disabled {
   margin: 0;
 }
 
+.food-photo {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin-top: .65rem;
+  width: 100%;
+  padding: .4rem .7rem .4rem .4rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-panel);
+}
+
+.food-photo img {
+  object-fit: contain;
+  border-radius: .5rem;
+  background: var(--environment-panel);
+}
+
+.photo-expand {
+  margin-left: auto;
+  color: var(--color-muted);
+  font-size: .85rem;
+}
+
+.failed-photo {
+  padding: .7rem;
+  text-align: left;
+}
+
+.failed-photo small {
+  display: block;
+  margin-top: .25rem;
+  color: var(--color-muted);
+  font-weight: normal;
+}
+
+.photo-viewer {
+  width: min(92vw, 32rem);
+  padding: 1rem;
+  color: var(--color-text);
+  border: 2px solid var(--color-frame-edge);
+  border-radius: 1.25rem;
+  background: var(--color-panel);
+}
+
+.photo-viewer::backdrop {
+  background: rgb(32 20 45 / 58%);
+}
+
+.photo-viewer form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.photo-viewer img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 68vh;
+  margin-inline: auto;
+  object-fit: contain;
+  border-radius: .8rem;
+}
+
 .history {
   margin: 0;
   padding-left: 1.2rem;
 }
 
-.history li + li,
-.chat-result {
+.history li + li {
   margin-top: .5rem;
 }
 
