@@ -19,6 +19,7 @@ from jetson.game_data import history
 from jetson.runtime_session import GameSession
 from jetson.runtime_status import STATUS_FILE, read_runtime_status
 from jetson.runtime_store import RuntimeStore, CommandIds
+from jetson.satiety import SatietyClock
 from jetson.vision_result import VisionResult, VisionClient, VisionUnavailable
 from jetson.yolo.vision_server import Detector, VisionHTTPServer
 from llm.guard import Guard
@@ -59,6 +60,8 @@ class NanoAITests(unittest.IsolatedAsyncioTestCase):
         self.device = VirtualArduino(frozenset({1}))
         self.device.connected = True
         self.runtime = MockRuntime()
+        self.seconds = 0
+        self.clock = SatietyClock(lambda: self.seconds * 1_000_000_000)
         self.bridge = AIEventBridge(self.path, self.runtime, allow_degraded=True)
         self.messages, self.commands, self.logs = [], [], []
         self.tasks = []
@@ -77,7 +80,7 @@ class NanoAITests(unittest.IsolatedAsyncioTestCase):
 
     def records(self):
         return [(status, func, text, json.loads(raw).get("ai_result")) for status, func, text, raw in self.sql(
-            "SELECT execution_status,function_name,report_text,input_json FROM game_events WHERE event_type IN ('feed','shake','env_change','walk_return')")]
+            "SELECT execution_status,function_name,report_text,input_json FROM game_events WHERE event_type IN ('feed','shake','env_change','walk_return','tick') ORDER BY rowid")]
 
     async def until(self, predicate):
         async def poll():
@@ -93,7 +96,7 @@ class NanoAITests(unittest.IsolatedAsyncioTestCase):
             return result
         session = GameSession(self.store, self.ids, {1:"statue"}, .12,
                               lambda *e:self.messages.append(e), lambda *a, **k:self.logs.append((a,k)),
-                              detect, self.bridge if ai else None, extra, .01)
+                              detect, self.bridge if ai else None, extra, .01, satiety=self.clock)
         ready = asyncio.Event()
         async def write(packet):
             cmd = parse_command(packet)
@@ -118,6 +121,184 @@ class NanoAITests(unittest.IsolatedAsyncioTestCase):
         packet = self.device.notify(EventCode.MENU_SELECT, (int(MenuId.FEED),))
         session.receive_event(packet)
         return packet
+
+    async def advance(self, session, seconds):
+        self.seconds += seconds
+        session.notify_tick()
+        session.notify_tick()  # 점검 신호가 겹쳐도 중복 차감하지 않는다.
+        # 다음 ENV 처리를 확인해 앞선 tick의 추론과 ACK까지 기다린다.
+        previous = session.environment
+        session.receive_event(self.device.notify(EventCode.ENV, (240, 550)))
+        await self.until(lambda: session.environment is not previous)
+
+    async def test_tick_threshold_rearms_after_feeding(self):
+        self.bridge.allow_degraded = False
+        self.sql("UPDATE pets SET satiety=31 WHERE pet_id=1")
+        s, _ = await self.connect(extra=True)
+        await self.advance(s, 59)
+        self.assertEqual(self.store.state().satiety, 31)
+        await self.advance(s, 1)
+        self.assertEqual(self.device.state_args[1], 30)
+        self.assertFalse(self.runtime.inputs)
+        await self.advance(s, 60)
+        self.assertEqual(self.device.state_args[1], 29)
+        self.assert_web_action((2, 10, 0))
+        self.assertEqual(self.records()[0][3]["expected_rule"], "T2")
+        self.assertEqual(self.runtime.inputs[0]["pet"]["satiety"], 29)
+        self.assertEqual(self.runtime.inputs[0]["env"]["temp"], 24)
+        self.assertIn(("boodi/pet/state", self.store.state().mqtt_state()), self.messages)
+        await self.advance(s, 120)
+        self.assertEqual(self.store.state().satiety, 27)
+        self.assertEqual(len(self.records()), 1)
+        self.feed(s)
+        await self.until(lambda: len(self.records()) == 2 and self.records()[-1][0] == "success")
+        self.assertEqual(self.store.state().satiety, 47)
+        await self.advance(s, 18 * 60)
+        self.assertEqual([x["event"] for x in self.runtime.inputs], ["tick", "food_seen", "tick"])
+        self.assertEqual(self.store.state().satiety, 29)
+
+    async def test_tick_sleep_and_wake(self):
+        s, _ = await self.connect(extra=True)
+        await self.advance(s, 30)
+        s.receive_event(self.device.notify(EventCode.MENU_SELECT, (int(MenuId.SLEEP),)))
+        await self.advance(s, 0)
+        await self.advance(s, 59)
+        self.assertEqual(self.store.state().satiety, 30)
+        await self.advance(s, 1)
+        self.assertEqual(self.store.state().satiety, 29)
+        await self.advance(s, 120)
+        self.assertEqual(self.store.state().satiety, 28)
+        self.assertFalse(self.runtime.inputs)
+        s.receive_event(self.device.notify(EventCode.MENU_SELECT, (int(MenuId.WAKE),)))
+        await self.advance(s, 0)
+        await self.advance(s, 0)
+        self.assertEqual([x["event"] for x in self.runtime.inputs], ["tick"])
+        self.assertFalse(self.store.state().sleeping)
+
+    async def test_tick_walk_does_not_change_reward(self):
+        s, _ = await self.connect(extra=True)
+        self.device.start_walk()
+        s.receive_event(self.device.notify(EventCode.MENU_SELECT, (int(MenuId.WALK),)))
+        await self.until(lambda: s.walking)
+        await self.advance(s, 60)
+        self.assertEqual(self.device.state_args[1], 28)
+        self.assertFalse(self.runtime.inputs)
+        packet = self.device.finish_walk(2, ())[0]
+        s.receive_walk(packet)
+        await self.advance(s, 0)
+        await self.advance(s, 0)
+        self.assertEqual(self.store.state().energy, 52)
+        self.assertEqual([x["event"] for x in self.runtime.inputs], ["walk_return", "tick"])
+
+    async def test_tick_character_and_reconnect_preserve_remainder(self):
+        s, task = await self.connect(extra=True)
+        await self.advance(s, 40)
+        s.receive_event(self.device.notify(EventCode.MENU_SELECT, (int(MenuId.SELECT_NYANGI),)))
+        await self.advance(s, 0)
+        await self.advance(s, 70)
+        self.assertEqual(self.store.state().pet_id, 2)
+        self.assertEqual(self.store.state().satiety, 29)
+        s.close()
+        await task
+        self.seconds += 600
+        s, _ = await self.connect(extra=True)
+        await self.advance(s, 50)
+        self.assertEqual(self.store.state().satiety, 28)
+        s.receive_event(self.device.notify(EventCode.MENU_SELECT, (int(MenuId.SELECT_BOOGI),)))
+        await self.advance(s, 0)
+        self.assertEqual(self.store.state().satiety, 30)
+        await self.advance(s, 20)
+        self.assertEqual(self.store.state().satiety, 29)
+        self.assertEqual([x["pet"]["pet_id"] for x in self.runtime.inputs], [2, 1])
+
+    async def test_tick_waits_for_environment_and_clamps_at_zero(self):
+        s, _ = await self.connect(extra=True, env=False)
+        await self.advance(s, 3600)
+        self.assertEqual(self.store.state().satiety, 0)
+        self.assertFalse(self.runtime.inputs)
+        await self.advance(s, 0)
+        self.assertEqual(len(self.records()), 1)
+        sent = len(self.commands)
+        await self.advance(s, 655)
+        self.assertEqual(len(self.commands), sent)
+        self.feed(s)
+        await self.until(lambda: len(self.records()) == 2 and self.records()[-1][0] == "success")
+        self.assertEqual(self.store.state().satiety, 20)
+        await self.advance(s, 59)
+        self.assertEqual(self.store.state().satiety, 20)
+        await self.advance(s, 1)
+        self.assertEqual(self.store.state().satiety, 19)
+
+    async def test_tick_behind_running_feed_does_not_overwrite_it(self):
+        self.runtime.release = threading.Event()
+        s, _ = await self.connect(extra=True)
+        self.feed(s)
+        await self.until(self.runtime.started.is_set)
+        self.seconds = 60
+        s.notify_tick()
+        s.notify_tick()
+        self.assertEqual(self.store.state().satiety, 30)
+        self.runtime.release.set()
+        await self.advance(s, 0)
+        self.assertEqual(self.store.state().satiety, 49)
+        self.assertEqual(self.device.state_args[1], 49)
+        self.assertEqual([x["event"] for x in self.runtime.inputs], ["food_seen"])
+
+    async def test_tick_retries_only_uncommitted_loss(self):
+        s, _ = await self.connect(extra=True)
+        decay = self.store.decay_satiety
+        self.store.decay_satiety = Mock(side_effect=sqlite3.OperationalError("locked"))
+        await self.advance(s, 60)
+        self.assertEqual(self.store.state().satiety, 30)
+        self.store.decay_satiety = decay
+        await self.advance(s, 0)
+        await self.advance(s, 0)
+        self.assertEqual(self.store.state().satiety, 29)
+        self.assertEqual(len(self.runtime.inputs), 1)
+
+    async def test_tick_sync_failure_keeps_committed_state(self):
+        s, task = await self.connect(extra=True, lost_stage=1)
+        self.seconds += 60
+        s.notify_tick()
+        await asyncio.wait_for(task, 3)
+        self.assertFalse(self.runtime.inputs)
+        self.assertEqual(self.store.state().satiety, 29)
+        s, _ = await self.connect(extra=True)
+        await self.advance(s, 0)
+        self.assertEqual(self.device.state_args[1], 29)
+        self.assertEqual(len(self.records()), 1)
+
+    async def test_tick_without_ai_still_updates_state(self):
+        s, _ = await self.connect(ai=False)
+        await self.advance(s, 180)
+        self.assertEqual(self.store.state().satiety, 27)
+        self.assertEqual(self.device.state_args[1], 27)
+        self.assertFalse(self.runtime.inputs)
+        self.assertEqual(self.records(), [])
+        with self.assertRaises(ValueError):
+            self.store.decay_satiety(2, 1)
+        with self.assertRaises(ValueError):
+            self.store.decay_satiety(1, -1)
+
+    async def test_tick_tired_once_then_sleep_rate(self):
+        self.sql("UPDATE pets SET satiety=60,energy=19 WHERE pet_id=1")
+        s, _ = await self.connect(extra=True)
+        await self.advance(s, 60)
+        self.assertEqual(self.records()[0][3]["expected_rule"], "T3")
+        self.assertTrue(self.store.state().sleeping)
+        await self.advance(s, 60)
+        self.assertEqual(self.store.state().satiety, 59)
+        await self.advance(s, 60)
+        self.assertEqual(self.store.state().satiety, 58)
+        self.assertEqual(len(self.runtime.inputs), 1)
+
+    async def test_tick_unhappy_once(self):
+        self.sql("UPDATE pets SET satiety=50,happiness=29 WHERE pet_id=1")
+        s, _ = await self.connect(extra=True)
+        await self.advance(s, 60)
+        await self.advance(s, 60)
+        self.assertEqual(self.records()[0][3]["expected_rule"], "T4")
+        self.assertEqual(len(self.runtime.inputs), 1)
 
     async def wait_record(self):
         await self.until(lambda: bool(self.records()) and self.records()[-1][0] != "processing")

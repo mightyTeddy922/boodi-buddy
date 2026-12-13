@@ -1,6 +1,6 @@
 # 웹 명령 접수와 결과 조회
 
-[Web](../../components/web.md)과 [Jetson](../../components/jetson.md)의 [실물 연동 계획 2절](../requested/jetson-final-integration.md)을 진행한다. 동일 요청을 한 번만 저장하고 MQTT를 놓쳐도 인증된 사용자가 결과를 확인할 수 있게 한다.
+[Web](../../components/web.md)과 [Jetson](../../components/jetson.md)의 [실물 연동 계획 2절](jetson-final-integration.md)을 진행한다. 동일 요청을 한 번만 저장하고 MQTT를 놓쳐도 인증된 사용자가 결과를 확인할 수 있게 한다.
 
 ## 범위와 결정
 

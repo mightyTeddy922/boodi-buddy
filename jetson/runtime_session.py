@@ -14,6 +14,7 @@ from simulator.ble_codec import (
 
 from jetson.runtime_store import CommandIds, Pet, RuntimeStore
 from jetson.runtime_status import STATUS_FILE, write_runtime_status
+from jetson.satiety import SatietyClock
 from jetson.vision_result import VisionResult, VisionUnavailable
 
 Payload = Mapping[str, int | str | bool | float | list[str]]
@@ -21,6 +22,7 @@ Publish = Callable[[str, Payload], None]
 Log = Callable[..., None]
 Outcome = Literal["success", "failed", "unknown"]
 PENDING = "pending"  # 큐 신호: DB에 접수된 웹 요청이 있다 (요청 자체는 DB가 보관)
+TICK = "tick"
 EXPIRED_TEXT = "기기와 연결되지 않아 요청을 처리하지 못했습니다."
 
 
@@ -59,7 +61,8 @@ class GameSession:
                  ack_timeout: float, publish: Publish, log: Log,
                  detect: Callable[[], Awaitable[VisionResult | None]] | None = None,
                  ai=None, ai_extra_events: bool = False, env_cooldown: float = 60.0,
-                 env_max_age: float | None = None, pending_ttl: float = 0.0) -> None:
+                 env_max_age: float | None = None, pending_ttl: float = 0.0,
+                 satiety: SatietyClock | None = None) -> None:
         self._store: RuntimeStore = store
         self._ids: CommandIds = ids
         self._places: dict[int, str] = places
@@ -89,6 +92,8 @@ class GameSession:
         self._env_max_age = env_max_age
         self._pending_ttl = pending_ttl
         self._pending_flag = False
+        self._satiety = satiety or SatietyClock()
+        self._tick_queued = False
         self.vision: VisionResult | None = None
 
     def fresh_environment(self) -> dict[str, float] | None:
@@ -111,6 +116,19 @@ class GameSession:
         except asyncio.QueueFull:
             pass
 
+    def notify_tick(self) -> None:
+        """상태 점검 루프는 신호만 넣는다. DB, 추론, BLE 처리는 단일 게임 큐에서 한다."""
+        if not self.connected or self.closed or self._tick_queued:
+            return
+        can_alert = self._ai is not None and self._ai_extra_events and self._satiety.alert_due()
+        if not self._satiety.due() and not can_alert:
+            return
+        try:
+            self._queue.put_nowait(TICK)
+            self._tick_queued = True
+        except asyncio.QueueFull:
+            pass  # 다음 점검 때 경과 시간을 합산한다.
+
     def update_status(self) -> None:
         write_runtime_status(self._store.directory / STATUS_FILE, True, self.connected and not self.closed,
                              self.environment, self.vision, walking=self.walking, action=self._display)
@@ -125,11 +143,14 @@ class GameSession:
     def _set_walking(self, active: bool) -> None:
         if self.walking != active:
             self.walking = active
+            self._satiety.observe(self._satiety.pet, active)
             self._display_changed()
             self._publish("boodi/system/status", {"online": True, "arduino_connected": self.connected,
                                                    "walking": active})
 
     def close(self) -> None:
+        if self.connected:
+            self._satiety.observe(None)
         self.closed = True
         self.connected = False
         self.walking = False
@@ -220,9 +241,31 @@ class GameSession:
         outcome: Outcome = await self._command(write, CommandCode.STATE, pet.device_state())
         if outcome != "success":
             self.close()
-        else:
+        elif not self.closed:
             self._pet_id = pet.pet_id
-        return outcome == "success"
+            self._satiety.observe(pet, self.walking)
+        return outcome == "success" and not self.closed
+
+    async def _tick(self, write: Callable[[bytes], Awaitable[None]]) -> None:
+        clock = self._satiety
+        points = clock.due()
+        if points and self._pet_id is not None:
+            pet, loss = await asyncio.to_thread(self._store.decay_satiety, self._pet_id, points)
+            clock.committed(pet, points)
+            if self.closed:
+                clock.observe(None)
+            if loss:
+                self._log("satiety_decay", "success", "포만감 감소를 반영했습니다.",
+                          pet_id=pet.pet_id, loss=loss, satiety=pet.satiety)
+                self._publish("boodi/pet/state", pet.mqtt_state())
+                if self.closed or not await self._sync(write, pet):
+                    return
+        if (self.closed or self._ai is None or not self._ai_extra_events or self._walk_pending
+                or not clock.alert_due() or self.fresh_environment() is None):
+            return
+        condition = clock.take_alert()
+        if condition:
+            await self._ai_event(write, TICK, condition)
 
     async def _action(self, write: Callable[[bytes], Awaitable[None]], pet: Pet, sequence: int,
                       kind: str, args: tuple[int, ...], vision: VisionResult | None = None) -> None:
@@ -291,6 +334,11 @@ class GameSession:
             self.close()
             await asyncio.gather(worker, return_exceptions=True)
             raise
+        # AI 경로는 _sync를 거치지 않고 STATE를 보낸다. 수면 속도와 알림 재진입을 맞춘다.
+        if not self.closed and any(p["code"] == CommandCode.STATE for p in rec.get("transport_results", ())):
+            pet = await asyncio.to_thread(self._store.state)
+            if not self.closed:
+                self._satiety.observe(pet, self.walking)
         report = rec.get("report") or {}
         self._log("ai_event", "success" if rec.get("db_status") == "success" else "failure",
                   "AI 이벤트 처리 결과", event_id=rec.get("event_id"),
@@ -431,7 +479,10 @@ class GameSession:
             if self.closed or item is None:
                 break
             try:
-                if item == PENDING:
+                if item == TICK:
+                    self._tick_queued = False
+                    await self._tick(write)
+                elif item == PENDING:
                     if self._pending_flag:
                         await self._drain_pending(write)
                 elif isinstance(item, bytes):

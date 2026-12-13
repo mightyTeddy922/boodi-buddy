@@ -4,22 +4,26 @@
 행동과 DB 상태 변화를 Python이 붙인다 (result_note). 실패·ACK 유실은 시스템 문구로만 보고하고, 부분 실행은
 확인된 결과만 덧붙인다 (confirmed_note). LLM 2회차 호출은 하지 않는다.
 
-실험용 (JETSON_AI_REPORT=1): 강의(13주차) 흐름 그대로 2회차 호출로 보고를 받는다.
+2회 모드(JETSON_AI_REPORT=1)는 확인된 실행 결과를 모델에 다시 보낸다.
     ① system  ② user(상황 JSON)  ③ assistant: tool_calls  ④ tool: 실제 실행 결과(facts)  ⑤ assistant: 보고
-exp03으로 비교한 결과(llm/results/report_variants/) 함수 재호출·말투 붕괴·실패를 성공으로 보고하는 문제가
-남아 시연 기본값에서 뺐다. 이 경로는 비교 실험 재현을 위해 남겨 둔다.
+2차 출력은 한국어 대사로 제한한다. 검증 실패 시 1차 방식으로 돌아가며 행동은 재실행하지 않는다.
+이전 비교 실험은 llm/eval/report_variants.py에서 별도로 재현한다.
 """
 import json
 import re
 
 try:
-    from .guard import ANY_TAIL, EAT_WORDS, FOOD_KO, REFUSE_EAT_WORDS, SLEEP_GO_WORDS
+    from .guard import ANY_TAIL, EAT_WORDS, FOOD_KO, REFUSE_EAT_WORDS, SLEEP_GO_WORDS, STILL_ASLEEP, WAKE_NOW, situation_conflicts
 except ImportError:
-    from guard import ANY_TAIL, EAT_WORDS, FOOD_KO, REFUSE_EAT_WORDS, SLEEP_GO_WORDS
+    from guard import ANY_TAIL, EAT_WORDS, FOOD_KO, REFUSE_EAT_WORDS, SLEEP_GO_WORDS, STILL_ASLEEP, WAKE_NOW, situation_conflicts
 
 TAIL = {"boogi": "부기", "nyangi": "냥", "sangjji": "찌"}
 EMOTION_KO = {"happy": "기쁨", "play": "놀이", "refuse": "거절", "hungry": "배고픔", "idle": "기본"}
-MAX_CHARS = 120
+MAX_CHARS = 60
+
+# llama-server의 2차 출력만 한글 대사로 제한한다. 수치는 DB 확정값을 result_note가 붙인다.
+# tool_choice=none만으로는 exp03이 본문에 <tool_call>을 다시 생성할 수 있다.
+REPORT_GRAMMAR = "root ::= [가-힣] [가-힣 .,?!~…♡♥-]*"
 
 # 규칙 번호 → 행동 이유 (규칙과 같은 판단을 실행한 경우에만 쓴다)
 RULE_REASON = {
@@ -30,11 +34,12 @@ RULE_REASON = {
     "S1": "자는데 깨워서", "S2": "흔들어 깨워서", "S3": "체력이 부족해서", "S4": "더워서",
     "S5": "같이 놀고 싶어서", "S6": "쓰다듬어 줘서",
     "W1": "동상에 다녀와서", "W2": "산책을 다녀와서",
+    "T2": "배가 고파서", "T3": "체력이 부족해서", "T4": "기분이 울적해서",
 }
 
 # tool 결과에 함께 넣는 보고 규칙 (시스템 프롬프트는 학습 때와 같은 것을 그대로 쓴다)
 REPORT_RULE = ("executed_function과 arguments가 기기에서 실제로 실행된 행동이다. 그 행동과 이유(reason, guard_note)를 "
-               "캐릭터 말투로 한국어 1~2문장, 60자 이내로 보고하고 tail로 끝낸다. 수치는 이 결과의 값만 쓴다.")
+               "캐릭터 말투로 한국어 1~2문장, 60자 이내로 보고하고 tail로 끝낸다. 수치는 프로그램이 따로 표시한다.")
 
 # Guard가 모델 요청을 막거나 바꾼 이유 → tool 결과에 알릴 문장
 GUARD_NOTE = {
@@ -99,6 +104,8 @@ def build_facts(situation, rec, before, after, status):
         f["hp_gain"] = walk.get("hp_gain")
     if situation.get("event") == "user_command":
         f["user_text"] = situation.get("user")
+        if call and not f["guard_note"] and not f["changed_by_guard"]:
+            f["reason"] = "사용자가 요청해서"
     return f
 
 
@@ -173,9 +180,31 @@ def result_note(facts):
     return f"({' · '.join(parts)})" if parts else ""
 
 
-def compose(line, note):
-    """1회차 대사 + Python 결과. 둘 중 없는 것은 뺀다."""
-    return " ".join(x for x in (line.strip() if line else "", note) if x)
+def _play_invitation(line: str, tail: str) -> str:
+    """놀이 수락 대사 끝에 캐릭터 말투로 다음 행동을 한 번만 안내한다."""
+    if re.search(r"흔들어\s*(?:줘|주라|주세요|줄래|봐|볼래)", line):
+        return line
+    prompt = f"나를 살짝 흔들어 줘 {tail}~" if tail else "나를 살짝 흔들어 줘!"
+    # "뭐부터 할까 부기?"의 물음표는 말투를 떼기 전에 확인한다.
+    if "?" in line:
+        return f"좋아! {prompt}"
+    # '같이 놀자 부기~' → '같이 놀자! 나를 살짝 흔들어 줘 부기~'
+    if tail:
+        line = re.sub(rf"\s+{re.escape(tail)}[~!?.…♡♥]*$", "", line)
+    if not line or len(line) + len(prompt) + 2 > MAX_CHARS:
+        return f"좋아! {prompt}"
+    if line[-1] not in "~!?.…♡♥":
+        line += "!"
+    return f"{line} {prompt}"
+
+
+def compose(line, note, *, facts=None):
+    """검증한 캐릭터 대사와 실행 결과를 1회·2회 보고에 동일하게 반영한다."""
+    line = (line or "").strip()
+    if (facts and facts["event"] == "user_command" and facts["ack_received"] and not facts["sleeping_after"]
+            and facts["executed_function"] == "react" and facts["arguments"].get("emotion") == "play"):
+        line = _play_invitation(line, facts["tail"])
+    return " ".join(x for x in (line, note) if x)
 
 
 def confirmed_note(rec, before, after):
@@ -212,7 +241,7 @@ def report_request(facts, call, base_messages, tools, max_tokens=96):
         {"role": "tool", "tool_call_id": "call_0", "name": call["name"],
          "content": json.dumps(result, ensure_ascii=False)},
     ]
-    return {"messages": messages, "tools": tools, "tool_choice": "none", "temperature": 0,
+    return {"messages": messages, "tools": tools, "tool_choice": "none", "grammar": REPORT_GRAMMAR, "temperature": 0,
             "max_tokens": max_tokens, "chat_template_kwargs": {"enable_thinking": False}}
 
 
@@ -245,24 +274,43 @@ def check_report(text, facts):
         return p + ["empty"]
     if len(text) > MAX_CHARS:
         p.append("too_long")
+    if not re.search("[가-힣]", text) or re.search("[A-Za-zㄱ-ㅎㅏ-ㅣ一-鿿]", text):
+        p.append("invalid_language")
     if any(t in text for t in ("<", ">", "{", "}", "tool_call", "```")):
         p.append("format")
     allowed = _allowed_numbers(facts)
     if any(n not in allowed for n in re.findall(r"\d+(?:\.\d+)?", text)):
         p.append("wrong_numbers")
     char = facts.get("character")
+    if char in TAIL and TAIL[char] not in text:
+        p.append("missing_character_tail")
     if char in ANY_TAIL and any(ANY_TAIL[o].search(text) for o in ANY_TAIL if o != char):
         p.append("other_character_tail")
     food = facts.get("food")
     if [v for k, v in FOOD_KO.items() if k != food and v in text]:
         p.append("wrong_food")
     fn, args = facts.get("executed_function"), facts.get("arguments") or {}
+    if facts.get("event") == "tick":
+        p.extend(situation_conflicts(text, {
+            "event": "tick",
+            "pet": {"satiety": facts.get("satiety_after"), "energy": facts.get("energy")},
+            "env": {"temp": facts.get("temperature"), "humidity": facts.get("humidity")},
+        }))
     if fn == "feed" and any(w in text for w in REFUSE_EAT_WORDS):
         p.append("refuses_but_ate")
     if fn != "feed" and (any(w in text for w in EAT_WORDS) or "먹었" in text):
         p.append("ate_but_no_feed")
-    if fn == "set_sleep" and args.get("on") and "일어났" in text:
+    # 2차 먹기 대사가 수치를 다시 설명하면 전후 값을 모두 확인할 수 있을 때만 사용한다.
+    if fn == "feed" and re.search(r"\d|포만감|행복도|체력", text):
+        before, after = facts.get("satiety_before"), facts.get("satiety_after")
+        if (re.findall(r"\d+(?:\.\d+)?", text) != [str(before), str(after)]
+                or not re.search(rf"포만감[이은]?\s*{before}(?:점)?\s*(?:에서|→)\s*{after}", text)):
+            p.append("unconfirmed_food_values")
+    if fn == "set_sleep" and args.get("on") and WAKE_NOW.search(text):
         p.append("woke_but_slept")
-    if (fn == "set_sleep" and args.get("on") is False) and any(w in text for w in SLEEP_GO_WORDS):
+    if fn == "react" and facts.get("sleeping_before") is False and not facts.get("woke_up_first") and WAKE_NOW.search(text):
+        p.append("woke_but_already_awake")
+    if fn == "set_sleep" and args.get("on") is False and (
+            STILL_ASLEEP.search(text) or any(w in text for w in SLEEP_GO_WORDS)):
         p.append("slept_but_woke")
     return p

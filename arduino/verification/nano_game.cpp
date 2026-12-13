@@ -205,41 +205,6 @@ void testDHT(){
   assert(fabs(t-24.7f)<0.01f && h==42);
 }
 
-// Called after a subscription timeout with a walk still in progress.
-void testBleRecovery(){
-  using namespace game;
-  const uint64_t walkId=walk.id;
-  advance(1);
-  const int ads=BLE.advertisements;
-  BLE.advertiseOK=false;
-  advance(500); assert(BLE.advertisements==ads && !ready);
-  advance(500); assert(BLE.advertisements==ads+1);
-  BLE.advertiseOK=true;
-  advance(1000); assert(BLE.advertisements==ads+2);
-  advance(1000); assert(BLE.advertisements==ads+2 && walk.active() && walk.id==walkId);
-  BLE.online=true;
-  walks.subscribedNow=true;
-  advance(50);
-  assert(connected && !ready);
-  writeCommand({16,0,0,0,2,3,70,60,50,0});
-  // No new commands for over three minutes. Keep the same walk and session.
-  const auto liveConnection=connection;
-  for (int i=0;i<90;++i) {
-    const auto sent=events.out.size();
-    advance(2200);
-    assert(events.out.size()==sent+1 && events.out.back()[2]==1);
-    assert(BLE.online && ready && connection==liveConnection);
-    assert(BLE.advertisements==ads+2 && walk.id==walkId);
-  }
-  BLE.online=false;
-  advance(1);
-  const int beforeWrap=BLE.advertisements;
-  clockMs=UINT32_MAX-500;
-  advance(0); assert(BLE.advertisements==beforeWrap+1);
-  advance(1000); assert(BLE.advertisements==beforeWrap+1);
-  advance(14000); assert(BLE.advertisements==beforeWrap+2 && walk.active());
-}
-
 int main(){
   using namespace game;
   testDHT();
@@ -306,10 +271,26 @@ int main(){
   advance(2300); assert(events.out.back()[2]==1 && !rng.TASKS_START);
   BLE.online=false;advance(50);
   assert(walk.active() && rows(86,53)==gpsInfo);
+  const int ads=BLE.advertisements;
+  BLE.advertiseOK=false;
+  advance(500); assert(BLE.advertisements==ads && !ready);
+  advance(500); assert(BLE.advertisements==ads+1);
+  BLE.advertiseOK=true;
+  advance(1000); assert(BLE.advertisements==ads+2);
+  advance(1000); assert(BLE.advertisements==ads+2 && walk.active() && walk.id==first);
   BLE.online=true;advance(50);
   writeCommand({7,0,0,0,2,3,70,60,50,0});
   assert(walk.id==first && events.out.back()[2]==3 && events.out.back()[3]==Walk);
   assert(events.out[events.out.size()-2][2]==4);
+  // No new commands for over three minutes. Keep the same walk and session.
+  const auto liveConnection=connection;
+  for (int i=0;i<90;++i) {
+    const auto sent=events.out.size();
+    advance(2200);
+    assert(events.out.size()==sent+1 && events.out.back()[2]==1);
+    assert(BLE.online && ready && connection==liveConnection);
+    assert(BLE.advertisements==ads+2 && walk.id==first);
+  }
   BLE.online=false;advance(50);
   press();assert(walk.pending && walks.out.empty());
   assert(spriteTop()==64 && rows(112,28)==blank);
@@ -346,11 +327,25 @@ int main(){
   advance(160);advance(160);assert(!action);
   writeCommand({14,0,0,0,1,5,24,0});assert(!action && events.out.back()[7]==1);
   writeCommand({15,0,0,0,1,5,0,5});assert(!action && events.out.back()[7]==1);
+  // A shake updates happiness before the same happy sound used by a web greeting.
+  writeCommand({16,0,0,0,2,1,83,90,50,0});
+  advance(1200);
+  writeCommand({17,0,0,0,1,1,9,3}); // happy, green, slow
+  assert(action && animation()==1 && !pins[7] && hz==1600);
+  advance(160);assert(!hz && !pins[7]);
+  advance(160);assert(hz==2400 && pins[7]);
+  advance(160);assert(!hz);
+  advance(160);assert(!action && !hz && events.out.back()[2]==4 && events.out.back()[7]==0);
   nextWalkId=UINT64_MAX;
   confirm(Walk,millis());
   assert(walk.id==UINT64_MAX && nextWalkId==1);
   walks.subscribedNow=false; advance(1); advance(15001);
   assert(!BLE.online && !ready);
-  testBleRecovery();
+  advance(1);
+  const int beforeWrap=BLE.advertisements;
+  clockMs=UINT32_MAX-500;
+  advance(0); assert(BLE.advertisements==beforeWrap+1);
+  advance(1000); assert(BLE.advertisements==beforeWrap+1);
+  advance(14000); assert(BLE.advertisements==beforeWrap+2 && walk.active());
   puts("Nano game host checks passed");
 }

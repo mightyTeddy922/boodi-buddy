@@ -26,4 +26,4 @@
 
 ## 후속 확인
 
-[실물 통합 계획](../requested/jetson-final-integration.md)의 AI 활성 상태에서의 행동 검증과 실제 캠퍼스 산책은 별도로 진행한다. 이관 전에는 해당 장비의 DB 경로를 확인한다.
+[실물 통합 계획](jetson-final-integration.md)의 AI 활성 상태에서의 행동 검증과 실제 캠퍼스 산책은 별도로 진행한다. 이관 전에는 해당 장비의 DB 경로를 확인한다.

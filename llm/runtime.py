@@ -112,9 +112,12 @@ def execute(rec, send_wake, send_call):
 class LLMRuntime:
     def __init__(self, version=None, url="http://127.0.0.1:8081", timeout=30, max_tokens=128,
                  require_verified=True, dedupe=False, guard_mode="strict", report_timeout=8,
-                 report_max_tokens=96):
-        self.version = version or CONFIG["active"]
-        self.cfg = CONFIG[self.version]
+                 report_max_tokens=96, model_id=None):
+        self.profile = version or CONFIG["active"]
+        self.cfg = CONFIG[self.profile]
+        # 입력 형식은 유지하고 가중치만 바꿀 때도 실제 모델 ID를 기록하고 검증한다.
+        self.version = model_id or self.profile
+        self.expected_ids = {model_id} if model_id else {self.cfg["alias"], self.cfg["gguf"]}
         self.system_prompt = open(os.path.join(HERE, self.cfg["system_prompt"]), encoding="utf-8").read().strip()
         self.url, self.timeout, self.max_tokens = url.rstrip("/"), timeout, max_tokens
         self.report_timeout, self.report_max_tokens = report_timeout, report_max_tokens
@@ -126,6 +129,8 @@ class LLMRuntime:
         """(요청 body, 실제로 보낸 상황 JSON, 비정상 입력 목록). 객체가 아닌 입력도 예외 없이 처리한다."""
         clean = {k: v for k, v in situation.items() if k != "hint"} if isinstance(situation, dict) else situation
         sent, issues = prepare_input(clean) if self.cfg["use_hints"] else sanitize(clean)
+        if self.guard.at_capacity(sent) and sent.get("hint", {}).get("full_for_food") is not None:
+            sent["hint"]["full_for_food"] = True
         body = {"messages": [{"role": "system", "content": self.system_prompt},
                              {"role": "user", "content": json.dumps(sent, ensure_ascii=False)}],
                 "tools": TOOLS, "temperature": 0, "max_tokens": self.max_tokens}
@@ -165,8 +170,8 @@ class LLMRuntime:
         """2차 호출: 1차와 같은 [system, user]에 assistant(tool_calls)와 tool(실제 실행 결과)을 붙여
         최종 보고를 받는다 (강의의 '메시지가 오가는 순서'). tool_choice="none"이라 함수를 더 부르지 않는다.
 
-        반환 (text, info). text가 None이면 쓸 수 없는 응답이므로 호출한 쪽이 검증된 기본 문장(report.template)을
-        쓴다. 이미 실행한 물리 동작은 다시 보내지 않는다.
+        반환 (text, info). text가 None이면 호출한 쪽에서 검증된 1차 대사 또는 기본 문장을 쓴다.
+        이미 실행한 물리 동작은 다시 보내지 않는다.
         """
         import requests
         first, _, _ = self.build_request(situation)
@@ -189,14 +194,13 @@ class LLMRuntime:
             ids = [m.get("id", "") for m in requests.get(f"{self.url}/v1/models", timeout=5).json().get("data", [])]
         except Exception as e:
             return False, [f"서버 응답 없음: {e}"]
-        want = {self.cfg["alias"], self.cfg["gguf"]}
-        ok = any(os.path.basename(i) in want for i in ids)
+        ok = any(isinstance(i, str) and os.path.basename(i) in self.expected_ids for i in ids)
         return ok, ids
 
     def ensure_server(self):
         """서버 모델이 설정과 같지 않으면 RuntimeError. 같으면 이후 ask()가 바로 요청한다."""
         ok, ids = self.verify_server()
         if not ok:
-            raise RuntimeError(f"llama-server 모델이 설정과 다름: 서버 {ids}, 기대 {self.cfg['alias']} 또는 {self.cfg['gguf']} "
-                               f"(models.json active={self.version}). 모델·--alias·active를 맞춘 뒤 다시 시작하세요.")
+            raise RuntimeError(f"llama-server 모델이 설정과 다름: 서버 {ids}, 기대 {sorted(self.expected_ids)} "
+                               f"(입력 설정={self.profile}). 모델과 --alias를 확인하세요.")
         self.verified = True

@@ -19,6 +19,11 @@ async (page) => {
     "/api/history": { pet_id: 1, events, walks: [] },
   };
   const sprite = view.locator("#character-image");
+  const speech = view.locator("#pet-speech-line");
+  const visibleRow = () => sprite.evaluate(image => {
+    const matrix = new DOMMatrix(getComputedStyle(image).transform);
+    return -matrix.m42 / image.parentElement.clientHeight;
+  });
   const refresh = async () => {
     const done = view.waitForResponse("**/api/history");
     await view.locator("#refresh").click();
@@ -33,6 +38,7 @@ async (page) => {
     await view.goto("http://127.0.0.1:5000/");
     await sprite.waitFor();
     expect(await sprite.getAttribute("data-base-state") === "idle", "포만감 30");
+    expect(await visibleRow() === 0, "대기 그림 위치");
     expect(await sprite.getAttribute("data-action") === null, "로그인 시 과거 동작 재생");
     pet.satiety = 29;
     events.unshift(event("lost", 3, "unknown"), event("fail", 5, "failed"),
@@ -40,9 +46,22 @@ async (page) => {
     await refresh();
     expect(await sprite.getAttribute("data-base-state") === "hungry", "포만감 29");
     expect(await sprite.getAttribute("data-action") === null, "잘못된 동작이나 대사로 재생");
+    expect(await visibleRow() === 2 && await speech.isHidden(), "배고픔 그림 또는 미확인 대사");
+    events.unshift(event("tick", 2, "success", "배고파! (배고픔 반응 표시)"));
+    await refresh();
+    expect(await speech.isVisible() && await speech.textContent() === "배고파!", "자동 대사 누락");
+    expect(!(await view.locator("#events").textContent()).includes("반응 표시"), "괄호 노출");
+    await view.locator("#character-image:not([data-action])").waitFor();
+    expect(await visibleRow() === 2 && await speech.isVisible(), "배고픔 반응 종료 후 표시");
+    events.unshift(event("say", undefined, "success", "안녕! （인사 (손짓)） <b>부기</b>"));
+    await refresh();
+    expect(await speech.textContent() === "안녕! <b>부기</b>" && !await speech.locator("b").count(),
+      "대사 필터 또는 안전한 텍스트 표시");
+    expect(await sprite.getAttribute("data-action") === null, "대사만으로 동작 실행");
     events.unshift({ ...event("play", 6), request_id: "web-request" });
     await refresh();
     await view.locator('#character-image[data-action="6"]').waitFor();
+    expect(await visibleRow() === 6, "놀기 그림 위치");
     await refresh();
     await view.locator("#character-image:not([data-action])").waitFor({ timeout: 2000 });
     expect(await sprite.getAttribute("data-base-state") === "hungry", "놀기 후 복귀");
@@ -61,6 +80,7 @@ async (page) => {
     pet.sleeping = 1;
     await refresh();
     await view.locator('#character-image[data-base-state="sleeping"]:not([data-walking])').waitFor();
+    expect(await visibleRow() === 4, "수면 그림 위치");
     pet.sleeping = 0;
     system.walking = false;
     system.action = { event_id: "live", cmd_id: 34, animation_id: 3, pet_id: 2,
@@ -88,6 +108,14 @@ async (page) => {
     system.action.animation_id = 3;
     await refresh();
     expect(await sprite.getAttribute("data-action") === "3", "같은 이벤트의 두 번째 명령 누락");
+    delete system.action;
+    pet.pet_id = seed["/api/history"].pet_id = 2;
+    pet.name = "한성냥이";
+    pet.character_code = "nyangi";
+    events.length = 0;
+    await refresh();
+    expect(await speech.isHidden() && !(await speech.textContent()) && await visibleRow() === 0,
+      "캐릭터 변경 후 이전 대사나 동작 잔존");
     return "포만감·수면·산책, 명령·환경 반응, 중복·실패·유실 및 대사 독립성 통과";
   } finally {
     await view.close();

@@ -6,6 +6,7 @@
 !jetson/runtime_session.py
 !jetson/runtime_status.py
 !jetson/runtime_store.py
+!jetson/satiety.py
 !jetson/vision_result.py
 !simulator/
 !simulator/ble_codec.py

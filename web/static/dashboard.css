@@ -344,6 +344,45 @@ button:disabled {
   color: var(--color-muted);
 }
 
+.pet-sleep[data-hungry] {
+  color: #a32a35;
+  font-weight: 800;
+}
+
+.pet-speech {
+  position: relative;
+  margin-top: 1rem;
+  padding: .55rem .9rem;
+  border: 2px solid var(--color-screen-edge);
+  border-radius: 1rem;
+  background: var(--color-panel);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.pet-speech::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: .8rem;
+  height: .8rem;
+  border: inherit;
+  border-width: 2px 0 0 2px;
+  background: inherit;
+  transform: translate(-50%, -55%) rotate(45deg);
+}
+
+.pet-speech__context {
+  color: var(--color-muted);
+  font-size: .82rem;
+}
+
+.pet-speech p {
+  margin: .1rem 0 0;
+  font-weight: 700;
+}
+
 .character-frame {
   --sprite-size: 96px;
   position: absolute;
@@ -460,8 +499,6 @@ button:disabled {
   grid-column: 1 / -1;
   width: 100%;
   height: .8rem;
-  appearance: none;
-  background: #efe6f5;
 }
 
 .stat meter::-webkit-meter-bar {

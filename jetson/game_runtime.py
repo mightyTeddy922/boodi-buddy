@@ -20,6 +20,7 @@ from jetson.ble_transport import BluezTransport
 from jetson.runtime_session import GameSession, PendingBell
 from jetson.runtime_status import STATUS_FILE, STATUS_INTERVAL, write_runtime_status
 from jetson.runtime_store import CommandIds, RuntimeStore
+from jetson.satiety import SatietyClock
 from jetson.vision_result import VisionClient, VisionResult, VisionUnavailable
 
 KST = timezone(timedelta(hours=9))
@@ -75,11 +76,13 @@ async def run(store: RuntimeStore, ids: CommandIds, transport: BluezTransport, m
         loop.add_signal_handler(sig, stop.set)
 
     status_path: Path = store.directory / STATUS_FILE
+    satiety = SatietyClock()  # 재연결 때 같은 캐릭터의 초 단위 잔여 시간과 알림 상태를 이어 쓴다.
     status: dict[str, bool] = {"online": True, "arduino_connected": False, "walking": False}
 
     async def status_loop(session: GameSession) -> None:
         while True:
             session.update_status()
+            session.notify_tick()
             if ai is not None and session.connected:
                 session.notify_pending()  # 접수 알림이 유실돼도 주기적으로 DB의 pending을 확인
             await asyncio.sleep(STATUS_INTERVAL)
@@ -95,7 +98,7 @@ async def run(store: RuntimeStore, ids: CommandIds, transport: BluezTransport, m
     try:
         while not stop.is_set():
             session = GameSession(store, ids, places, ack_timeout, mqtt.publish, log, detect if vision else None,
-                                  ai, ai_extra_events, env_cooldown, env_max_age, pending_ttl)
+                                  ai, ai_extra_events, env_cooldown, env_max_age, pending_ttl, satiety=satiety)
             if bell is not None:
                 bell.attach(loop, session)  # 웹 접수 스레드 → 현재 BLE 세션 알림
 
@@ -190,6 +193,7 @@ def main() -> None:
             guard_mode = os.environ.get("JETSON_GUARD_MODE", "validate")
             report = os.environ.get("JETSON_AI_REPORT", "0") == "1"  # 1: 2차 호출 보고(실험용)
             runtime = LLMRuntime(version=os.environ.get("JETSON_LLM_VERSION") or None,
+                                 model_id=os.environ.get("JETSON_LLM_MODEL_ID") or None,
                                  url=os.environ.get("JETSON_LLM_URL", "http://host.docker.internal:8081"),
                                  timeout=timeout_setting("JETSON_LLM_TIMEOUT_SECONDS"), guard_mode=guard_mode,
                                  report_timeout=float(os.environ.get("JETSON_LLM_REPORT_TIMEOUT_SECONDS") or 8))

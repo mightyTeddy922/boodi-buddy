@@ -10,6 +10,7 @@ import json
 import os
 import sys
 import unittest
+from unittest.mock import patch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
@@ -58,6 +59,84 @@ class ValidateModeTests(unittest.TestCase):
     def test_mode_name_checked(self):
         with self.assertRaises(ValueError):
             Guard("exp03", mode="loose")
+
+    def test_tick_hunger_report_matches_state_in_both_rounds(self):
+        x = situation(event="tick", satiety=29)
+        call = react("hungry", "red", "slow", "none")
+        facts = {"event": "tick", "execution_status": "success", "executed_function": "react",
+                 "arguments": call["arguments"], "satiety_after": 29, "energy": 50, "character": "boogi"}
+        for text in ("배가 꽉 찼거든. 나중에 줘 부기.", "배가 곱아서 힘들어 부기…"):
+            rec = self.v.check(x, [call], text)
+            self.assertEqual(rec["executed_call"], call)
+            self.assertNotEqual(rec["executed_text"], text)
+            self.assertTrue(check_report(text, facts))
+        self.assertFalse(check_report("배고파. 밥 좀 줘 부기!", facts))
+        self.assertTrue(check_report("배고파서 힘들어 부기.", dict(facts, satiety_after=59)))
+
+    def test_tick_cannot_put_a_hungry_pet_to_sleep(self):
+        sleep = {"name": "set_sleep", "arguments": {"on": True}}
+        rec = self.v.check(situation(event="tick", satiety=29), [sleep], "잘게 부기.")
+        self.assertIn("tick_sleep_not_tired", rec["correction_reason"])
+        self.assertEqual(rec["executed_call"], react("hungry", "red", "slow", "none"))
+        rec = self.v.check(situation(event="tick", satiety=60, energy=19), [sleep], "잘게 부기.")
+        self.assertEqual(rec["executed_call"], sleep)
+
+    def test_liked_food_cannot_exceed_capacity(self):
+        runtime = LLMRuntime("exp03", guard_mode="validate")
+        for value in (99, 100):
+            x = situation(satiety=value)
+            _, sent, _ = runtime.build_request(x)
+            self.assertEqual(sent["hint"]["full_for_food"], value == 100)
+            result = self.v.check(x, [feed("banana")], "바나나 냠냠 부기!")
+            if value == 100:
+                self.assertIn("feed_blocked:F6", result["correction_reason"])
+                self.assertEqual(result["executed_call"], react("refuse", "green", "slow", "refuse"))
+            else:
+                self.assertEqual(result["executed_call"], feed("banana"))
+
+    @patch("requests.get")
+    def test_new_weights_require_matching_model_id(self, get):
+        runtime = LLMRuntime("exp03", model_id="next.gguf")
+        get.return_value.json.return_value = {"data": [{"id": "boodi-exp03"}]}
+        with self.assertRaises(RuntimeError):
+            runtime.ensure_server()
+        get.return_value.json.return_value = {"data": [{"id": "next.gguf"}]}
+        runtime.ensure_server()
+        self.assertEqual(runtime.guard.model_version, "next.gguf")
+        self.assertIn("hint", runtime.build_request(situation())[1])
+
+    def test_sleep_cannot_announce_wake(self):
+        call = {"name": "set_sleep", "arguments": {"on": True}}
+        facts = {"execution_status": "success", "executed_function": "set_sleep", "arguments": call["arguments"]}
+        for text in ("잘 자. 일어날게 부기!", "지금 일어났어 부기!"):
+            result = self.v.check(situation(event="user_command", user="재워줘"), [call], text)
+            self.assertEqual(result["executed_call"], call)
+            self.assertNotEqual(result["executed_text"], text)
+            self.assertIn("woke_but_slept", check_report(text, facts))
+        self.assertIn("woke_but_slept", check_report("잘 잤다! 오늘도 힘내자 부기~", facts))
+        self.assertFalse(check_report("자고 내일 일어날게 부기!", facts))
+
+    def test_wake_cannot_claim_the_pet_is_still_asleep(self):
+        call = {"name": "set_sleep", "arguments": {"on": False}}
+        facts = {"execution_status": "success", "executed_function": "set_sleep", "arguments": call["arguments"]}
+        x = situation(event="user_command", user="깨워줘", sleeping=True)
+        for text in ("자는데 왜 아직 깨어 있는데? 부기…", "아직 자고 있어 부기."):
+            result = self.v.check(x, [call], text)
+            self.assertEqual(result["executed_call"], call)
+            self.assertNotEqual(result["executed_text"], text)
+            self.assertIn("slept_but_woke", check_report(text, facts))
+        for text in ("으음… 깼어. 안녕 부기~", "자는데 왜 깨웠어 부기."):
+            self.assertFalse(check_report(text, facts))
+
+    def test_shake_of_awake_pet_cannot_claim_it_woke_up(self):
+        call = react("happy", "green", "slow", "happy")
+        text = "히히, 쌓는 줄 알고 깼어. 부기~"
+        result = self.v.check(situation(event="shake"), [call], text)
+        self.assertNotEqual(result["executed_text"], text)
+        facts = {"execution_status": "success", "executed_function": "react", "sleeping_before": False}
+        self.assertIn("woke_but_already_awake", check_report(text, facts))
+        self.assertFalse(check_report("흔들흔들 기분 좋다 부기~", facts))
+        self.assertFalse(check_report("잠에서 깼어 부기!", dict(facts, sleeping_before=True, woke_up_first=True)))
 
     def test_hungry_liked_refusal_is_kept(self):
         call = react("refuse", "green", "slow", "refuse")
@@ -194,7 +273,11 @@ class ReportTests(unittest.TestCase):
     def test_check_catches_errors(self):
         f = self.facts()
         self.assertIn("wrong_numbers", check_report("바나나 먹었어 부기! 포만감 90!", f))
+        self.assertIn("unconfirmed_food_values", check_report("40점 높아졌어 부기!", f))
+        self.assertIn("unconfirmed_food_values", check_report("포만감은 가마다 부기~", f))
         self.assertIn("other_character_tail", check_report("바나나 맛있다 냥!", f))
+        self.assertIn("invalid_language", check_report("먹는 건 荣幸이야 부기.", f))
+        self.assertIn("missing_character_tail", check_report("바나나 먹었어.", f))
         self.assertIn("refuses_but_ate", check_report("바나나 안 먹을래 부기.", f))
         self.assertIn("wrong_food", check_report("사과 맛있다 부기!", f))
         self.assertIn("format", check_report('<tool_call>{"name":"feed"}</tool_call>', f))
@@ -214,6 +297,8 @@ class ReportTests(unittest.TestCase):
         self.assertEqual((tool["tool_call_id"], tool["name"]), (call["id"], "feed"))
         self.assertEqual(json.loads(tool["content"])["satiety_after"], 40)
         self.assertEqual(body["tool_choice"], "none")                     # 보고 중 추가 호출 금지
+        self.assertNotIn("grammar", LLMRuntime("exp03").build_request(situation())[0])
+        self.assertIn("[가-힣]", body["grammar"])
         self.assertEqual(body["chat_template_kwargs"], {"enable_thinking": False})
         self.assertEqual(body["max_tokens"], 80)
 

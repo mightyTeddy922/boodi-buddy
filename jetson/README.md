@@ -31,6 +31,8 @@ python3 -m jetson.migrate_foreign_keys jetson/data/development/sqlite/boodi.db \
 
 현재 개발용 Jetson에는 [실물 Nano 실행 절차](../arduino/nano-game/README.md)를 적용한다. 저장소 루트에서 `./jetson/nano.sh start`로 시작하고 `./jetson/nano.sh status`로 확인한다.
 
+팀 Jetson의 AI 시연 환경에서는 `./jetson/nano.sh play 2`로 Pi 브로커와 2회 호출 모드를 사용한다. `jetson/.env`의 `JETSON_AI_EXTRA_EVENTS=1`은 주기 점검(`tick`)을 포함한다. 연결된 활성 펫의 포만감은 [게임 규칙](../docs/specifications/game-rules.md)에 따라 감소한다. 평상시 60초, 수면 중 120초, 산책 중 30초당 1점이다. 알림 재현과 모델 준비는 [Nano AI 실행 가이드](../docs/NANO_AI_RUNBOOK.md)를 따른다.
+
 Jetson에서 호스트 BlueZ와 시스템 D-Bus 소켓을 확인합니다. 과제 시연은 Nano와 Jetson을 모두 `demo`로 설정하고 Nano 주소로 연결합니다. 보호 모드는 Arduino를 페어링하고 신뢰 장치로 등록한 뒤 등록되지 않은 장치의 접속 거절과 링크 암호화를 확인합니다. 두 모드 모두 [BLE 명세](../docs/specifications/ble-protocol.md)의 게임용 GATT를 사용합니다.
 
 보드가 없는 환경에서는 [Web Compose](../web/README.md)로 Web과 SQLite 조회 서비스를 검증할 수 있습니다. 무선 BLE 배포에는 게임용 Arduino 펌웨어가 필요합니다. [Arduino 센서 진단 스케치](../hardware/ble-diagnostics/README.md)는 일부 UUID를 공유하며 게임용 `walk` 특성과 명령 형식이 빠져 있습니다.
@@ -63,7 +65,9 @@ docker compose -f compose.runtime.yaml -p boodi-jetson-runtime logs --tail=100 g
 
 `./jetson/nano.sh start`와 `start-pi`는 Web을 먼저 기동해 전용 내부망 `boodi-web-dev_chat`을 만들고 런타임을 연결합니다. 수동으로 두 개발용 오버레이 중 하나를 사용할 때도 같은 순서를 지킵니다. 기본 런타임 단독 구성에는 이 네트워크가 없습니다. 호스트에 8100 포트를 공개하지 않습니다.
 
-런타임 이미지에는 [접수 모듈](command_processor.py)이 포함됩니다. [AI 담당의 서버 기동과 세션 연동](../docs/specifications/jetson-web-data.md)이 남아 있어 현재 코드만 실행하면 Flask가 신규 접수에 503을 반환합니다. 접수 모듈은 독립 실행하거나 BLE에 직접 연결하지 않습니다.
+AI를 켜면 런타임이 [접수 모듈](command_processor.py)을 시작하고 기존 BLE 세션에서 대기 중인 요청을 순서대로 처리합니다. AI가 꺼져 있거나 접수 서버에 연결할 수 없으면 웹에서 신규 요청에 503을 반환합니다.
+
+[LLM과 Vision 서버를 준비](../docs/NANO_AI_RUNBOOK.md)한 뒤 팀 전용망에서 `./jetson/nano.sh start-pi --calls 1`로 1차 대사와 실제 결과를 표시하거나 `./jetson/nano.sh start-pi --calls 2`로 실행 후 추가 보고를 요청합니다. 모드를 바꾸면 게임이 재시작될 수 있습니다. `./jetson/nano.sh status`로 적용된 설정을 확인합니다.
 
 ## 로컬 검증
 
