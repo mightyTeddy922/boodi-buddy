@@ -89,6 +89,7 @@
 
 SQL 키워드는 대문자, 테이블 및 컬럼·별칭은 snake_case 소문자를 사용한다. SELECT, FROM, JOIN, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT 등 주요 절은 별도 줄에 둔다. JOIN의 ON은 별도 줄에 작성한다.
 
+- DDL을 작성하거나 변경할 때는 각 `CREATE TABLE` 바로 위에 테이블의 용도를, 각 컬럼 정의 끝에 업무상 의미를 한국어 `--` 주석으로 남긴다. 단위, 시간대, 상태값 또는 NULL의 의미는 해석에 필요한 경우 함께 적는다. 별도의 `CREATE INDEX` 바로 위에는 지원하는 조회 목적을 적는다. 주석은 [테이블 정의서](../specifications/table-definition.md)와 일치하도록 갱신한다.
 - 들여쓰기는 4칸 공백을 기본으로 한다. 여러 컬럼은 한 줄에 하나씩 작성하고 쉼표는 앞 항목의 끝에 둔다.
 - 주요 절은 같은 기준 열에서 시작하며 절 내부 항목, JOIN 조건, AND/OR, 서브쿼리는 한 단계 들여쓴다.
 - 조건이 복잡하면 괄호로 우선순위를 드러내고 가독성에 맞춰 줄바꿈한다.
@@ -122,27 +123,30 @@ LIMIT :limit;
 ### DDL 및 인덱스 예시
 
 ```sql
+-- 예시 펫의 이름과 체력을 저장한다.
 CREATE TABLE example_pets (
-    pet_id INTEGER PRIMARY KEY,
-    name TEXT NOT NULL,
-    energy INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL DEFAULT (DATETIME('now', '+9 hours')),
-    updated_at TEXT NOT NULL DEFAULT (DATETIME('now', '+9 hours')),
-    delete_yn TEXT NOT NULL DEFAULT 'N',
-    deleted_at TEXT DEFAULT NULL
+    pet_id INTEGER PRIMARY KEY,  -- 대상 펫 식별자
+    name TEXT NOT NULL,  -- 화면에 표시할 이름
+    energy INTEGER NOT NULL DEFAULT 0,  -- 체력 (0~100)
+    created_at TEXT NOT NULL DEFAULT (DATETIME('now', '+9 hours')),  -- 최초 생성 일시(KST)
+    updated_at TEXT NOT NULL DEFAULT (DATETIME('now', '+9 hours')),  -- 최종 수정 일시(KST)
+    delete_yn TEXT NOT NULL DEFAULT 'N',  -- 논리 삭제 여부 (N은 정상, Y는 삭제)
+    deleted_at TEXT DEFAULT NULL  -- 논리 삭제 일시(KST), 정상 행은 NULL
 );
 
+-- 예시 펫에서 발생한 이벤트를 기록한다.
 CREATE TABLE example_events (
-    event_id INTEGER PRIMARY KEY,
-    pet_id INTEGER NOT NULL,
-    event_code TEXT NOT NULL UNIQUE,
-    event_type TEXT NOT NULL,
-    created_at TEXT NOT NULL DEFAULT (DATETIME('now', '+9 hours')),
-    updated_at TEXT NOT NULL DEFAULT (DATETIME('now', '+9 hours')),
-    delete_yn TEXT NOT NULL DEFAULT 'N',
-    deleted_at TEXT DEFAULT NULL
+    event_id INTEGER PRIMARY KEY,  -- 이벤트 식별자
+    pet_id INTEGER NOT NULL,  -- 대상 펫 식별자
+    event_code TEXT NOT NULL UNIQUE,  -- 이벤트 고유 코드
+    event_type TEXT NOT NULL,  -- 먹이 인식, 환경 변화 등 이벤트 유형
+    created_at TEXT NOT NULL DEFAULT (DATETIME('now', '+9 hours')),  -- 최초 생성 일시(KST)
+    updated_at TEXT NOT NULL DEFAULT (DATETIME('now', '+9 hours')),  -- 최종 수정 일시(KST)
+    delete_yn TEXT NOT NULL DEFAULT 'N',  -- 논리 삭제 여부 (N은 정상, Y는 삭제)
+    deleted_at TEXT DEFAULT NULL  -- 논리 삭제 일시(KST), 정상 행은 NULL
 );
 
+-- 펫별 이벤트 조회에 사용한다.
 CREATE INDEX idx_example_events_pet_id
     ON example_events (
         pet_id

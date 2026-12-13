@@ -15,7 +15,7 @@ flowchart LR
         MQTT["Mosquitto"]
     end
     subgraph JETSON["Jetson Orin Nano"]
-        HTTP["Flask / Session Auth"]
+        HTTP["Web / Flask / Session Auth"]
         GAME["Game Engine"]
         VISION["YOLO26n / TensorRT"]
         LLM["llama-server"]
@@ -47,14 +47,14 @@ flowchart LR
 
 | 컴포넌트 | 책임 |
 | --- | --- |
-| [Jetson](docs/components/jetson.md) | 게임 상태의 기준 저장소 및 상태 변경, 이벤트 처리, 음식 인식, LLM 호출·검증, BLE 제어, SQLite, Flask, MQTT 발행 |
+| [Jetson](docs/components/jetson.md) | 게임 상태의 기준 저장소 및 상태 변경, 이벤트 처리, 음식 인식, LLM 호출·검증, BLE 제어, SQLite, MQTT 발행 |
 | [Arduino](docs/components/arduino.md) | 센서·조작 입력, GPS 산책 기록, BLE 송수신, TFT 애니메이션 및 LED·부저 실행, 실행 ACK |
 | [Raspberry Pi](docs/components/raspberry-pi.md) | Mosquitto 브로커 운영 및 웹 구독에 필요한 통신 경로 제공 |
-| [Web](docs/components/web.md) | 상태·이력 표시, 사용자 입력, HTTP 요청, MQTT 실시간 구독 및 재접속 복구 |
+| [Web](docs/components/web.md) | Flask, 세션 인증, 상태·이력 표시, 사용자 입력, HTTP 요청, MQTT 실시간 구독 및 재접속 복구 |
 | [Simulator](docs/components/simulator.md) | 가상 Arduino, 가상 Jetson 및 AI 응답을 통한 독립 개발·통합 검증 |
 | LLM Training | 별도 담당자의 데이터 구축·학습·모델 변환; 게임 서버와는 LLM 인터페이스를 통해 연동 |
 
-Jetson 내부 모듈의 구체적인 패키지·클래스 구조는 jetson.md에서 정의한다. Web은 Flask가 게임 데이터 없이 제공하는 HTML/CSS/JS를 로드하고 공통 AJAX(fetch)로 데이터를 조회하는 CSR 방식이다. 독립 프론트엔드 서버와 게임 데이터 SSR을 전제하지 않는다.
+Jetson 내부 모듈의 구체적인 패키지·클래스 구조는 jetson.md에서 정의한다. Web 컴포넌트는 Flask 코드와 인증을 관리한다. 브라우저는 Flask가 게임 데이터 없이 제공하는 HTML/CSS/JS를 로드하고 공통 AJAX(fetch)로 데이터를 조회하는 CSR 방식이다. 독립 프론트엔드 서버와 게임 데이터 SSR을 전제하지 않는다.
 
 ## 4. 통신 구성
 

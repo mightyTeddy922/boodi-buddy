@@ -1,0 +1,5 @@
+user boodi_jetson
+topic write boodi/#
+
+user boodi_web
+topic read boodi/#

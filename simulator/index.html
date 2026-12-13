@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>부디버디 Simulator</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/static/panel.css">
+    <script type="module" src="/static/panel.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>부디버디 Simulator</h1>
+    </header>
+    <main>
+      <fieldset id="panel-controls" class="panel-grid" disabled>
+        <legend class="visually-hidden">가상 장치 제어</legend>
+        <section class="basic-controls" aria-labelledby="basic-heading">
+          <h2 id="basic-heading">기본 조작</h2>
+          <div class="connection">
+            <strong id="connection-value">연결 끊김</strong>
+            <button id="connection" type="button">연결</button>
+          </div>
+          <button data-action="shake" type="button">흔들기</button>
+          <form data-action="select-pet" id="pet-picker" hidden>
+            <label for="pet-choice">캐릭터 선택</label>
+            <select id="pet-choice" name="pet_id" data-type="number"></select>
+            <button type="submit">캐릭터 변경</button>
+          </form>
+          <h3>산책</h3>
+          <p id="walk-state">기록 없음</p>
+          <div id="walk-start-choices">
+            <button data-action="start-walk" data-mode="manual" type="button">분 단위 산책 시작</button>
+            <button data-action="start-walk" data-mode="gps" type="button">GPS 산책 시작</button>
+          </div>
+          <div id="gps-walk-controls" hidden>
+            <form data-action="gps">
+              <label for="gps-fix">가상 GPS 위치</label>
+              <select id="gps-fix" name="fix">
+                <option value="campus">유효한 교내 위치</option>
+                <option value="outside">교외 위치</option>
+                <option value="unavailable">수신 실패</option>
+              </select>
+              <label for="gps-seconds">이 위치의 경과 시간 (초)</label>
+              <input id="gps-seconds" name="seconds" type="number" min="1" max="3932159" value="60" required>
+              <label for="gps-place">가상 GPS 방문 코드 (선택)</label>
+              <input id="gps-place" name="place" type="number" min="1" max="255"
+                data-type="optional-number" aria-describedby="gps-place-codes">
+              <p id="gps-place-codes">등록 코드 없음</p>
+              <button type="submit">GPS 샘플 입력</button>
+            </form>
+            <button data-action="finish-walk" type="button">산책 적용하기</button>
+            <p id="gps-summary">GPS 샘플 없음</p>
+          </div>
+          <form data-action="finish-walk" hidden>
+            <label for="minutes">산책 시간 (분)</label>
+            <input id="minutes" name="minutes" type="number" min="0" max="65535" value="10" required>
+            <details>
+              <summary>방문 코드 설정</summary>
+              <label for="places">수동 요약 방문 코드</label>
+              <input id="places" name="places" data-type="list" placeholder="등록된 코드만 쉼표로 구분"
+                aria-describedby="place-codes">
+              <p id="place-codes">등록 코드 없음</p>
+            </details>
+            <button type="submit">산책 종료 및 전송</button>
+          </form>
+          <button data-action="resend-walk" type="button" hidden>산책 재전송</button>
+          <details id="pet-settings">
+            <summary>펫 상태 설정</summary>
+            <form id="pet-settings-form" data-action="command">
+              <input name="code" type="hidden" value="state">
+              <label id="character-label" for="character">캐릭터</label>
+              <select id="character" name="character_id" data-type="number">
+                <option value="1">상상부기</option><option value="2">한성냥이</option>
+                <option value="3">상찌</option>
+              </select>
+              <label for="satiety">포만감</label>
+              <input id="satiety" name="satiety" type="number" min="0" max="100" value="30" required>
+              <label for="happiness">행복도</label>
+              <input id="happiness" name="happiness" type="number" min="0" max="100" value="50" required>
+              <label for="energy">체력</label>
+              <input id="energy" name="energy" type="number" min="0" max="100" value="50" required>
+              <label for="sleeping">수면</label>
+              <select id="sleeping" name="sleeping" data-type="number">
+                <option value="0">깨어 있음</option><option value="1">수면 중</option>
+              </select>
+              <button id="pet-settings-submit" type="submit">STATE 전송</button>
+            </form>
+          </details>
+        </section>
+        <details class="advanced-controls" id="advanced-controls">
+          <summary>상세 테스트</summary>
+          <div class="advanced-grid">
+            <section aria-labelledby="arduino-heading">
+              <h2 id="arduino-heading">가상 Arduino</h2>
+              <h3>TFT 미리보기</h3>
+              <div class="tft" id="tft">
+                <div class="tft-shortcuts">
+                  <p id="tft-character-entry" data-tft-menu-value="character" hidden>캐릭터 선택</p>
+                  <p id="tft-dashboard-entry" data-tft-menu-value="dashboard">웹 대시보드</p>
+                </div>
+                <p class="tft-header"><strong id="tft-character">캐릭터 대기</strong><span id="tft-mode">동기화 대기</span></p>
+                <div id="tft-scene" class="tft-scene">
+                  <div id="tft-frame" class="tft-frame" hidden>
+                    <img id="tft-sprite" width="192" height="384" alt="">
+                  </div>
+                </div>
+                <div id="tft-status" hidden>
+                  <p id="tft-status-empty" hidden>아직 동기화된 상태가 없습니다.</p>
+                  <div id="tft-stats" class="tft-stats">
+                    <label>포만감 <meter id="tft-satiety" min="0" max="100" value="0"></meter></label>
+                    <label>행복도 <meter id="tft-happiness" min="0" max="100" value="0"></meter></label>
+                    <label>체력 <meter id="tft-energy" min="0" max="100" value="0"></meter></label>
+                  </div>
+                </div>
+                <div id="tft-character-menu" hidden>
+                  <ul id="tft-character-list"></ul>
+                  <p data-tft-menu-value="cancel-character">돌아가기</p>
+                </div>
+                <p class="tft-menu"><span data-tft-menu-value="1">밥</span>
+                  <span data-tft-menu-value="2">산택</span>
+                  <span id="tft-walk-finish" data-tft-menu-value="walk-finish" hidden>산책 종료</span>
+                  <span data-tft-menu-value="3">상태</span>
+                  <span data-tft-menu-value="4">재우기</span>
+                  <span data-tft-menu-value="5" hidden>깨우기</span>
+                  <span id="tft-back-choice" data-tft-menu-value="back" hidden>기본 화면으로</span>
+                </p>
+                <section id="tft-dashboard" aria-labelledby="tft-dashboard-title" hidden>
+                  <h4 id="tft-dashboard-title">웹 대시보드</h4>
+                  <p id="dashboard-notice">같은 신뢰할 수 있는 네트워크에 연결된 기기에서만 접속할 수 있습니다.</p>
+                  <div id="dashboard-qr" hidden>
+                    <p id="dashboard-test-label" hidden>로컬 테스트 QR</p>
+                    <img id="dashboard-qr-image" width="208" height="208" alt="웹 대시보드 접속 QR 코드">
+                  </div>
+                  <p class="tft-dashboard-actions">
+                    <span id="dashboard-confirm" data-tft-menu-value="dashboard-confirm">확인</span>
+                    <span data-tft-menu-value="dashboard-back">뒤로</span>
+                  </p>
+                </section>
+              </div>
+              <p id="tft-output">실행한 LED·부저 출력 없음</p>
+              <h3>센서와 메뉴</h3>
+              <form data-action="env">
+                <label for="temperature">온도 (°C)</label>
+                <input id="temperature" name="temperature" type="number" value="24" step="0.1" required>
+                <label for="humidity">습도 (%)</label>
+                <input id="humidity" name="humidity" type="number" value="60" min="0" max="100" step="0.1" required>
+                <button type="submit">온습도 전송</button>
+              </form>
+              <form data-action="menu">
+                <label for="menu-id">메뉴</label>
+                <select id="menu-id" name="menu_id" data-type="number">
+                  <optgroup id="tft-main-options" label="Arduino 메뉴">
+                    <option value="character" hidden disabled>캐릭터 선택</option>
+                    <option value="dashboard">웹 대시보드</option>
+                    <option value="1" selected>밥 주기</option>
+                    <option value="2">산책 시작</option>
+                    <option value="3">상태 보기</option>
+                    <option value="4">재우기</option>
+                    <option value="5" hidden disabled>깨우기</option>
+                    <option value="back" hidden disabled>기본 화면으로</option>
+                  </optgroup>
+                  <optgroup id="tft-walk-options" label="산책 중" hidden disabled>
+                    <option value="walk-finish" disabled>산책 종료</option>
+                  </optgroup>
+                  <optgroup id="tft-dashboard-options" label="웹 대시보드" hidden disabled>
+                    <option value="dashboard-confirm">확인</option>
+                    <option value="dashboard-back">뒤로</option>
+                  </optgroup>
+                  <optgroup id="tft-character-options" label="캐릭터" hidden disabled>
+                    <option value="cancel-character">돌아가기</option>
+                  </optgroup>
+                </select>
+                <div id="menu-walk-fields" hidden>
+                  <label for="menu-walk-minutes">산책 시간 (분)</label>
+                  <input id="menu-walk-minutes" name="minutes" type="number" min="0" max="65535" value="10" required disabled>
+                </div>
+                <div id="menu-sleep-fields" hidden>
+                  <label for="menu-sleep-minutes">수면 시간 (분, 테스트용)</label>
+                  <input id="menu-sleep-minutes" name="sleep_minutes" type="number" data-type="optional-number"
+                    min="0" max="65535" step="1" placeholder="실제 경과 시간" disabled>
+                </div>
+                <button type="submit">메뉴 전송</button>
+              </form>
+            </section>
+            <section aria-labelledby="jetson-heading">
+              <h2 id="jetson-heading">가상 Jetson</h2>
+              <h3>명령 실행과 ACK</h3>
+              <form data-action="ack-mode">
+                <label for="ack-mode">실행 ACK 모드</label>
+                <select id="ack-mode" name="mode">
+                  <option value="success">정상</option>
+                  <option value="failure">실행 실패</option>
+                  <option value="lost">ACK 유실</option>
+                </select>
+                <button type="submit">ACK 모드 적용</button>
+              </form>
+              <form data-action="command">
+                <input name="code" type="hidden" value="action">
+                <label for="animation">동작</label>
+                <select id="animation" name="animation_id" data-type="number">
+                  <option value="0">대기</option><option value="1">신남</option>
+                  <option value="2">배고픔</option><option value="3" selected>먹기</option>
+                  <option value="4">잠자기</option><option value="5">거절</option>
+                  <option value="6">놀기</option><option value="7">걷기</option>
+                </select>
+                <label for="led">LED</label>
+                <select id="led" name="led_id" data-type="number">
+                  <option value="0">끔</option><option value="1" selected>초록</option>
+                  <option value="2">빨강</option>
+                </select>
+                <label for="sound">부저</label>
+                <select id="sound" name="sound_id" data-type="number">
+                  <option value="0">끔</option><option value="1" selected>먹는 효과음</option>
+                  <option value="2">경고음</option>
+                </select>
+                <button type="submit">ACTION 전송</button>
+              </form>
+              <p id="execution-count">가상 ACTION 실행 0회</p>
+              <p id="device-state">수신한 STATE 없음</p>
+              <p id="received-walk">수신한 산책 없음</p>
+              <button id="walk-ack" type="button">WALK_ACK 전송</button>
+              <button data-action="resend-command" type="button">마지막 명령 재전송</button>
+            </section>
+            <section aria-labelledby="vision-heading">
+              <h2 id="vision-heading">가상 Vision</h2>
+              <form data-action="vision">
+                <label for="food">인식 음식</label>
+                <select id="food" name="food" data-type="optional">
+                  <option value="">미검출</option><option value="banana">바나나</option>
+                  <option value="apple">사과</option><option value="orange">오렌지</option>
+                  <option value="broccoli">브로콜리</option><option value="carrot">당근</option>
+                </select>
+                <label for="confidence">신뢰도 (%)</label>
+                <input id="confidence" name="confidence_percent" type="number" min="0" max="100"
+                  step="any" value="90" required>
+                <label for="latency">추론 지연 (ms)</label>
+                <input id="latency" name="latency_ms" type="number" min="0" max="4294967295" value="25" required>
+                <button type="submit">Vision 입력 설정</button>
+              </form>
+              <pre id="vision-value">미검출</pre>
+            </section>
+            <section class="events" aria-labelledby="events-heading">
+              <h2 id="events-heading">이벤트 콘솔</h2>
+              <button data-action="clear-events" type="button">콘솔 비우기</button>
+              <p id="events-empty">표시할 이벤트가 없습니다.</p>
+              <ol id="event-list"></ol>
+            </section>
+          </div>
+        </details>
+      </fieldset>
+    </main>
+    <div id="notification" class="notification" hidden>
+      <p id="notification-message"></p>
+      <button id="notification-close" type="button">닫기</button>
+    </div>
+    <p id="notification-announcer" class="visually-hidden" role="status"></p>
+  </body>
+</html>

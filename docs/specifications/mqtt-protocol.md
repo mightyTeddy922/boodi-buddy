@@ -23,9 +23,11 @@ Web은 읽기 전용이다. 게임 명령은 HTTP, Arduino 제어는 BLE를 사�
 | boodi/pet/state | pet_id, name, satiety, happiness, energy, sleeping | 1 | true |
 | boodi/event/walk | session_id, campus_minutes, place_ids, hp_gain | 1 | false |
 | boodi/chat/out | event_id, text, request_id(명령 응답만) | 1 | false |
-| boodi/system/status | online, arduino_connected | 1 | true |
+| boodi/system/status | online, arduino_connected, walking(선택) | 1 | true |
 
 모든 토픽은 Jetson에서 발행하고 Web에서 구독한다. 새 토픽을 추가하지 않는다. JSONL은 로그 형식이며 MQTT 메시지 형식이 아니다.
+
+[Simulator 게임 실행 모드](simulator-usage.md)는 가상 Jetson의 발행을 분리된 개발 브로커에서 같은 계약으로 재현한다. 채팅 결과는 LLM·게임 요청 처리 연동에서 다룬다.
 
 ## 3. 메시지 규격
 
@@ -109,18 +111,23 @@ DB 확정 상태만 발행한다. 변경 후 및 재연결 시 최신 스냅샷�
 
 execution_status는 원본에 없는 최소 보완 필드이다. 기존 DB의 실행 상태를 웹이 성공/실패/미확인으로 구별하기 위해 명령 최종 결과에만 전달한다. pending/processing은 발행하지 않는다. 실패 또는 미확인 보고는 실제 성공으로 표현하지 않는다. report_text와 결과 상태를 저장한 뒤 발행한다. event_id로 중복 표시를 제거하고 request_id로 대기 요청을 완료한다.
 
+Simulator ACTION 보고는 일반 이벤트 형식을 사용한다. Web은 메시지를 수신하면 인증된 HTTP 이력을 다시 조회해 저장된 실행 상태를 표시한다. 대시보드를 보고 있는 동안에는 5초 간격으로도 이력을 확인해 MQTT 알림이 누락된 동작을 반영한다.
+
 ### 3.6 boodi/system/status
 
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
 | online | boolean | 게임 서버 연결 상태 보고 |
 | arduino_connected | boolean | 서버가 확인한 BLE 연결 상태 |
+| walking | boolean, 선택 | Simulator에서 산책을 시작한 뒤 종료할 때까지 true. 생략되거나 online=false이면 걷기 표시를 종료한다. |
 
 ```json
 {"online":true,"arduino_connected":true}
 ```
 
 Jetson은 연결 전 Last Will을 {"online":false,"arduino_connected":false}로 등록한다(QoS 1, retain true). 정상 종료 시에도 같은 상태를 발행하고 연결 해제한다. 재연결 시 실제 상태를 다시 발행한다. online=false일 때 arduino_connected=false는 BLE 상태를 확인할 수 없다는 의미로 표시하며 실제 장치 전원 종료로 단정하지 않는다. 브라우저의 브로커 연결 실패와 Jetson 오프라인은 별개이다.
+
+Simulator는 산책을 시작하거나 종료할 때 `walking`이 포함된 최신 상태를 발행한다. BLE가 끊겨도 로컬 산책이 진행 중이면 `walking=true`이며, 종료 후 재전송이나 WALK_ACK를 기다리는 동안에는 false다. 브라우저가 MQTT에 재접속하면 retained 상태를 받는다. 정산 결과는 기존 `boodi/event/walk`를 사용한다.
 
 ## 4. 인증 및 브로커 설정
 

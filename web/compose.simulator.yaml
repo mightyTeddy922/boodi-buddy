@@ -1,0 +1,19 @@
+services:
+  web:
+    environment:
+      SIM_PET_CONTROL_KEY_FILE: /run/secrets/simulator_pet_control
+    volumes:
+      - type: bind
+        source: "${SIM_PET_CONTROL_KEY_PATH:?Set the local pet control key file}"
+        target: /run/secrets/simulator_pet_control
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      default:
+      simulator-web:
+
+networks:
+  simulator-web:
+    external: true
+    name: "${SIM_PET_NETWORK:-boodi-sim-web}"

@@ -6,7 +6,7 @@
 
 웹 대시보드는 게임 상태를 사용자에게 표시하고 자연어 요청을 중앙 서버에 전달하는 브라우저 애플리케이션이다. Flask가 게임 데이터를 주입하지 않은 HTML, CSS, JavaScript 및 정적 리소스를 제공한다. 브라우저는 CSR 방식으로 공통 AJAX(fetch)를 사용해 인증된 HTTP API에서 필요한 데이터를 조회하고 MQTT over WebSocket으로 실시간 갱신한다. 별도의 프론트엔드 서버를 구성하지 않는다. 게임 규칙 및 데이터 정합성의 기준은 Jetson이다.
 
-개발 위치: [jetson/](../../jetson/) 내부 웹 영역. 세부 경로는 컴포넌트 구현 계획에서 확정한다.
+Flask 앱, 인증, 브라우저 자원과 Compose는 저장소 최상위의 [web/](../../web/)에서 관리한다.
 
 ## 2. 기술 스택 및 버전
 
@@ -15,14 +15,14 @@
 | HTML | HTML Living Standard (HTML5 계열) | 화면 구조 및 의미 |
 | CSS | 현대 CSS 표준 기능 (Flexbox/Grid 등) | 화면 레이아웃 및 스타일; 단일 CSS 버전은 없음 |
 | JavaScript | ECMAScript 2022(ES2022) 호환 범위 권장 | 상태 갱신, 이벤트 처리, HTTP 요청 |
-| Flask | 3.1.x | Jetson과 동일한 HTTP 서버 |
+| Flask | 3.1.x | 정적 자원 및 REST API 제공 |
 | Jinja2 | 3.1.x (Flask 의존성) | 게임 데이터 SSR에 사용하지 않음 |
-| Paho JavaScript | 1.1.0 후보 | MQTT over WebSocket 구독 |
+| Paho JavaScript | 1.1.0 | MQTT over WebSocket 구독 |
 | MQTT | 3.1.1 | 메시지 프로토콜 |
 | WebSocket | RFC 6455 | 브라우저 MQTT 전송 |
 | 브라우저 | Chrome/Edge/Firefox/Safari의 유지보수 지원 버전 | 실제 시연 브라우저·버전은 검증 시 기록 |
 
-별도 React/Vue 등의 프론트엔드 프레임워크 및 Node.js 빌드 환경을 전제하지 않는다. Paho JS는 기획안의 통신용 라이브러리이며 웹 프레임워크가 아니다. Paho 1.1.0은 기존 기획과 호환되는 후보로 선택했다. 사용 중인 정확한 배포 파일·API namespace·보안 및 브라우저 호환성을 확인하고 고정한다. 외부 인터넷 차단 시연에 대비해 필요한 JS·CSS·이미지는 로컬에서 제공할 수 있어야 한다.
+별도 프론트엔드 프레임워크 및 Node.js 빌드 환경을 전제하지 않는다. Paho 1.1.0 배포 파일과 라이선스는 Web 정적 경로에서 제공한다. 브라우저는 릴리스의 `Paho.Client` API를 사용한다.
 
 ## 3. 화면 및 기능 요구사항
 
@@ -35,7 +35,7 @@
 | WEB-003 | 환경·인식 | 온습도, 음식 검출 결과 및 관련 상태를 표시한다. |
 | WEB-004 | 자연어 입력 | 사용자가 텍스트 명령 또는 대화를 입력하고 접수 및 결과를 확인할 수 있어야 한다. |
 | WEB-005 | 산책·보고 | 유효 산책 시간, 방문 지점, 체력 회복량 및 한글 행동 보고를 표시한다. |
-| WEB-006 | 연결 상태 | Jetson 및 Arduino 연결 상태를 표시한다. 브라우저 자체의 연결 실패와 구분하는 세부 정책은 TBD이다. |
+| WEB-006 | 펫과 상호작용 | 서버 상태를 펫이 함께 놀 수 있는지 보여 주는 안내로 표시한다. |
 | WEB-007 | 실시간 구독 | Pi MQTT 브로커의 WebSocket 구독을 통해 표시 상태를 갱신한다. |
 | WEB-008 | 재접속 | 다시 구독하고 HTTP로 누락된 이력과 요청 결과를 복구한다. |
 | WEB-009 | 중복 방지 | event_id 및 session_id로 이벤트 표시 중복을 방지한다. |
@@ -45,8 +45,9 @@
 
 ```mermaid
 flowchart LR
-    B["Browser"] <-->|HTTP: 조회/명령| F["Flask / Game Engine"]
-    F -->|MQTT 발행| M["Pi / Mosquitto"]
+    B["Browser"] <-->|HTTP: 조회/명령| F["Web / Flask"]
+    F --> G["Jetson / Game Engine"]
+    G -->|MQTT 발행| M["Pi / Mosquitto"]
     M -->|WebSocket 구독| B
 ```
 
@@ -75,9 +76,9 @@ HTTP 경로와 요청·응답은 [restful-api.md](../specifications/restful-api.
 
 ### Docker Compose 배포
 
-Web은 Jetson의 Flask 애플리케이션과 함께 Docker Compose로 배포한다. HTML, CSS, JavaScript 및 템플릿은 애플리케이션 이미지 또는 승인된 정적 파일 배포 방식으로 제공하며, 독립 프론트엔드 컨테이너나 Node.js 서버를 기본 구성에 추가하지 않는다. Flask의 5000 포트가 LAN 브라우저에서 접근 가능해야 하고, 브라우저는 Raspberry Pi의 실제 LAN 주소와 WebSocket 9001 포트를 사용한다. Docker 내부 서비스 이름은 브라우저가 직접 해석할 수 있다고 가정하지 않는다. 프론트엔드 실행 환경은 브라우저이며 Docker는 서버 배포 및 개발 검증에 적용된다.
+Web은 [웹 Compose](../../web/compose.yaml)로 Flask와 브라우저 자원을 함께 배포한다. HTML, CSS, JavaScript 및 템플릿은 애플리케이션 이미지 또는 승인된 정적 파일 배포 방식으로 제공하며, 독립 프론트엔드 컨테이너나 Node.js 서버를 기본 구성에 추가하지 않는다. Flask의 5000 포트가 LAN 브라우저에서 접근 가능해야 하고, 브라우저는 Raspberry Pi의 실제 LAN 주소와 WebSocket 9001 포트를 사용한다. Docker 내부 서비스 이름은 브라우저가 직접 해석할 수 있다고 가정하지 않는다. 프론트엔드 실행 환경은 브라우저이며 Docker는 서버 배포 및 개발 검증에 적용된다.
 
-자세한 배포 책임과 서비스 구성은 [Jetson](jetson.md), [Raspberry Pi](raspberry-pi.md), [Docker 가이드](../guidelines/docker.md)를 따른다. 실제 컨테이너 배포 후 정적 자원 제공, HTTP 조회 및 WebSocket 연결을 검증한다.
+Flask의 `/`에서 대시보드 HTML을, `/static/`에서 CSS와 JavaScript를 제공한다. 브라우저의 REST 흐름은 [Web 대시보드 계획](../plans/progress/web-dashboard.md)에 기록한 가상 API로 검증한다. 최초 계정 설정·세션·로그인·로그아웃·비밀번호 변경은 Web의 Flask에서 실행되며 계정 설정은 [Web 실행 절차](../../web/README.md)에 따라 준비한다. 상태·이력과 저장된 명령 결과는 Jetson 조회 서비스에 요청한다. 원본 캐릭터는 로컬 정적 파일에서 읽는다. 로그인과 대시보드 흐름은 [Playwright 검증](../../web/verification/README.md)으로 확인한다. 웹은 [실행 스크립트](../../web/run.sh)로 실행·종료한다. 자세한 배포 책임은 [Jetson](jetson.md), [Raspberry Pi](raspberry-pi.md), [Docker 가이드](../guidelines/docker.md)를 따른다.
 
 ## 6. 완료 기준 및 미결정 사항
 
@@ -85,7 +86,7 @@ Web은 Jetson의 Flask 애플리케이션과 함께 Docker Compose로 배포한�
 
 추가 검증: 인증 전 보호 API 401, 권한 오류 403, CSRF 실패, 세션 만료·로그아웃, MQTT 계정·ACL, 공통 AJAX 오류 및 XSS 방어를 확인한다.
 
-미정: 로그인/로그아웃 및 CSRF API 계약, 인증·세션 처리 방식, MQTT 읽기 자격 증명 전달, 구체적인 화면 구성·반응형 기준, HTML/JS/CSS 파일 위치, Paho 배포 파일 버전 검증, 로딩·실패 표시, 입력 길이 제한, 결과 조회 주기, 최신 상태 순서 정책.
+Jetson 게임 명령 처리와 모델 연결은 후속 작업이다. 입력 제한과 자동 결과 조회 주기의 제안값은 [REST 명세](../specifications/restful-api.md)를 기준으로 합의한다.
 
 ## 7. 관련 문서 및 공식 자료
 

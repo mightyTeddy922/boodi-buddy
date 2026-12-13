@@ -1,0 +1,14 @@
+**
+!requirements.txt
+!app.py
+!ble_codec.py
+!control.py
+!index.html
+!arduino/
+!arduino/device.py
+!jetson/
+!jetson/peer.py
+!jetson/game.py
+!jetson/mqtt_output.py
+!static/
+!static/**

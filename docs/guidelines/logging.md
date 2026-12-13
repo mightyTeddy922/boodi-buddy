@@ -70,10 +70,10 @@ Jetson·Raspberry Pi·Web·Simulator는 가능한 한국 표준시(KST, UTC+09:0
 
 | 컴포넌트 | 기록 대상 | 출력 및 고려 사항 |
 | --- | --- | --- |
-| Jetson | Flask 요청·검증, Game Engine, YOLO, LLM, BLE, MQTT, DB 처리 및 예외 | Python logging 기반 공통 JSONL formatter. 서비스 표준 출력 사용 |
+| Jetson | Game Engine, YOLO, LLM, BLE, MQTT, DB 처리 및 예외 | Python logging 기반 공통 JSONL formatter. 서비스 표준 출력 사용 |
 | Arduino | 부팅, 센서·입력 이벤트, BLE 연결 및 명령/ACK, GPS 산책 및 오류 | 가능한 USB Serial/REPL 진단 출력에 JSONL 사용. 가용 메모리·시계·전력 제약 고려 |
 | Raspberry Pi | Mosquitto 시작·종료, 연결·해제, 인증·ACL 거절, 장애 | Mosquitto 자체 로그는 원본 형식을 보존하고 필요 시 수집 단계에서 JSONL로 변환 |
-| Web | 공통 AJAX·MQTT 처리, 인증 만료, 오류 및 화면 상태 | 공통 JS 로거로 JSON.stringify 결과를 브라우저 콘솔에 출력. 중앙 수집 API는 기본 범위에 추가하지 않음 |
+| Web | Flask 요청·인증과 브라우저 공통 AJAX·MQTT 처리, 인증 만료, 오류 및 화면 상태 | 서버 인증 이벤트는 JSONL로 출력하고, 공통 JS 로거는 JSON.stringify 결과를 브라우저 콘솔에 출력한다. 중앙 수집 API는 기본 범위에 추가하지 않음 |
 | Simulator | 가상 장치·AI 응답, 테스트 입력·결과, 장애 시나리오 | Python JSONL 로거 사용, component=simulator 및 실제 가상화 대상 명시 |
 
 Arduino의 실제 로그 출력이 BLE/센서/GPS 처리 및 배터리에 과도한 부담을 주지 않도록 제한한다. USB가 연결되지 않은 산책 중 진단 로그 유실 가능성을 인정하고 별도의 승인 없이 영속 로그 저장이나 BLE 로그 전송을 도입하지 않는다. 산책 기록의 보존은 로그와 별개인 게임 기능이다.

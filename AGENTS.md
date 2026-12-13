@@ -40,7 +40,7 @@
 | Arduino | [arduino.md](docs/components/arduino.md) | arduino/ |
 | Raspberry Pi | [raspberry-pi.md](docs/components/raspberry-pi.md) | raspberry-pi/ |
 | Simulator | [simulator.md](docs/components/simulator.md) | simulator/ |
-| Web | [web.md](docs/components/web.md) | jetson/ 내 웹 영역 (세부 경로 미정) |
+| Web | [web.md](docs/components/web.md) | web/ |
 
 ### 상세 명세
 

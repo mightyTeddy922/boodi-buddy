@@ -28,10 +28,10 @@
 
 | 개발 요소 | 기술 및 실행 환경 |
 | --- | --- |
-| Jetson | Jetson Orin Nano, Python, Flask, SQLite, Bleak, Paho MQTT |
+| Jetson | Jetson Orin Nano, Python, SQLite, Bleak, Paho MQTT |
 | Arduino | Arduino Nano 33 BLE, MicroPython 우선 검토 |
 | Raspberry Pi | Raspberry Pi 4, Mosquitto |
-| Web | HTML, CSS, JavaScript(fetch 기반 공통 AJAX), Paho JS, CSR |
+| Web | Flask, HTML, CSS, JavaScript(fetch 기반 공통 AJAX), Paho JS, CSR |
 | Vision | YOLO26n, ONNX, TensorRT |
 | LLM | llama-server, Function Calling; 모델 및 학습은 별도 담당 |
 | Simulator | Python |
@@ -57,6 +57,7 @@ boodi-buddy/
 │       ├── progress/
 │       └── completed/
 ├── jetson/
+├── web/
 ├── arduino/
 ├── raspberry-pi/
 ├── simulator/
@@ -65,10 +66,11 @@ boodi-buddy/
 └── llm-training/
 ```
 
-웹 소스는 Jetson의 Flask 애플리케이션에서 게임 데이터를 주입하지 않은 HTML/CSS/JS로 제공한다. 브라우저가 공통 AJAX로 REST API를 호출하고 MQTT로 실시간 갱신한다. Flask 세션 인증과 MQTT 계정·ACL을 적용하며 초기 평문 통신은 신뢰된 팀 전용망에 제한한다. 상세 정책은 [보안 가이드](docs/guidelines/security.md)를 따른다. llm-training은 별도 팀원 담당 영역으로 유지한다.
+웹 소스는 Web 컴포넌트의 Flask 애플리케이션에서 게임 데이터를 주입하지 않은 HTML/CSS/JS로 제공한다. 브라우저가 공통 AJAX로 REST API를 호출하고 MQTT로 실시간 갱신한다. Flask 세션 인증과 MQTT 계정·ACL을 적용하며 초기 평문 통신은 신뢰된 팀 전용망에 제한한다. 상세 정책은 [보안 가이드](docs/guidelines/security.md)를 따른다. llm-training은 별도 팀원 담당 영역으로 유지한다.
 
 ## 문서
 
+- [부디버디 프로그램 구현 가이드](docs/course-integration-checklist.md)
 - [개발 에이전트 지침](AGENTS.md)
 - [시스템 아키텍처](ARCHITECTURE.md)
 - [개발 가이드라인](docs/guidelines/)
@@ -84,7 +86,7 @@ boodi-buddy/
 
 초기 단계에서는 서버와 가상 Arduino·Jetson 및 AI 응답을 이용하여 인터페이스를 검증하고, 이후 실제 장비 및 모델로 교체하면서 통합한다. 가상 구현은 회귀 검증을 위해 유지한다.
 
-현재 저장소는 문서 및 구조 초기화 단계이다. 실행 가능한 소스, 설치 명령, 장비 접속 정보, 모델 파일 및 환경 설정은 확정되지 않았다. 실제 실행 절차와 의존성, JetPack 버전, BLE 연결 및 포트, 부품 배선, 모델 배포, 검증·성능 측정 방법은 구현 및 검증에 맞추어 이 문서 또는 관련 명세에 기록한다.
+MQTT 브로커는 [Raspberry Pi 운영 구성](raspberry-pi/README.md) 또는 [Simulator 로컬 구성](simulator/README.md)으로 시작한다. 같은 실행 문서에서 로컬 가상 장치 제어판을 기동하는 방법을 확인할 수 있다. Flask는 [Web 실행 절차](web/README.md), 환경별 SQLite는 [Jetson 실행 절차](jetson/README.md)를 따른다. 게임 애플리케이션과 펌웨어 소스, 장비 접속 정보, 모델 파일 및 실행 설정은 확정 후 추가한다. 실제 실행 절차와 의존성, JetPack 버전, BLE 연결 및 포트, 부품 배선, 모델 배포, 검증·성능 측정 방법은 구현 및 검증에 맞추어 이 문서 또는 관련 명세에 기록한다.
 
 ## 기말 프로젝트 검증 목표
 
