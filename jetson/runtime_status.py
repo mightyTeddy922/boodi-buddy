@@ -16,6 +16,7 @@ STATUS_EXPIRY = 3 * STATUS_INTERVAL
 ACTION_MS = 4 * 160
 FAILED_PHOTO_TTL = 300
 PHOTO_REASONS = ("unconfirmed", "multiple", "low_confidence")
+WALK_ZONES = ("no_data", "campus", "outside", "no_fix")  # BLE zone 코드 순서
 
 
 @dataclass(frozen=True)
@@ -54,13 +55,14 @@ def write_local_file(path: Path, data: str, *, durable: bool = False) -> None:
 def write_runtime_status(path: Path, online: bool, connected: bool, env: dict[str, float] | None,
                          vision: VisionResult | None = None, *, walking: bool = False,
                          action: dict[str, int | str] | None = None,
-                         failed_photo: FailedFoodPhoto | None = None) -> None:
+                         failed_photo: FailedFoodPhoto | None = None,
+                         progress: dict[str, int | str] | None = None) -> None:
     write_local_file(path, json.dumps({
         "recorded_at": time(), "online": online, "arduino_connected": connected, "env": env,
         "vision": vision.payload() if vision is not None else None,
         "food_photo_id": vision.photo_id if vision is not None else None,
         "failed_food_photo": failed_photo.metadata() if failed_photo and failed_photo.active() else None,
-        "walking": walking, "action": action,
+        "walking": walking, "action": action, "walk_progress": progress if walking else None,
     }))
 
 
@@ -105,6 +107,11 @@ def read_runtime_status(path: Path) -> tuple[dict[str, object], dict[str, float]
     vision: VisionResult | None = VisionResult.parse(record.get("vision")) if connected else None
     system: dict[str, object] = {"online": True, "arduino_connected": connected,
                                  "walking": connected and record.get("walking") is True}
+    progress = record.get("walk_progress")
+    if system["walking"] and isinstance(progress, dict):
+        seconds, zone = progress.get("walk_seconds"), progress.get("walk_zone")
+        if type(seconds) is int and 0 <= seconds <= 65535 * 60 + 59 and zone in WALK_ZONES:
+            system.update(walk_seconds=seconds, walk_zone=zone)
     action = active_action(record.get("action")) if connected else None
     photo_id = record.get("food_photo_id")
     if vision and vision.confirmed and isinstance(photo_id, str) and re.fullmatch("[0-9a-f]{32}", photo_id):

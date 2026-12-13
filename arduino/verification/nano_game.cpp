@@ -262,7 +262,13 @@ int main(){
   nextWalkId=first;
   dirty=true; advance(20); assert(rows(140,20)==walkMenu);
   press();assert(walk.active() && spriteTop()==36);
-  assert(walk.id==first && events.out.back()[2]==3 && events.out.back()[3]==Walk);
+  const auto checkWalkStart = [&]() {
+    const auto &menu=events.out[events.out.size()-2], &progress=events.out.back();
+    assert(walk.id==first && menu[2]==3 && menu[3]==Walk);
+    assert(progress.size()==16 && progress[2]==6 && progress[15]==0);
+    assert(!memcmp(progress.data()+3,&first,8));
+  };
+  checkWalkStart();
   auto gpsInfo=rows(86,53);
   assert(rows(112,28)!=blank);
   auto walkFrame=frame;
@@ -280,14 +286,14 @@ int main(){
   advance(1000); assert(BLE.advertisements==ads+2 && walk.active() && walk.id==first);
   BLE.online=true;advance(50);
   writeCommand({7,0,0,0,2,3,70,60,50,0});
-  assert(walk.id==first && events.out.back()[2]==3 && events.out.back()[3]==Walk);
-  assert(events.out[events.out.size()-2][2]==4);
+  checkWalkStart();
+  assert(events.out[events.out.size()-3][2]==4);
   // No new commands for over three minutes. Keep the same walk and session.
   const auto liveConnection=connection;
   for (int i=0;i<90;++i) {
     const auto sent=events.out.size();
     advance(2200);
-    assert(events.out.size()==sent+1 && events.out.back()[2]==1);
+    assert(events.out.size()==sent+2 && events.out[sent][2]==6 && events.out.back()[2]==1);
     assert(BLE.online && ready && connection==liveConnection);
     assert(BLE.advertisements==ads+2 && walk.id==first);
   }
@@ -336,6 +342,25 @@ int main(){
   advance(160);assert(hz==2400 && pins[7]);
   advance(160);assert(!hz);
   advance(160);assert(!action && !hz && events.out.back()[2]==4 && events.out.back()[7]==0);
+  writeCommand({18,0,0,0,2,1,83,90,50,1});
+  writeCommand({19,0,0,0,4});
+  assert(!walk.active() && events.out.back()[7]==1);
+  writeCommand({20,0,0,0,2,1,83,90,50,0});
+  writeCommand({21,0,0,0,4});
+  assert(walk.active() && walk.id==first+2 && events.out.back()[2]==6);
+  writeCommand({21,0,0,0,4});
+  assert(walk.id==first+2 && events.out.back()[7]==0);
+  writeCommand({22,0,0,0,5,2,1,1,1,1,1,1,1});
+  assert(walk.active() && events.out.back()[7]==1);
+  walk.duration=65536000;
+  advance(10);
+  const auto &progress=events.out.back();
+  assert(progress.size()==16 && progress[2]==6 && progress[11]==0 && progress[12]==0 &&
+         progress[13]==1 && progress[14]==0);
+  writeCommand({23,0,0,0,5,3,1,1,1,1,1,1,1});
+  assert(walk.pending && !walk.active() && events.out.back()[7]==0);
+  writeCommand({24,0,0,0,3,3,1,1,1,1,1,1,1});
+  assert(!walk.pending && !walk.active());
   nextWalkId=UINT64_MAX;
   confirm(Walk,millis());
   assert(walk.id==UINT64_MAX && nextWalkId==1);

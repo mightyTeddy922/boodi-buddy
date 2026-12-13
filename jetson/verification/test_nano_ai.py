@@ -597,6 +597,95 @@ class NanoAITests(unittest.IsolatedAsyncioTestCase):
         await asyncio.sleep(.06)
         self.assertEqual(len(self.runtime.inputs),1)
 
+    async def test_web_walk_controls_and_live_status(self):
+        session, _ = await self.connect(extra=True)
+        bell = PendingBell()
+        bell.attach(asyncio.get_running_loop(), session)
+        self.addCleanup(bell.detach, session)
+        processor = CommandProcessor(self.path, bell.ring, camera_session=bell.camera_session,
+                                     walk_target=bell.walk_target)
+        path = self.path.with_name(STATUS_FILE)
+        self.assertEqual(processor.submit("none", "산책 종료")[0], 503)
+        self.assertEqual(processor.submit("start", "산책 가자!")[0], 202)
+        await self.until(lambda: self.device.walk_id is not None)
+        walk_id = self.device.walk_id
+        self.assertEqual(self.commands[-1].code, CommandCode.WALK_START)
+        for zone, name in enumerate(("no_data", "campus", "outside", "no_fix")):
+            session.receive_event(self.device.notify(EventCode.WALK_PROGRESS, (walk_id, 0, zone)))
+            await self.until(lambda: read_runtime_status(path)[0].get("walk_zone") == name)
+            self.assertEqual(self.messages[-1], ("boodi/system/status", read_runtime_status(path)[0]))
+        self.assertEqual(processor.submit("active", "산책 시작")[0], 503)
+        self.assertEqual(processor.submit("finish", "산책종료")[0], 202)
+        await self.until(lambda: bool(self.device.walk_packets))
+        self.assertEqual(self.commands[-1].code, CommandCode.WALK_FINISH)
+        self.assertEqual(self.commands[-1].args, (walk_id,))
+        self.assertFalse(self.runtime.inputs)
+        session.receive_walk(self.device.walk_packets[0])
+        status, _, _, result = await self.wait_record()
+        self.assertEqual(status, "success")
+        self.assertNotEqual(result.get("report", {}).get("reason"), "short_campus_walk")
+        self.assertFalse(read_runtime_status(path)[0]["walking"])
+        self.assertNotIn("walk_zone", read_runtime_status(path)[0])
+        self.assertIsNone(bell.walk_target())
+        self.assertEqual(self.sql("SELECT execution_status FROM game_events WHERE request_id IS NOT NULL"),
+                         [("success",), ("success",)])
+
+    async def test_walk_request_does_not_follow_a_new_walk_or_connection(self):
+        processor = CommandProcessor(self.path, lambda _: None, walk_target=lambda: ("current", 42))
+        send = Mock()
+        for key, session, walk_id in (("other", "current", 43), ("new", "next", 42), ("old", "current", 42)):
+            self.assertEqual(processor.submit(key, "산책 종료")[0], 202)
+            if key == "old":
+                self.sql("UPDATE game_events SET created_at='2000-01-01 12:00:00'")
+            rec = self.bridge.run_pending_event(self.bridge.pending_events()[0], send, walking=True,
+                                                camera_session=session, walk_id=walk_id)
+            self.assertEqual(rec["db_status"], "failed")
+            self.assertEqual(rec["output_text"], "")
+        send.assert_not_called()
+
+    async def test_walk_start_requires_successful_ack(self):
+        processor = CommandProcessor(self.path, lambda _: None, camera_session=lambda: "current")
+        for status in ("unknown", "failed"):
+            self.assertEqual(processor.submit(status, "산책 시작")[0], 202)
+            rec = self.bridge.run_pending_event(self.bridge.pending_events()[0], lambda *_: {"status": status},
+                                                camera_session="current")
+            self.assertEqual(rec["db_status"], status)
+            self.assertEqual(rec["output_text"], "")
+        self.assertFalse(self.runtime.inputs)
+
+    async def test_short_walk_report_for_each_character(self):
+        for character, ending, seconds in ((1, "부기!", 1), (2, "냥!", 30), (3, "찌!", 59)):
+            before = self.store.select_character(character)
+            session, task = await self.connect(extra=True)
+            walk_id = self.device.start_walk()
+            session.receive_event(self.device.notify(EventCode.WALK_PROGRESS, (walk_id, seconds, 1)))
+            session.receive_walk(self.device.finish_walk(0, ())[0])
+            await self.until(lambda: len(self.records()) == character)
+            status, _, text, result = await self.wait_record()
+            self.assertEqual(status, "success")
+            self.assertTrue(text.endswith(ending), text)
+            self.assertEqual(result["report"]["reason"], "short_campus_walk")
+            self.assertEqual(self.store.state().energy, before.energy)
+            self.assertNotIn("_report", self.runtime.inputs[-1])
+            session.close()
+            await task
+
+    async def test_long_walk_settles_only_the_summary_once(self):
+        session, _ = await self.connect(extra=True)
+        walk_id = self.device.start_walk()
+        seconds = 65536
+        session.receive_event(self.device.notify(EventCode.WALK_PROGRESS, (walk_id, seconds, 1)))
+        await self.until(lambda: session.walk_id == walk_id)
+        self.assertEqual(read_runtime_status(self.path.with_name(STATUS_FILE))[0]["walk_seconds"], seconds)
+        self.assertEqual(self.store.state().energy, 50)
+        packet = self.device.finish_walk(seconds // 60, ())[0]
+        session.receive_walk(packet)
+        await self.wait_record()
+        session.receive_walk(packet)
+        await self.until(lambda: sum(c.code == CommandCode.WALK_ACK for c in self.commands) == 2)
+        self.assertEqual(self.store.state().energy, 90)
+        self.assertEqual(len(self.runtime.inputs), 1)
+
     async def test_extra_walk(self):
         self.bridge.allow_degraded = False
         s,_=await self.connect(extra=True)

@@ -140,7 +140,15 @@ class VirtualArduino:
             self.last_action = command.args
         elif command.code == CommandCode.STATE:
             self.state_args = command.args
-        else:
+        elif command.code == CommandCode.WALK_START:
+            if self.walk_id is not None or not self.state_args or self.state_args[4] or self.status_view_open:
+                return 1
+            self.start_walk(WalkMode.GPS)
+        elif command.code == CommandCode.WALK_FINISH:
+            if self.walk_packets or self.walk_id != command.args[0] or self.walk_mode != WalkMode.GPS:
+                return 1
+            self.finish_walk(self.gps_seconds // 60, tuple(sorted(self.gps_places)))
+        elif command.code == CommandCode.WALK_ACK:
             session_id = command.args[0]
             if self.walk_packets and session_id == self.walk_id:
                 self.walk_id = None
@@ -152,6 +160,8 @@ class VirtualArduino:
                 self.last_acknowledged_walk = session_id
             elif session_id != self.last_acknowledged_walk:
                 return 1
+        else:
+            return 1
         return 0
 
     def _ack(self, cmd_id: int, result: int, *, duplicate: bool) -> Execution:

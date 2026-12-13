@@ -50,6 +50,9 @@ seq는 event Notify마다 증가하고 65535 이후 0으로 순환한다. 연결
 | 0x03 | MENU_SELECT | menu_id(uint8) | 4 |
 | 0x04 | EXEC_ACK | cmd_id(uint32), result(uint8) | 8 |
 | 0x05 | ACTION_STARTED | cmd_id(uint32) | 7 |
+| 0x06 | WALK_PROGRESS | session_id(uint64), campus_seconds(uint32), zone(uint8) | 16 |
+
+Nano는 산책 시작과 재연결 후, 교내 누적 초 또는 위치 구분이 바뀔 때, 변화가 없어도 2초마다 진행 상태를 보낸다. zone은 0 미수신, 1 교내, 2 교외, 3 좌표 미확정이다. 누적 시간은 LCD와 같은 기준으로 초 미만을 버린다. 좌표는 전송하지 않는다. 정산은 기존 walk 특성의 요약을 사용한다.
 
 Nano 게임 스케치는 유효한 새 ACTION의 첫 프레임을 그린 직후 `ACTION_STARTED`를 한 번 전송한다. Jetson은 진행 중인 ACTION과 cmd_id가 같은 최초 알림만 사용한다. 이 알림은 웹 재생 시점을 맞추는 용도다. `EXEC_ACK`를 대신하지 않으며 재전송, 성공 판정, 제한 시간, 보상에 영향을 주지 않는다. 이전 장치가 시작 알림을 생략하면 성공한 이력으로 재생한다.
 
@@ -72,7 +75,7 @@ ENV의 온도는 섭씨 및 습도는 상대습도 %를 각각 10배 한 정수�
 
 재우기·깨우기는 연결 중에만 전송하며, 수면과 보상은 [게임 규칙](game-rules.md#61-메뉴로-재우기-및-깨우기)을 따른다. Arduino 코어는 STATE를 받기 전과 산책 중·미정산 상태에서 재우기 메뉴를 차단한다. Jetson은 승인된 연결에서 수신한 재우기 입력을 SQLite에 반영하고 STATE를 보내 화면과 동기화한다. Simulator의 테스트 시간 입력은 제어판에만 전달한다.
 
-산책 시작·종료와 오프라인 기록은 Arduino에서 로컬 처리한다. MENU_SELECT는 메뉴 확정 사실이며 산책 정산 요청 자체는 walk 특성으로만 전달한다. 연결이 끊긴 상태에서 밥 주기 등 Jetson 판단이 필요한 기능을 성공한 것으로 표시하지 않는다.
+Arduino에서 메뉴 확정 또는 웹의 시작·종료 명령을 처리하고 오프라인에서도 기록한다. MENU_SELECT는 메뉴 확정 사실이며 산책 정산 요청 자체는 walk 특성으로만 전달한다. 연결이 끊긴 상태에서 밥 주기 등 Jetson 판단이 필요한 기능을 성공한 것으로 표시하지 않는다.
 
 캐릭터 선택 코드는 연결에서 현재 STATE를 동기화한 게임기가 깨어 있고 산책 또는 정산 대기가 없을 때 한 번 전송한다. Jetson은 활성 펫을 SQLite에 저장하고 현재 STATE를 보낸다. 선택 요청은 기존 STATE를 덮어쓰지 않고, 대상 캐릭터의 STATE나 복구 응답의 STATE를 적용할 때까지 Arduino의 새 산책 시작·추가 선택을 보류한다. 확인 시간이 지나면 재연결해 SQLite에 저장된 현재 상태를 받는다. 연결을 직접 종료할 수 없는 `ubluepy` 시연 모드에서는 같은 연결로 STATUS를 보내 현재 상태를 받는다. 캐릭터 선택 요청은 자동 재전송하지 않는다.
 
@@ -95,6 +98,10 @@ EXEC_ACK result: 0=성공, 1=실패. 실패는 실제 실행 실패 또는 유�
 | 0x01 | ACTION | animation_id(uint8), led_id(uint8), sound_id(uint8) | 8 |
 | 0x02 | STATE | character_id(uint8), satiety(uint8), happiness(uint8), energy(uint8), sleeping(uint8) | 10 |
 | 0x03 | WALK_ACK | session_id(uint64) | 13 |
+| 0x04 | WALK_START | 없음 | 5 |
+| 0x05 | WALK_FINISH | session_id(uint64) | 13 |
+
+Nano는 홈 메뉴에서 산책을 시작할 수 있을 때만 WALK_START를 수락한다. WALK_FINISH는 기록 중인 세션 ID가 일치할 때만 수락한다. 두 명령은 메뉴 확정과 같은 경로로 처리하고 EXEC_ACK로 응답한다. 정산이 끝난 뒤 별도로 WALK_ACK를 보낸다. 웹 제어에는 이 명령과 진행 알림을 지원하는 Nano 펌웨어가 필요하다.
 
 ACTION은 애니메이션, LED 및 부저를 하나의 명령으로 적용하여 동일 cmd_id로 실제 실행 결과를 확인한다. STATE는 원본의 상태 막대와 캐릭터 표시·수면 상태를 동기화한다. 각 수치는 0~100, sleeping은 0/1이다. Jetson이 연결 및 재연결 후 현재 상태를 STATE로 동기화한다. STATE의 캐릭터 ID는 1=상상부기, 2=한성냥이, 3=상찌로 제안한다. Arduino는 로컬 프레임을 사용하며 이미지 데이터는 BLE로 보내지 않는다.
 

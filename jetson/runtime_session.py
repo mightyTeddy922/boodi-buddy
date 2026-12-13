@@ -14,7 +14,7 @@ from simulator.ble_codec import (
 )
 
 from jetson.runtime_store import CommandIds, Pet, RuntimeStore
-from jetson.runtime_status import STATUS_FILE, FailedFoodPhoto, write_runtime_status
+from jetson.runtime_status import STATUS_FILE, WALK_ZONES, FailedFoodPhoto, write_runtime_status
 from jetson.satiety import SatietyClock
 from jetson.vision_result import VisionResult, VisionUnavailable
 from llm import thresholds as T
@@ -58,11 +58,21 @@ class PendingBell:
         return True
 
     def camera_session(self) -> str | None:
+        """밥 주기와 산책 시작에 공통으로 쓰는 대기 중인 BLE 연결 ID."""
         with self._lock:
             session = self._session
             if not session or session.closed or not session.connected or session.walking:
                 return None
             return session._session_id
+
+    def walk_target(self) -> tuple[str, int] | None:
+        """종료 요청을 접수한 연결과 산책을 함께 식별한다."""
+        with self._lock:
+            session = self._session
+            if not session or session.closed or not session.connected or not session.walking:
+                return None
+            walk_id = session.walk_id
+            return (session._session_id, walk_id) if walk_id else None
 
     def food_photo(self, photo_id: str) -> bytes | None:
         """현재 세션의 음식 또는 아직 만료되지 않은 실패 사진만 읽는다."""
@@ -97,6 +107,8 @@ class GameSession:
         self._waiting: tuple[int, asyncio.Future[int | None]] | None = None
         self._walk_pending = False
         self.walking = False
+        self.walk_id: int | None = None
+        self._progress: dict[str, int | str] | None = None
         self._pet_id: int | None = None
         self._pending_action: tuple[str, int] | None = None
         self._display: dict[str, str | int] | None = None
@@ -156,7 +168,7 @@ class GameSession:
             self.failed_photo = None
         write_runtime_status(self._store.directory / STATUS_FILE, True, self.connected and not self.closed,
                              self.environment, self.vision, walking=self.walking, action=self._display,
-                             failed_photo=self.failed_photo)
+                             failed_photo=self.failed_photo, progress=self._progress)
 
     def _display_changed(self) -> None:
         # 상태 파일 오류가 BLE 완료 응답이나 보상 처리를 가로막지 않게 한다.
@@ -166,12 +178,17 @@ class GameSession:
             self._log("display_status_error", "failure", "화면 상태 저장 실패", error_type=type(error).__name__)
 
     def _set_walking(self, active: bool) -> None:
+        if not active:
+            self.walk_id = self._progress = None
         if self.walking != active:
             self.walking = active
             self._satiety.observe(self._satiety.pet, active)
-            self._display_changed()
-            self._publish("boodi/system/status", {"online": True, "arduino_connected": self.connected,
-                                                   "walking": active})
+            self._publish_walk_status()
+
+    def _publish_walk_status(self) -> None:
+        self._display_changed()
+        self._publish("boodi/system/status", {"online": True, "arduino_connected": self.connected,
+                                               "walking": self.walking, **(self._progress or {})})
 
     def close(self) -> None:
         if self.connected:
@@ -179,6 +196,7 @@ class GameSession:
         self.closed = True
         self.connected = False
         self.walking = False
+        self.walk_id = self._progress = None
         self._display = None
         self.environment = None
         self.environment_at = None
@@ -331,7 +349,7 @@ class GameSession:
             if self.closed:
                 return
             await self._ai_run(write, event_id, self._ai.run_pending_event, event_id,
-                               camera_session=self._session_id, capture_food=capture_food,
+                               camera_session=self._session_id, capture_food=capture_food, walk_id=self.walk_id,
                                environment=self.fresh_environment(), walking=self._walk_pending)
 
     async def _ai_run(self, write, event_id: str, run, *args, **kwargs) -> None:
@@ -422,6 +440,18 @@ class GameSession:
 
     async def _event(self, write: Callable[[bytes], Awaitable[None]], code: EventCode,
                      args: tuple[int, ...], sequence: int) -> None:
+        if code == EventCode.WALK_PROGRESS:
+            walk_id, seconds, zone = args
+            if self.walk_id is not None and self.walk_id != walk_id:
+                return
+            self.walk_id = walk_id
+            self._progress = {"walk_seconds": seconds, "walk_zone": WALK_ZONES[zone]}
+            self._walk_pending = True
+            if self.walking:
+                self._publish_walk_status()
+            else:
+                self._set_walking(True)
+            return
         if code in (EventCode.MENU_SELECT, EventCode.SHAKE):
             self._log("ble_input", "success", "게임기 입력을 수신했습니다.", seq=sequence,
                       source=MenuId(args[0]).name if code == EventCode.MENU_SELECT else "SHAKE")
@@ -492,6 +522,12 @@ class GameSession:
 
     async def _settle(self, write: Callable[[bytes], Awaitable[None]], packet: bytes) -> None:
         summary: WalkSummary | None = self._walk.receive(packet)
+        if summary and self.walk_id is not None and summary.session_id != self.walk_id:
+            return
+        # 화면을 닫기 전에 같은 산책의 누적 초만 복귀 대사에 넘긴다.
+        seconds = None
+        if summary and self.walk_id == summary.session_id and self._progress:
+            seconds = self._progress.get("walk_seconds")
         self._walk_pending = True
         self._set_walking(False)
         if summary is None:
@@ -515,6 +551,7 @@ class GameSession:
                         await self._ai_event(write, "walk_return", session_id,
                                              walk={"session_id": session_id, "campus_minutes": summary.minutes,
                                                    "places": list(places), "hp_gain": gain},
+                                             report_extra={"campus_seconds": seconds} if seconds is not None else None,
                                              pre_walk_energy=pet.energy - gain)
 
     async def run(self, write: Callable[[bytes], Awaitable[None]], ready: Callable[[], None]) -> None:
