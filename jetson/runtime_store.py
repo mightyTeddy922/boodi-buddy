@@ -62,6 +62,23 @@ class RuntimeStore:
         with closing(self._connect()) as db:
             return self._active(db)
 
+    def decay_satiety(self, pet_id: int, points: int) -> tuple[Pet, int]:
+        """현재 활성 펫에만 경과분을 반영하고 확정 상태와 실제 감소량을 반환한다."""
+        if type(points) is not int or points <= 0:
+            raise ValueError("포만감 감소량은 양의 정수여야 합니다.")
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            pet = self._active(db)
+            if pet.pet_id != pet_id:
+                raise ValueError("포만감을 계산하던 캐릭터가 변경되었습니다.")
+            loss = min(pet.satiety, points)
+            if not loss:
+                return pet, 0
+            updated = replace(pet, satiety=pet.satiety - loss)
+            db.execute(f"UPDATE pets SET satiety = ?, updated_at = {CLOCK} WHERE pet_id = ?",
+                       (updated.satiety, pet_id))
+            return updated, loss
+
     def select_character(self, character_id: int) -> Pet:
         codes = tuple(code for code, number in CHARACTER_IDS.items() if number == character_id)
         if not codes:

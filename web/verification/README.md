@@ -1,5 +1,7 @@
 # Web 브라우저 검증
 
+대사 표시를 확인할 때는 아래의 `chat-result.js`와 `llm-display.js`를 함께 실행한다. 가상 MQTT 알림과 HTTP의 문구를 다르게 주고 인증된 응답의 대사만 표시하는지 검사한다. 자동 대사 노출, 미확인 결과 숨김, 중첩·전각 괄호 처리, HTML 텍스트 안전성, 캐릭터 전환 후 이전 대사 제거와 브라우저가 실제로 표시한 그림의 세로 위치도 확인한다.
+
 저장소 루트에서 Web 의존성을 설치한 환경으로 `PYTHONPATH=web:. python3 -m unittest discover -s web/verification`을 실행합니다. [채팅 검사](test_chat.py)는 Flask 테스트 클라이언트와 루프백 내부 서버 2개, 임시 SQLite를 사용합니다. 최종 결과는 테스트가 DB에 기록하며 실제 장치 동작과 MQTT 발행은 검증하지 않습니다.
 
 [chat-result.js](chat-result.js)는 Playwright에서 가상 MQTT 결과가 POST 응답보다 먼저 도착했을 때 같은 요청 ID로 조회한 최종 상태가 유지되는지 확인합니다.

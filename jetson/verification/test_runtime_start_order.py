@@ -87,6 +87,12 @@ class StartOrderTests(unittest.TestCase):
         self.bridge.recover_interrupted.assert_not_called()
         self.assertEqual(self.calls, ["run"])
 
+    def test_calls_setting_reaches_game_session(self):
+        for setting, enabled in (("0", False), ("1", True)):
+            with self.subTest(report=setting), patch.dict(os.environ, {"JETSON_AI_REPORT": setting}):
+                game_runtime.main()
+                self.assertIs(jetson.ai_bridge.AIEventBridge.call_args.kwargs["report"], enabled)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

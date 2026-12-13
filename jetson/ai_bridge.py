@@ -421,7 +421,7 @@ class AIEventBridge:
                 facts = build_facts(situation, rec, before, after, status)
                 line = rec.get("output_text") or template(facts)
                 note = result_note(facts)
-                report = compose(line, note) or report
+                report = compose(line, note, facts=facts) or report
                 rec["output_text"] = report
                 rec["report"] = {"source": "first_call" if rec.get("executed_text") else "template", "note": note}
             deferred = needs_sync or defer_report
@@ -468,7 +468,7 @@ class AIEventBridge:
             # 2차 응답이 검증을 통과하지 못하면 방법 B(1회차 대사 + 실제 결과)로 대신한다.
             line = text or rec.get("executed_text") or template(facts)
             source = "llm" if text else ("first_call" if rec.get("executed_text") else "template")
-            report = compose(line, note) or report
+            report = compose(line, note, facts=facts) or report
             rec["output_text"] = report
             rec["report"] = {"facts": facts, "source": source, "note": note, **info}
         if deferred:

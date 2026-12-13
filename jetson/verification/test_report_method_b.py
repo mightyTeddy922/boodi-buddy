@@ -37,6 +37,7 @@ SLEEP_ON = {"name": "set_sleep", "arguments": {"on": True}}
 SLEEP_OFF = {"name": "set_sleep", "arguments": {"on": False}}
 REFUSE = {"name": "react", "arguments": {"emotion": "refuse", "led": "green", "pattern": "slow", "sound": "refuse"}}
 HAPPY = {"name": "react", "arguments": {"emotion": "happy", "led": "green", "pattern": "slow", "sound": "happy"}}
+PLAY = {"name": "react", "arguments": {"emotion": "play", "led": "purple", "pattern": "fast", "sound": "happy"}}
 SUCCESS_WORDS = ("먹었", "냠냠", "잘게", "잠들기 완료", "깨어남", "먹기 완료", "반응 표시")
 
 
@@ -114,6 +115,40 @@ class Base(unittest.TestCase):
 
 
 class SuccessReportTests(Base):
+    def test_play_invitation_after_ack_in_both_modes(self):
+        for index, (two_calls, reply, expected) in enumerate([
+            (False, None, "같이 놀자! 나를 살짝 흔들어 줘 부기~"),
+            (True, "신난다 부기~", "신난다! 나를 살짝 흔들어 줘 부기~"),
+            (True, "놀고 있다는 소리예요. 뭐부터 할까 부기?", "좋아! 나를 살짝 흔들어 줘 부기~"),
+            (True, None, "같이 놀자! 나를 살짝 흔들어 줘 부기~"),
+            (True, "살짝 흔들어줘 부기!", "살짝 흔들어줘 부기!"),
+        ]):
+            rt = ScriptedRuntime([PLAY], "같이 놀자 부기~")
+            rt.report = lambda *args: (reply, {})
+            rec = self.web(self.bridge(rt, report=two_calls), f"play{index}", "놀자", self.sender())
+            self.assertEqual(rec["executed_call"], PLAY)
+            self.assertEqual(rec["output_text"], expected + " (놀이 반응 표시)")
+            self.assertEqual(self.chat_out()[-1]["text"], rec["output_text"])
+            self.assertEqual(self.pet()["happiness"], 50)
+            self.assertEqual(self.sent, [(CommandCode.ACTION, (6, 22, 3))] * (index + 1))
+
+    def test_play_invitation_matches_active_character(self):
+        for pet_id, tail in [(2, "냥"), (3, "찌")]:
+            self.sql("UPDATE active_pet SET pet_id=?", (pet_id,))
+            rt = ScriptedRuntime([PLAY], f"좋아 {tail}~")
+            rec = self.web(self.bridge(rt), f"pet{pet_id}", "놀자", self.sender())
+            self.assertIn(f"좋아! 나를 살짝 흔들어 줘 {tail}~", rec["output_text"])
+
+    def test_no_invitation_when_play_not_executed(self):
+        for index, (sleeping, energy, outcome) in enumerate([
+            (1, 50, "success"), (0, 10, "success"), (0, 50, "unknown"), (0, 50, "failed"),
+        ]):
+            self.set_pet(sleeping=sleeping, energy=energy)
+            rt = ScriptedRuntime([PLAY], "같이 놀자 부기~")
+            self.web(self.bridge(rt, report=True), f"skip{index}", "놀자", self.sender(outcome))
+            self.assertNotIn("흔들어", self.chat_out()[-1]["text"])
+            self.assertEqual(self.pet()["happiness"], 50)
+
     def test_feed_keeps_character_line_and_adds_db_values(self):
         rt = ScriptedRuntime([FEED], "좋아하는 바나나다! 냠냠 부기~")
         rec = self.food(self.bridge(rt), self.sender("success"))
@@ -233,6 +268,49 @@ class FailureReportTests(Base):
 
 
 class NoExtraLLMRequestTests(Base):
+    def test_second_call_uses_committed_state_and_publishes_once(self):
+        rt = ScriptedRuntime([FEED], "바나나다! 냠냠 부기~")
+        observed = []
+
+        def report(facts, situation, call):
+            observed.append((self.pet()["satiety"], [code for code, _ in self.sent],
+                             facts["satiety_before"], facts["satiety_after"], facts["ack_received"], call))
+            return "좋아하는 바나나라서 먹었어 부기!", {"problems": []}
+
+        rt.report = report
+        bridge = self.bridge(rt, report=True)
+        rec = self.food(bridge, self.sender())
+        self.assertEqual(observed, [(50, [CommandCode.ACTION, CommandCode.STATE], 30, 50, True, FEED)])
+        self.assertEqual(rec["report"]["source"], "llm")
+        self.assertTrue(self.food(bridge, self.sender())["duplicate"])
+        self.assertEqual((len(rt.asked), len(observed), len(self.sent)), (1, 1, 2))
+        expected = "좋아하는 바나나라서 먹었어 부기! (먹기 완료 · 포만감 30→50)"
+        self.assertEqual(self.row("f1")["report_text"], expected)
+        self.assertEqual([item["text"] for item in self.chat_out()], [expected])
+
+    def test_report_timeout_keeps_first_line_and_never_resends_action(self):
+        rt = ScriptedRuntime([SLEEP_ON], "이제 잘게 부기~")
+
+        def timeout(*args):
+            raise TimeoutError
+
+        rt.report = timeout
+        rec = self.web(self.bridge(rt, report=True), "timeout", "재워줘", self.sender())
+        self.assertEqual(rec["report"]["source"], "first_call")
+        self.assertIn("report_error:TimeoutError", rec["report"]["problems"])
+        self.assertEqual([code for code, _ in self.sent], [CommandCode.ACTION, CommandCode.STATE])
+        self.assertEqual(self.pet()["sleeping"], 1)
+        self.assertEqual([item["text"] for item in self.chat_out()], ["이제 잘게 부기~ (잠들기 완료)"])
+
+    def test_unconfirmed_action_or_display_skips_second_call(self):
+        for index, outcomes in enumerate([("unknown",), ("failed",), ("success", "unknown")]):
+            rt = ScriptedRuntime([FEED], "바나나다! 냠냠 부기~")
+            rec = self.food(self.bridge(rt, report=True), self.sender(*outcomes), eid=f"unconfirmed{index}")
+            self.assertEqual(rec["db_status"], outcomes[-1])
+            self.assertEqual(rt.reports, [])
+        self.assertEqual(self.pet()["satiety"], 50)
+        self.assertEqual(self.chat_out(), [])
+
     def test_one_request_per_event_unless_experiment_enabled(self):
         posts = []
 
@@ -262,9 +340,14 @@ class NoExtraLLMRequestTests(Base):
             self.food(self.bridge(rt, report=False), self.sender("success"), eid="f1")
             self.assertEqual(len(posts), 1)                                    # 방법 B: 1회차만
             self.assertEqual(self.row("f1")["report_text"], "바나나다! 냠냠 부기~ (먹기 완료 · 포만감 30→50)")
-            self.food(self.bridge(rt, report=True), self.sender("success"), eid="f2")
+            rec = self.food(self.bridge(rt, report=True), self.sender("success"), eid="f2")
             self.assertEqual(len(posts), 3)                                    # 실험용 켜면 1회차 + 2회차
             self.assertEqual(posts[2].get("tool_choice"), "none")
+            self.assertEqual(rec["report"]["source"], "first_call")
+            self.assertIn("tool_call_in_report", rec["report"]["problems"])
+            self.assertEqual(self.row("f2")["report_text"], "바나나다! 냠냠 부기~ (먹기 완료 · 포만감 50→70)")
+            self.assertEqual(self.pet()["satiety"], 70)
+            self.assertEqual([code for code, _ in self.sent], [CommandCode.ACTION, CommandCode.STATE] * 2)
             server.shutdown()
 
 
@@ -321,6 +404,23 @@ class SessionReportTests(unittest.IsolatedAsyncioTestCase):
         session.receive_event(self.device.notify(EventCode.ENV, (240, 550)))
         await self.until(lambda: session.environment is not None)
         return session
+
+    async def test_web_play_then_shake_rewards_only_the_sensor_event(self):
+        bell = PendingBell()
+        rt = ScriptedRuntime([PLAY], "놀자 부기~")
+        session = await self.connect(rt, bell)
+        intake = CommandProcessor(self.path, bell.ring)
+        self.assertEqual(intake.submit("play", "같이 놀자")[0], 202)
+        replies = lambda: [p["text"] for t, p in self.messages if t == "boodi/chat/out" and "text" in p]
+        await self.until(lambda: len(replies()) == 1)
+        self.assertIn("나를 살짝 흔들어 줘", replies()[0])
+        self.assertEqual(self.store.state().happiness, 50)
+        rt.text = "신난다 부기~"
+        session.receive_event(self.device.notify(EventCode.SHAKE, ()))
+        await self.until(lambda: len(replies()) == 2)
+        self.assertEqual(replies()[1], "신난다 부기~ (놀이 반응 표시 · 흔들기 행복도 50→55)")
+        self.assertEqual(self.store.state().happiness, 55)
+        self.assertEqual([x["event"] for x in rt.asked], ["user_command", "shake"])
 
     async def test_shake_reports_engine_reward(self):
         session = await self.connect(ScriptedRuntime([HAPPY], "흔들흔들… 기분 좋다 부기~"))

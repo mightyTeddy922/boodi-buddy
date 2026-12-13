@@ -113,7 +113,7 @@ rec = bridge.run_event(event_id, 'food_seen', send_binary_and_wait_exec_ack,
                        publish=mqtt_publish)
 ```
 
-실제 GameSession은 [Nano AI 실행 가이드](NANO_AI_RUNBOOK.md)에 따라 밥 주기를 처리한다. `JETSON_AI_ENABLED=1`에서 `JETSON_AI_EXTRA_EVENTS=1`을 함께 켜면 환경 구간 변화·흔들기·산책 복귀도 AI에 전달한다. 흔들기 행복도와 산책 체력은 엔진이 한 번만 정산한다. 정기 점검과 웹 채팅 입력은 아직 실물 세션에 연결되지 않았다. 화면에서 직접 선택하는 재우기·깨우기·상태 보기·캐릭터 전환은 기존 메뉴 동작을 유지한다.
+실제 GameSession은 [Nano AI 실행 가이드](NANO_AI_RUNBOOK.md)에 따라 밥 주기와 웹에서 접수한 명령을 처리한다. `JETSON_AI_ENABLED=1`에서 `JETSON_AI_EXTRA_EVENTS=1`을 함께 켜면 환경 구간 변화·흔들기·산책 복귀와 [주기 점검](specifications/game-rules.md)도 AI에 전달한다. 포만감 감소와 흔들기·산책 보상은 게임 엔진이 계산한다. 배고픔·피로·기분 저하에 해당하는 동안 같은 알림을 반복하지 않는다. 화면에서 직접 선택하는 재우기·깨우기·상태 보기·캐릭터 전환은 기존 메뉴 동작을 유지한다.
 
 ## 6. 미검증 및 확인 필요
 

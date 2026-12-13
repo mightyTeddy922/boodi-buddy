@@ -91,6 +91,8 @@ SLEEP_TALK = ("쿨", "음냐", "하암", "으음", "Zz", "zz", "꿈", "잘래", 
 EAT_WORDS = ("잘 먹을게", "맛있게 먹", "냠냠", "먹을래!", "잘 먹겠")
 REFUSE_EAT_WORDS = ("안 먹", "못 먹", "먹기 싫", "안 먹을")
 SLEEP_GO_WORDS = ("잘게", "잘래", "잘 거", "자자", "쿨쿨")
+STILL_ASLEEP = re.compile(r"(?:아직|지금)\s*(?:자고\s*있|자는\s*중|잠들어\s*있)|자는데\s*왜\s*(?:아직\s*)?깨어\s*있")
+WAKE_NOW = re.compile(r"일어났|깨어났|깼어|잘 잤|눈 떴|깼다|깼는데|(?<!내일 )(?<!이따 )(?<!나중에 )(?<!자고 )일어날게")
 PLAY_NOW = re.compile(r"(?<!나중에 )(?<!내일 )(?<!이따 )(?<!다음에 )놀자[!~]")
 # 실제 상황과 맞아야 하는 표현: (표현들, 조건 설명, 조건 함수(x) → True면 써도 됨)
 SITUATION_WORDS = [
@@ -163,6 +165,15 @@ def situation_conflicts(text, x):
     for words, desc, ok in SITUATION_WORDS:
         if any(_affirmed(text, w) for w in words) and not ok(x):
             out.append(f"situation:{words[0]}({desc} 아님)")
+    if x.get("event") == "tick":
+        if _num(x, "pet.satiety", lambda v: v < T.HUNGRY_BELOW):
+            # 배고픔 알림인데 음식을 거절하거나 이유가 불분명하면 검수 대사를 쓴다.
+            cues = ("배고", "배가 고", "꼬르륵", "출출", "허기", "밥", "간식", "먹고 싶", "먹을 거")
+            if not any(_affirmed(text, w) for w in cues) or "나중에 줘" in text:
+                out.append("tick_hunger_unclear")
+        elif _num(x, "pet.satiety", lambda v: v >= T.HUNGRY_BELOW):
+            if any(_affirmed(text, w) for w in ("배가 고파", "배가 고프", "꼬르륵")):
+                out.append("tick_not_hungry")
     return out
 
 
@@ -270,6 +281,11 @@ MODES = ("strict", "validate")
 
 
 class Guard:
+    def at_capacity(self, situation):
+        """실행 모드의 포만감 상한. strict는 기존 학습 자료 대조용이다."""
+        return (self.mode == "validate" and situation.get("event") == "food_seen"
+                and _get(situation, "pet.satiety") == T.RANGE_0_100[1])
+
     def __init__(self, model_version="exp03", seed=12, mode="strict"):
         if mode not in MODES:
             raise ValueError(f"guard mode는 {MODES} 중 하나여야 합니다: {mode}")
@@ -350,6 +366,12 @@ class Guard:
                 p.append("text_eats_but_no_feed")
         if name == "set_sleep" and args.get("on") is True and PLAY_NOW.search(text):
             p.append("text_plays_but_sleeps")
+        if name == "set_sleep" and args.get("on") is True and WAKE_NOW.search(text):
+            p.append("text_wakes_but_sleeps")
+        if name == "set_sleep" and args.get("on") is False and STILL_ASLEEP.search(text):
+            p.append("text_still_asleep_after_wake")
+        if name == "react" and pet.get("sleeping") is False and WAKE_NOW.search(text):
+            p.append("text_wakes_but_already_awake")
         if (name == "set_sleep" and args.get("on") is False or name == "react" and args.get("emotion") in ("play", "happy")) \
                 and any(w in text for w in SLEEP_GO_WORDS):
             p.append("text_sleeps_but_awake_action")
@@ -451,6 +473,9 @@ class Guard:
 
         # 4·5. 규칙 이벤트: rules.decide()로 기대 함수 계산 후 비교
         rule, expected = rules.decide(x)
+        # 선호 음식의 학습 기준은 100을 넘을 수 있다. 포만감이 최대면 먹기 대신 거절한다.
+        if rule in ("F8", "F9") and self.at_capacity(x):
+            rule, expected = "F6", rules.react("refuse", "green", "slow", "refuse")
         rec["expected_rule"] = rule
         if self.mode == "validate":
             return self._validate_event(x, rec, rule, expected, model_call, text,
@@ -504,6 +529,8 @@ class Guard:
         if name == "react" and asleep and ev not in ("food_seen", "shake"):
             return "react_while_asleep"
         if name == "set_sleep":
+            if ev == "tick" and args["on"] and rule != "T3":
+                return "tick_sleep_not_tired"
             if args["on"] and asleep:
                 return "already_asleep"
             if not args["on"] and not asleep:

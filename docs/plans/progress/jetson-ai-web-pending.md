@@ -1,6 +1,6 @@
 # 실물 AI 연동: Guard 검증 모드, 실행 결과 보고(방법 B), 웹 요청 단일 실행
 
-[작업 분담안](../requested/jetson-final-integration.md) 1번(AI 연동)과, [웹 명령 접수](web-command-intake.md)가 남긴 런타임 쪽 작업([내부 계약](../../specifications/jetson-web-data.md) 2·4·5)을 구현했다. 웹 명령 접수 브랜치(`codex/web-command-intake`) 위에 올린다.
+[작업 분담안](jetson-final-integration.md) 1번(AI 연동)과, [웹 명령 접수](web-command-intake.md)가 남긴 런타임 쪽 작업([내부 계약](../../specifications/jetson-web-data.md) 2·4·5)을 구현했다. 웹 명령 접수 브랜치(`codex/web-command-intake`) 위에 올린다.
 
 ## 최종 Function Calling 흐름 (시연 기본값)
 

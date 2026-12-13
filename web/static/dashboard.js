@@ -108,6 +108,7 @@ function renderWalking(walking) {
   const image = element("character-image");
   walking = walking && image.dataset.baseState !== "sleeping";
   image.toggleAttribute("data-walking", walking);
+  element("sleeping").toggleAttribute("data-hungry", !walking && image.dataset.baseState === "hungry");
   if (image.dataset.baseState) {
     display("sleeping", walking ? "산책 중" : PET_STATE_LABELS[image.dataset.baseState]);
   }
@@ -147,6 +148,41 @@ function renderList(id, rows, emptyMessage) {
   display(`${id}-status`, rows.length ? "" : emptyMessage);
 }
 
+/** 실행 설명은 화면에서만 제외한다. 짝이 없는 괄호는 대사로 남긴다.
+ * @param {string} text
+ * @returns {string}
+ */
+function dialogue(text) {
+  let line = "";
+  let start = 0;
+  let depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === "(" || text[i] === "（") {
+      if (depth === 0) start = i;
+      depth++;
+    } else if (depth && (text[i] === ")" || text[i] === "）")) {
+      depth--;
+    } else if (depth === 0) {
+      line += text[i];
+    }
+  }
+  if (depth) line += text.slice(start);
+  return line.replace(/\s+/gu, " ").trim();
+}
+
+/** @param {{execution_status: string, text: string, created_at: string, animation_id?: number}} [event] */
+function renderSpeech(event) {
+  const line = event?.execution_status === "success" ? dialogue(event.text) : "";
+  const row = event?.animation_id;
+  const action = Number.isInteger(row) ? ACTION_LABELS[row] : undefined;
+  const context = line ? [event.created_at.slice(5, 16), action].filter(Boolean).join(" · ") : "";
+  const bubble = element("pet-speech");
+  if (!line) bubble.hidden = true;
+  if (element("pet-speech-context").textContent !== context) display("pet-speech-context", context);
+  if (element("pet-speech-line").textContent !== line) display("pet-speech-line", line);
+  if (line) bubble.hidden = false;
+}
+
 /** @param {unknown} history */
 function renderHistory(history) {
   if (!Array.isArray(history?.events) || !Array.isArray(history?.walks)) {
@@ -160,8 +196,8 @@ function renderHistory(history) {
       throw new ApiError(200, "invalid_response");
     }
     if (!events.has(event.event_id)) events.set(event.event_id, [
-      event.created_at, FINAL_STATUS[event.execution_status], event.text,
-    ].join(" · "));
+      event.created_at, FINAL_STATUS[event.execution_status], dialogue(event.text),
+    ].filter(Boolean).join(" · "));
   }
   const walks = new Map();
   for (const walk of history.walks) {
@@ -178,6 +214,7 @@ function renderHistory(history) {
     if (!walks.has(walk.session_id)) walks.set(walk.session_id,
       `${walk.settled_at} · ${walk.campus_minutes}분 · 체력 +${walk.hp_gain} · ${places}`);
   }
+  renderSpeech(history.events[0]);
   renderList("events", [...events.values()], "행동 이력이 없습니다.");
   renderList("walks", [...walks.values()], "산책 기록이 없습니다.");
 }
@@ -521,6 +558,7 @@ class Dashboard {
   }
 
   #resetActions() {
+    renderSpeech();
     clearTimeout(this.#actionTimer);
     this.#started.clear();
     this.#actionTimer = undefined;
@@ -548,6 +586,10 @@ class Dashboard {
       this.#petOptionsKey = key;
     }
     if (this.#petId !== state.pet.pet_id) {
+      if (!this.#activeRequest) {
+        display("chat-status", "");
+        display("chat-message", "");
+      }
       this.#resetActions();
       select.value = String(state.pet.pet_id);
       this.#petId = state.pet.pet_id;
@@ -768,7 +810,7 @@ class Dashboard {
           typeof data.event_id !== "string" || typeof data.text !== "string") {
         throw new ApiError(200, "invalid_response");
       }
-      display("chat-message", data.text);
+      display("chat-message", dialogue(data.text));
       element("chat").reset();
       this.#finishChat(FINAL_STATUS[data.execution_status]);
       await this.#refresh(signal);

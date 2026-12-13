@@ -122,10 +122,10 @@ def check_outputs():
     game, animation, led, tone = make_firmware()
     link = game.link
     link.session = 1
-    state = pack("<IBBBBBB", 1, STATE, 1, 39, 50, 50, 0)
+    state = pack("<IBBBBBB", 1, STATE, 1, 29, 50, 50, 0)
     link.commands.append(state)
     game.step(0)
-    assert game.display.state == (1, 39, 50, 50, 0)
+    assert game.display.state == (1, 29, 50, 50, 0)
     assert game.display.view[1] == 2 and ack(link.events[-1]) == (1, 0)
     action = pack("<IBBBB", 2, ACTION, 3, 1, 1)
     link.commands.extend((action, action))
@@ -147,11 +147,12 @@ def check_outputs():
     assert animation.active == [3, 6]
     link.session = 2
     game.display.fail = False
-    link.commands.append(pack("<IBBBBBB", 5, STATE, 1, 40, 50, 50, 0))
+    link.commands.append(pack("<IBBBBBB", 5, STATE, 1, 30, 50, 50, 0))
     game.step(64)
     assert len(link.commands) == 1
     animation.done = True
     game.step(65)
+    assert game.display.view[1] == 0
     assert [ack(value) for value in link.events] == [(1, 0), (2, 0), (3, 1), (5, 0)]
 
 

@@ -1,6 +1,39 @@
-# Nano 실물 런타임 AI 연결 — 팀 검토용 패치
+# Nano 실물 런타임 AI 실행과 보고 방식 선택
 
-기준: 최신 main(팀 전용망 Raspberry Pi MQTT `start-pi` 모드 포함)에 다시 맞춘 수정본. 기존 실물 Nano의 GATT/BLE 실행 경로에 LLM·YOLO를 연결한 수정본이다. 실제 하드웨어에서 성공했다는 뜻은 아니며, 아래 순서대로 현장 검증해야 한다. `llm/`의 모델 학습·Guard·프롬프트·평가 산출물, 기존 DB 스키마, 웹 API, MQTT 계약, Arduino 펌웨어 및 USB serial 코드는 변경하지 않았다.
+## 팀 Jetson에서 바로 실행
+
+기존 개발 DB, 로그인, `jetson/.env`, Pi 브로커 및 모델이 준비된 Jetson에서 저장소 루트로 이동한다.
+
+```bash
+./jetson/nano.sh play 2
+./jetson/nano.sh status
+```
+
+`play 1`도 같은 절차로 실행한다. Docker 기본 브리지에서 모델과 Vision 응답을 확인하고, 없을 때만 사용자 systemd로 호스트 서비스를 준비한 뒤 `start-pi --calls`를 호출한다. 실행 중인 다른 모델은 교체하지 않는다. `stop`은 게임 런타임을 중지하며 호스트 모델과 Vision은 종료하지 않는다. 별도 서버를 쓰면 아래 수동 실행 절차를 따른다.
+
+자동 기동에는 `~/llama.cpp-b13209/build/bin/llama-server` 또는 `LLAMA_SERVER`, 저장소 또는 `~/boodi-buddy`의 `models/`에 있는 GGUF, 저장소의 `.venv/bin/python`과 `jetson/yolo/work/yolo26n_fp16.engine`이 필요하다. 별도 `JETSON_LLM_MODEL_ID`를 사용해 새 서버를 시작할 때는 `BOODI_GGUF`에 해당 가중치의 절대 경로를 지정한다. 시작 실패 시 `systemctl --user status boodi-ai-llm.service boodi-ai-bridge.socket boodi-ai-vision.service`에서 해당 서비스를 확인한다. 수동으로 실행한 서버에는 해당 유닛이 없을 수 있다.
+
+## 포만감과 tick 확인
+
+- 포만감은 연결된 활성 캐릭터에서만 감소한다. [게임 규칙](specifications/game-rules.md)에 따라 5초 주기로 경과분을 확인하고, SQLite에 반영한 값을 웹과 Nano에 보낸다. AI를 꺼도 시간 계산은 유지된다.
+- `JETSON_AI_ENABLED=1`과 `JETSON_AI_EXTRA_EVENTS=1`이면 상태가 배고픔·피로·기분 저하에 해당할 때 한 번씩 모델을 부른다. 잠들었거나 산책 중이면 알림을 보류한다. 같은 상태가 계속되는 동안에는 추가로 호출하지 않는다. 배고픈데 배부르다고 보고하는 등 잘못된 2차 대사는 검증한 1차 대사로 대체한다.
+- 포만감이 30인 캐릭터로 깨어 있는 상태에서 약 1분 기다린다. 웹과 LCD에 29가 표시되고, 배고픔 반응을 선택하면 빨간 LED가 천천히 점멸하며 부저는 울리지 않는다. 다음 감소 때 같은 반응이 반복되지 않는지 확인한다. 시연할 때 실제 DB를 직접 수정하지 않는다.
+
+## 1회와 2회 모드 전환
+
+아래 준비 절차로 llama-server와 Vision을 먼저 실행하고 `jetson/.env`에 양수인 `JETSON_VISION_BUDGET_SECONDS`를 지정한다. 팀 전용망에서는 저장소 루트에서 원하는 명령 하나를 실행한다.
+
+| 원하는 동작 | 명령 | 컨테이너 설정 |
+| --- | --- | --- |
+| 검증된 1차 대사와 실제 실행 결과 표시 | `./jetson/nano.sh start-pi --calls 1` | `JETSON_AI_REPORT=0` |
+| 실행 결과를 모델에 보내 추가 보고 요청 | `./jetson/nano.sh start-pi --calls 2` | `JETSON_AI_REPORT=1` |
+| 실행 중인 컨테이너의 모드와 Nano 상태 확인 | `./jetson/nano.sh status` | 변경 없음 |
+
+- `--calls`는 해당 실행에 AI를 켜고 보고 방식을 적용한다. 설정 변경 시 런타임이 재시작되고 BLE가 다시 연결되므로 진행 중인 명령이 끝난 뒤 전환한다. 기존 DB는 교체 전에 백업한다. 로컬 브로커에서는 `start-pi` 대신 `start`를 사용한다.
+- 이 옵션은 가중치나 `.env`를 변경하지 않는다. 다음 기동에도 유지하려면 `jetson/.env`에 `JETSON_AI_ENABLED=1`과 표의 보고 설정을 저장한다. 이미 실행 중이면 `./jetson/nano.sh start-pi --apply`로 설정을 다시 읽는다.
+- 두 모드는 같은 모델을 사용한다. exp03과 입력 형식이 같은 새 가중치는 서버에 새 별칭으로 로드하고, `JETSON_LLM_VERSION=exp03`을 유지하며 `JETSON_LLM_MODEL_ID`에 그 별칭을 지정한다. 기존 배포로 돌아가려면 원래 모델을 다시 실행하고 ID를 비운다.
+- 2회 모드에서 조회, 도구 호출 없는 대화, 실행 실패 및 ACK 미확인에는 추가 보고를 요청하지 않는다. 보고 중 함수 재호출, 시간 초과, 대사 검증 실패가 발생하면 이미 실행된 행동을 반복하지 않고 1차 방식으로 표시한다. 기본 대사는 검증된 1차 대사가 없을 때만 쓴다.
+- 상태 명령은 설정을 보여 준다. 실제로 사용한 대사는 이벤트의 `input_json.ai_result.report.source`로 확인한다. `llm`은 2차, `first_call`은 검증된 1차, `template`은 기본 대사다. 추가 보고가 거부되면 `report.problems`에 사유가 남는다.
 
 ## 1. 연결 구조 및 적용 범위
 
@@ -16,7 +49,7 @@ Nano 메뉴(FEED) → GameSession → VisionClient → Jetson 호스트의 visio
 - `JETSON_AI_ENABLED=0`이면 기존 밥 주기 거절 경로가 유지된다. `1`이면 새 경로를 사용한다.
 - 먹이기: 실제 음식, 온습도와 현재 펫 상태를 전달한다. 인식 서비스 장애/프레임 없음은 실패로 기록하고 행동을 실행하지 않는다. 분석한 프레임에서 음식이 없거나 여러 종류가 검출되면 기존 F2/F3 규칙으로 판단한다. 신뢰도는 반올림하지 않는다.
 - 흔들기·환경 변화·산책 복귀: `JETSON_AI_EXTRA_EVENTS=1`일 때만 활성화한다. 기존 흔들기 보상(+5) 및 산책 정산은 엔진에서 그대로 수행하며 AI가 다시 보상하지 않는다. 환경은 첫 센서값에서 반응하지 않고 15°C/30°C/70% 규칙 구간 변화 시 쿨다운(기본 60초)으로 호출한다. 산책 복귀는 정산과 WALK_ACK/STATE 성공 후에만 호출한다. 이미 정산한 산책은 재호출하지 않는다.
-- 웹 자연어 명령: `JETSON_AI_ENABLED=1`이면 런타임이 웹 명령 접수 서버(`command-intake:8100`)를 함께 띄운다. 웹 요청은 `pending`으로 접수(202)되고, 현재 BLE 세션이 `pending` 요청을 한 건씩 선점(`processing`)해 기존 단일 BLE 실행 경로로 처리한다. 같은 `request_id`는 한 번만 실행된다. AI가 꺼져 있으면 접수 서버가 없으므로 웹은 기존처럼 503을 받는다. 정기 점검(tick)은 이번 범위에 없다. 기존 수동 재우기/깨우기/캐릭터 선택/상태 보기 흐름은 보존한다.
+- 웹 자연어 명령: `JETSON_AI_ENABLED=1`이면 런타임이 웹 명령 접수 서버(`command-intake:8100`)를 함께 띄운다. 웹 요청은 `pending`으로 접수(202)되고, 현재 BLE 세션이 `pending` 요청을 한 건씩 선점(`processing`)해 기존 단일 BLE 실행 경로로 처리한다. 같은 `request_id`는 한 번만 실행된다. AI가 꺼져 있으면 접수 서버가 없으므로 웹은 기존처럼 503을 받는다. 기존 수동 재우기/깨우기/캐릭터 선택/상태 보기 흐름은 보존한다.
 - BLE 실행은 기존 단일 이벤트 큐에서 순차 진행한다. LLM/SQLite는 별도 워커에서 실행해도 ACK 수신은 기존 asyncio 루프에서 처리한다. 연결 종료 후 도착한 모델 응답은 실행하지 않는다. 물리 실행의 재시작 경계 중복 방지에는 기존 BLE 프로토콜의 한계가 남는다.
 - 먹기 ACTION 성공 ACK 후 +20(최대 100)을 한 번 반영한다. STATE ACK 실패 시 확정된 먹기 보상은 취소하지 않고 대사는 숨긴다. 재접속 후 DB의 STATE를 다시 맞춘다. ACTION ACK 유실이면 포만감 증가 없음, unknown, 자동 재실행 없음.
 - 기존 Nano UI는 수면 중에는 깨우기 메뉴를 표시한다. 수면 중 FEED 신호가 들어오는 경우에 대한 Guard/기상 경로는 가상 테스트했지만, 현재 실물 UI에서 수면 중 FEED를 직접 선택할 수 있다는 뜻은 아니다.
@@ -77,7 +110,7 @@ curl -fsS --max-time 10 -X POST "http://$AI_HOST_IP:8080/detect"
 
 ```dotenv
 JETSON_AI_ENABLED=1
-JETSON_AI_EXTRA_EVENTS=0
+JETSON_AI_EXTRA_EVENTS=1
 JETSON_AI_ALLOW_DEGRADED=0
 JETSON_AI_ENV_COOLDOWN_SECONDS=60
 JETSON_LLM_VERSION=exp03
@@ -94,12 +127,12 @@ JETSON_PENDING_TTL_SECONDS=0
 ```
 
 - `JETSON_GUARD_MODE=validate`: 실행 가능한 Qwen3 판단은 규칙 정답과 달라도 유지하고, 실행할 수 없는 호출(형식·허용 함수, 인식 음식과 다른 feed, 미검출·복수·저신뢰, 배부름·비선호·더위 먹기, 수면 중 반응, 상태 모순)만 막는다. `strict`는 기존 규칙 보정 방식이며 92.7% 시스템 평가는 strict 결과다. 시연 중 문제가 있으면 `strict`로 바꾸고 재시작한다.
-- `JETSON_AI_REPORT=0`(시연 기본, 방법 B): 실행이 ACK로 확인되고 DB에 반영된 경우에만 1회차 캐릭터 대사를 보내고, 실제 행동과 DB 확정 상태를 Python이 붙인다(예: `좋아하는 바나나다! 냠냠 부기~ (먹기 완료 · 포만감 30→50)`). 재우기·깨우기·감정 반응·흔들기 보상·환경 수치·산책 정산도 같은 방식이다. 실패·ACK 유실은 시스템 문구(웹 요청) 또는 대사 없음(게임기 이벤트)으로 처리하고, 부분 실행은 `ai_result.confirmed_note`와 웹 시스템 문구에 확인된 결과만 남긴다. LLM 추가 호출은 없다. `1`은 실험용 2회차 호출(13주차 흐름: assistant tool_calls + role: tool 결과 → 보고)이며, [비교 실험](../llm/results/report_variants/README.md)에서 함수 재호출·대사 품질 저하·실패를 성공으로 보고하는 문제가 있어 시연에 쓰지 않는다.
+- `JETSON_AI_REPORT`의 예시 기본값은 0이다. [이전 비교 실험](../llm/results/report_variants/README.md)과 현재 2차 출력 제약은 조건이 다르다. 2차 보고의 품질과 대체 비율은 실제 배포 모델로 다시 확인한다.
 - `JETSON_ENV_MAX_AGE_SECONDS`: 마지막 DHT11 수신 뒤 이 시간이 지나면 온습도를 AI 입력에서 뺀다(먹기 판단은 입력 오류로 실행되지 않음, 로그 `env_stale`). 재연결 직후 첫 ENV 전에도 같다. `0`이면 검사하지 않는다.
 - `JETSON_PENDING_TTL_SECONDS`: 기본 0이면 pending 웹 요청은 재연결·재시작 뒤에도 실행한다(명세). 양수면 그 시간보다 오래 기다린 요청은 실행하지 않고 `failed`로 닫는다. 런타임 시작 시 이전 실행에서 `processing`으로 남은 행은 `unknown`으로 닫고 다시 실행하지 않는다.
 - AI가 켜져 있으면 런타임이 웹 명령 접수 서버(`command-intake:8100`, 전용 내부망)를 함께 띄운다. 로그 `command_intake`에서 기동 여부를 확인한다.
 
-`JETSON_LLM_VERSION`은 런타임에만 적용되는 선택이다. 저장소 공통 `models.json`의 active는 exp01로 보존했다. 모델 alias/파일명은 선택 버전과 반드시 일치해야 한다. Vision 서비스의 timeout과 `JETSON_VISION_BUDGET_SECONDS`를 일치시키고, 필요한 경우 현장 실측을 바탕으로 둘을 함께 늘린다. HTTP 연결에는 1초 여유가 있다.
+`JETSON_LLM_VERSION`은 런타임에만 적용되는 선택이다. 저장소 공통 `models.json`의 active는 exp01로 보존했다. 모델 ID를 별도로 지정하지 않으면 모델 별칭 또는 파일명이 선택 버전과 일치해야 한다. Vision 서비스의 timeout과 `JETSON_VISION_BUDGET_SECONDS`를 일치시키고, 필요한 경우 현장 실측을 바탕으로 둘을 함께 늘린다. HTTP 연결에는 1초 여유가 있다.
 
 **거절과 감정 효과**를 모두 사용하려면 [Nano 게임 펌웨어](../arduino/nano-game/README.md)를 갱신하고 `JETSON_AI_ALLOW_DEGRADED=0`을 사용한다. [확장 ACTION](specifications/ble-protocol.md#52-명령-코드)은 기존 길이를 유지해 색·점멸·효과음을 표현한다. 과거 스케치는 0~2 밖의 LED·부저 코드를 거절한다. 구형 장치에서만 `JETSON_AI_ALLOW_DEGRADED=1`을 설정하면 축소 매핑을 사용하고 `mapping_losses`에 기록한다. 현재 동작을 함께 보려면 Nano 게임 스케치, Jetson 런타임, game-data와 웹을 함께 갱신한다. 대시보드에 로그인한 상태에서 첫 프레임의 `ACTION_STARTED`가 웹에 한 번 반영되는지, 완료 ACK 뒤에는 재생 없이 결과만 갱신되는지 확인한다. 이전 스케치가 시작을 알리지 않으면 성공한 이력의 `animation_id`로 늦게 재생한다.
 

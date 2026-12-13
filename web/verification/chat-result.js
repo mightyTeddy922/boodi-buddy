@@ -26,7 +26,7 @@ async (page) => {
       if (path === "/api/history") return reply({ pet_id: 1, events: [], walks: [] });
       if (path === "/api/chat") {
         const { request_id } = route.request().postDataJSON();
-        result = { request_id, event_id: "evt-fast", text: "기분 좋아!", execution_status: "success" };
+        result = { request_id, event_id: "evt-fast", text: "기분 좋아! (기쁨 반응 표시)", execution_status: "success" };
         await delayed;
         return reply({ request_id }, 202);
       }
@@ -44,7 +44,7 @@ async (page) => {
     const { request_id } = (await sent).postDataJSON();
     await view.evaluate((id) => {
       const payloadString = JSON.stringify({
-        request_id: id, event_id: "evt-fast", text: "기분 좋아!", execution_status: "success",
+        request_id: id, event_id: "evt-fast", text: "신뢰하지 않는 알림", execution_status: "success",
       });
       window.testClient.onMessageArrived({
         destinationName: "boodi/chat/out", payloadString, payloadBytes: new TextEncoder().encode(payloadString),

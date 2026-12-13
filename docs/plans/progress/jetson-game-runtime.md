@@ -50,6 +50,6 @@ Jetson Orin Nano에서 Arduino 이벤트를 처리하고 SQLite에 게임 상태
 - [x] 선택형 FEED→Vision HTTP→LLMRuntime/Guard→기존 BLE ACK 및 DB/MQTT 연동 코드 작성. 환경·흔들기·산책 복귀는 별도 플래그로 추가.
 - [x] 가상 Nano/HTTP를 이용한 신규 20건, 기존 pytest 39건, AI bridge 17건, Vision 입력 4건 및 Guard 자체 검증 통과.
 - [ ] 실제 Jetson 이미지 빌드 및 GPU 추론, 카메라, BLE 장치/효과 매핑과 지연 검증. 기존 런타임 검증은 현재 제작 환경의 bleak 미설치로 전체 실행 불가.
-- [ ] 웹 자연어 명령 큐 및 정기 점검 연동.
+- [x] [웹 자연어 명령 큐](jetson-ai-web-pending.md) 및 [정기 점검](../completed/jetson-satiety-tick.md) 연동.
 
 실행 및 검증 절차: [Nano AI 실행 가이드](../../NANO_AI_RUNBOOK.md).

@@ -160,6 +160,7 @@ async (page) => {
     assert((await page.locator("#session-status").textContent()) === "",
       "정상 로그아웃에 안내 문구가 표시됨");
     assert(await page.locator("#events li").count() === 0, "로그아웃 이후 이력 잔존");
+    assert(!(await page.locator("#pet-speech").textContent()).trim(), "로그아웃 이후 대사 잔존");
     await login("fixture-value");
     await page.getByText("상상부기", { exact: true }).waitFor();
     await page.locator("#refresh:enabled").waitFor();
