@@ -1,0 +1,14 @@
+{
+  "rows": 382,
+  "raw_rows": 382,
+  "missing_time": 0,
+  "dram_columns": [],
+  "numeric_rows": {
+    "dram__bytes_read.sum": 0,
+    "dram__bytes_write.sum": 0,
+    "dram__bytes.sum": 0
+  },
+  "discarded": 0,
+  "profiler_status": "complete",
+  "plan_sha256": "104cf59eaed248e67159935cf19a1c290942b1af28ba1f80eaef095d1e724a88"
+}

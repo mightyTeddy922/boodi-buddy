@@ -65,6 +65,9 @@ def bare_engine(path):
 
 
 def tf32_mode(path):
+    # The installed deployment uses the same TF32 policy as FoodVision.
+    if path.name == "yolo26n_selected.engine":
+        return "0"
     tag = path.with_suffix(".tf32-off")
     return "0" if tag.exists() and tag.read_text().strip() == digest(path) else "unset"
 

@@ -1,0 +1,9 @@
+{
+  "label": "replay",
+  "date": "2026-12-14T05:58:52+0900",
+  "board": "NVIDIA Jetson Orin Nano Engineering Reference Developer Kit Super",
+  "revision": "1ae948aa99c434578f0b6d2bd07321cb828a25d6",
+  "mode": "NV Power Mode: MAXN_SUPER\n2",
+  "kernel": "5.15.148-tegra",
+  "l4t": "# R36 (release), REVISION: 4.3, GCID: 38968081, BOARD: generic, EABI: aarch64, DATE: Wed Jan  8 01:49:37 UTC 2025"
+}

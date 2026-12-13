@@ -11,6 +11,7 @@ export BOODI_TEAM="${BOODI_TEAM:-$PWD/../boodi-buddy-team}"
 cmd=${1:-summary}
 if (($#)); then shift; fi
 case "$cmd" in
+  bottleneck) python3 scripts/bottleneck.py "$@"; exec python3 scripts/plot_bottleneck.py "$@" ;;
   summary) python3 scripts/verify.py; python3 summarize.py; python3 scripts/history.py; python3 scripts/compare.py; python3 scripts/first.py; python3 scripts/figures.py ;;
   models|exp04|exp04_plot|compare|evaluate|resources|trace|roofline|history|audit|verify|final|package)
     name=$cmd
@@ -35,5 +36,5 @@ case "$cmd" in
   vision-build) exec "$BOODI_TEAM/.venv/bin/python" scripts/vision_build.py "$@" ;;
   yolo) exec "$BOODI_TEAM/.venv/bin/python" scripts/yolo.py "$@" ;;
   test) exec python3 -m unittest discover -s tests -v ;;
-  *) echo 'summary | verify | models | selection | first-test | exp04 | exp04_plot | evaluate | compare | resources | history | vision-install | vision-game | vision-compare | vision-build | yolo | audit | trace | roofline | final | package | test'; exit 2 ;;
+  *) echo 'summary | bottleneck | verify | models | selection | first-test | exp04 | exp04_plot | evaluate | compare | resources | history | vision-install | vision-game | vision-compare | vision-build | yolo | audit | trace | roofline | final | package | test'; exit 2 ;;
 esac
