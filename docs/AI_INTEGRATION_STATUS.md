@@ -1,5 +1,7 @@
 # AI 통합 수정본 (2026-12-13, 팀 검토용)
 
+> 후속 Nano 실물 런타임 패치: [Nano AI 실행 가이드](NANO_AI_RUNBOOK.md). 아래는 최초 AI/시뮬레이터 통합 기록이며, 이후 실물 GameSession의 선택형 AI 연결 코드가 추가되었다.
+
 ## 기준과 적용 범위
 
 제공받은 `boodi-buddy-main.zip`을 기준으로 한다. `feat/web-simulator-integration`의 공통 웹/가상 장치/DB 소스는 main과 동일했고, `feat/hardware-ble-diagnostics`의 `hardware/ble-diagnostics/`도 main에 이미 들어 있다. 브랜치 전체를 덮어쓰지 않았다. 사용자가 제공한 최신 `boodi-buddy_LLM_FINAL(1).zip`의 LLM 코드/데이터와 YOLO를 추가했다. 학습 결과 폴더, GGUF, TensorRT 엔진, 운영 DB는 포함하지 않는다.

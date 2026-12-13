@@ -40,7 +40,7 @@ docker compose -f compose.runtime.yaml -p boodi-jetson-runtime up -d --build
 docker compose -f compose.runtime.yaml -p boodi-jetson-runtime logs --tail=100 game-runtime
 ```
 
-게임 런타임은 현재 상태 동기화, 온습도, 흔들기, 캐릭터 선택, 재우기·깨우기와 산책 정산을 처리합니다. Nano는 산책 중이나 정산 대기 중에 캐릭터 변경과 재우기를 제한합니다. 실물 게임 시연의 밥 주기는 거절 동작으로 처리합니다. 기존 [AI 시뮬레이터](../docs/AI_INTEGRATION_STATUS.md)와 [YOLO](yolo/README.md)는 각각의 실행 절차를 따릅니다.
+게임 런타임은 현재 상태 동기화, 온습도, 흔들기, 캐릭터 선택, 재우기·깨우기와 산책 정산을 처리합니다. Nano는 산책 중이나 정산 대기 중에 캐릭터 변경과 재우기를 제한합니다. 기본 모드의 밥 주기는 기존 거절 동작을 유지합니다. `JETSON_AI_ENABLED=1`로 실물 AI 경로를 활성화할 수 있습니다. 모델·Vision·Docker 연결 및 실기 확인은 [Nano AI 실행 가이드](../docs/NANO_AI_RUNBOOK.md)를 따릅니다. 기존 [AI 시뮬레이터](../docs/AI_INTEGRATION_STATUS.md)와 [YOLO](yolo/README.md)는 각각의 실행 절차를 따릅니다.
 
 런타임은 SQLite 디렉터리에 명령 ID와 상태 파일을 보관합니다. 이미 사용한 ID를 기억하는 Arduino에 재연결할 때는 `ble-command-id`의 보존 여부를 확인합니다. 이전 스냅샷으로 복원하면 Arduino의 중복 거절 상태와 일치하는지 확인한 뒤 연결합니다.
 

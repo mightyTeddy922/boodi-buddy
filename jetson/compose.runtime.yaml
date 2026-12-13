@@ -16,6 +16,18 @@ services:
       JETSON_BLE_ACK_SECONDS: "${JETSON_BLE_ACK_SECONDS:?Set BLE Write and execution ACK timeout}"
       JETSON_MQTT_HOST: "${JETSON_MQTT_HOST:?Set Raspberry Pi MQTT host}"
       JETSON_PLACE_CODES: "${JETSON_PLACE_CODES:-}"
+      JETSON_AI_ENABLED: "${JETSON_AI_ENABLED:-0}"
+      JETSON_AI_EXTRA_EVENTS: "${JETSON_AI_EXTRA_EVENTS:-0}"
+      JETSON_AI_ALLOW_DEGRADED: "${JETSON_AI_ALLOW_DEGRADED:-0}"
+      JETSON_AI_ENV_COOLDOWN_SECONDS: "${JETSON_AI_ENV_COOLDOWN_SECONDS:-60}"
+      JETSON_LLM_VERSION: "${JETSON_LLM_VERSION:-}"
+      JETSON_LLM_URL: "${JETSON_LLM_URL:-http://host.docker.internal:8081}"
+      JETSON_LLM_TIMEOUT_SECONDS: "${JETSON_LLM_TIMEOUT_SECONDS:-30}"
+      JETSON_VISION_HOST: "${JETSON_VISION_HOST:-host.docker.internal}"
+      JETSON_VISION_PORT: "${JETSON_VISION_PORT:-8080}"
+      JETSON_VISION_BUDGET_SECONDS: "${JETSON_VISION_BUDGET_SECONDS:-}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - type: bind
         source: ./data/${APP_ENV:?Set deployment environment}/sqlite

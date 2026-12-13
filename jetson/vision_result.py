@@ -10,23 +10,39 @@ FOOD_CLASSES = {46: "banana", 47: "apple", 49: "orange", 50: "broccoli", 51: "ca
 
 @dataclass(frozen=True)
 class VisionResult:
-    food: str
+    food: str | None
     conf: float
     latency_ms: float
+    person: bool | None = None
 
-    def payload(self) -> dict[str, str | float]:
-        return asdict(self)
+    def payload(self) -> dict:
+        # 기존 Web/MQTT 계약에는 person 필드가 없다.
+        return {"food": self.food, "conf": self.conf, "latency_ms": self.latency_ms}
+
+    def detection_payload(self) -> dict:
+        data = asdict(self)
+        if self.person is None:
+            data.pop("person")
+        return data
+
+    @property
+    def confirmed(self) -> bool:
+        return self.food in FOOD_CLASSES.values()
 
     @classmethod
-    def parse(cls, data: object) -> "VisionResult | None":
-        if not isinstance(data, dict):
+    def parse(cls, data: object, *, detection: bool = False) -> "VisionResult | None":
+        if not isinstance(data, dict) or "food" not in data:
             return None
         food, confidence, latency = data.get("food"), data.get("conf"), data.get("latency_ms")
-        if (not isinstance(food, str) or food not in FOOD_CLASSES.values()
+        person = data.get("person")
+        allowed_food = (isinstance(food, str) and food in FOOD_CLASSES.values()) or (
+            detection and (food is None or food == "multiple"))
+        if (not allowed_food or (person is not None and type(person) is not bool)
+                or (food is None and confidence != 0)
                 or type(confidence) not in (int, float) or not 0 <= confidence <= 1
                 or type(latency) not in (int, float) or not 0 <= latency <= float_info.max):
             return None
-        return cls(food, float(confidence), float(latency))
+        return cls(food, float(confidence), float(latency), person)
 
 
 class VisionUnavailable(ConnectionError):
@@ -34,11 +50,12 @@ class VisionUnavailable(ConnectionError):
 
 
 class VisionClient:
-    def __init__(self, timeout: float) -> None:
+    def __init__(self, timeout: float, host: str = "vision", port: int = 8080) -> None:
         self.timeout: float = timeout
+        self.host, self.port = host, port
 
     def detect(self) -> VisionResult | None:
-        client = HTTPConnection("vision", port=8080, timeout=self.timeout)
+        client = HTTPConnection(self.host, port=self.port, timeout=self.timeout)
         try:
             client.request("POST", "/detect", body=b"")
             reply = client.getresponse()
@@ -49,7 +66,7 @@ class VisionClient:
                 data = json.loads(raw)
                 if data is None:
                     return None
-                result: VisionResult | None = VisionResult.parse(data)
+                result: VisionResult | None = VisionResult.parse(data, detection=True)
                 if result is not None:
                     return result
             raise VisionUnavailable("Vision 응답 형식이 잘못되었습니다.")

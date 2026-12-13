@@ -140,7 +140,7 @@ class AIEventBridge:
         return dict(row)
 
     def run_event(self, event_id, event, send, *, environment=None, vision=None, user=None,
-                  walk=None, pre_walk_energy=None, request_id=None, walking=False, publish=None):
+                  walk=None, pre_walk_energy=None, request_id=None, walking=False, publish=None, is_active=None, input_error=None):
         """새 이벤트 전용. 동일 event_id/request_id는 재실행하지 않는다.
 
         publish(topic,payload)는 커밋 뒤 호출(선택). 반환값 status는 팀 DB 규격.
@@ -166,14 +166,20 @@ class AIEventBridge:
                             VALUES(?,?,?,?,?,'processing')""", (event_id, request_id, before["pet_id"], EVENT_TYPES[event],
                                                                   _audit_json(situation)))
             try:
+                if input_error:
+                    # 인식 서비스 장애는 인식 실패(F2)와 구분. LLM/장치 호출 없이 실패 기록.
+                    raise ValueError(input_error)
                 rec = self.runtime.ask(situation)
             except Exception as exc:
                 # 서버 모델 불일치 등: 규칙으로 숨겨서 실행하지 않고 실패 기록.
                 rec = {"event_id": event_id, "event": event, "model_version": getattr(self.runtime, "version", None),
                        "predicted_call": [], "predicted_text": "", "executed_call": None, "executed_text": "",
-                       "validation_status": "fallback", "correction_reason": [f"runtime:{type(exc).__name__}"],
+                       "validation_status": "fallback", "correction_reason": [input_error or f"runtime:{type(exc).__name__}"],
                        "planned_actions": [], "wake_before": False, "execution_results": {"wake": None, "call": None},
                        "execution_status": "failed", "output_text": ""}
+                return self._finish(before, before.copy(), situation, rec, "failed", request_id, send, publish, [])
+            if is_active is not None and not is_active():
+                rec.update(execution_status="failed", output_text="", execution_error="session_closed")
                 return self._finish(before, before.copy(), situation, rec, "failed", request_id, send, publish, [])
             # LLM 대기 중 다른 상태 변화가 있었으면 낡은 판단으로 장치를 제어하지 않는다.
             with closing(self._connect()) as db:
