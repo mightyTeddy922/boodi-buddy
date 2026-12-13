@@ -73,6 +73,33 @@ Arduino 조작을 재현하려면 **상세 테스트 → 가상 Arduino**를 연
 2. 수면 중 메뉴에는 **깨우기**만 표시된다. **수면 시간 (분, 테스트용)**을 비워 두면 실제 경과 시간을 사용한다. 25를 입력하면 25분 잔 것으로 처리한다.
 3. **메뉴 전송**으로 깨우면 행복도가 10분당 1점 올라 웹과 TFT에 반영된다. 25분을 입력하면 2점이 오르며 상한은 100점이다.
 
+### YOLO 음식 인식
+
+Jetson에서 저장소 루트를 기준으로 실행한다. CUDA를 지원하는 PyTorch와 torchvision, TensorRT, OpenCV, Ultralytics가 있는 Python 환경에 `simulator/requirements.txt`를 설치한다. 이 환경을 `.venv/bin/python`으로 준비하거나 `PYTHON`에 해당 실행 파일을 지정한다. [Jetson 환경 확인 및 엔진 변환](../../jetson/yolo/README.md)을 참고한다.
+
+```bash
+.venv/bin/python jetson/yolo/env_check.py
+# 처음 한 번, 이 장비에서 기본 FP16 엔진 생성
+.venv/bin/python jetson/yolo/export_engines.py FP16
+./simulator/run_yolo.sh
+```
+
+1. Jetson에서 [제어판](http://127.0.0.1:5100)을 열고 **연결**을 누른다. **상세 테스트 → 가상 Arduino**에서 온습도 24°C, 60%를 전송한다.
+2. 깨어 있는 상상부기의 포만감을 30으로 설정한다. 웹캠 앞에 바나나 하나를 보여 주고 기본 조작의 **밥 주기**를 누른다. 상세 테스트의 밥 주기 메뉴와 먹기 ACTION도 같은 인식 경로를 쓴다.
+3. 최근 5프레임 중 같은 종류가 3회 이상 검출되면 평균 신뢰도를 표시한다. 규칙 모드는 80% 이상인 단일 음식에 기존 선호도·온도·포만감 조건을 적용한다. 먹기 성공 ACK를 받으면 포만감이 50이 된다. 별도로 활성화한 LLM 모드는 인식 결과를 반올림 없이 기존 판단 모듈에 넘긴다.
+4. 인식 대기 시간은 3초다. 장치 열기나 프레임 읽기로 실제 소요 시간이 길어질 수 있다. 미검출·복수 감지 시 이전 음식값을 사용하지 않는다. 카메라는 요청을 처리한 뒤 해제한다. 영상은 저장하지 않는다.
+
+기본 모델은 사전학습 YOLO26n에서 변환한 `jetson/yolo/work/yolo26n_fp16.engine`이다. 다른 신뢰할 수 있는 Ultralytics 검출 모델로 교체할 때는 서버를 종료하고 다음처럼 파일을 지정해 다시 시작한다. 모델에 `banana`, `apple`, `orange`, `broccoli`, `carrot` 클래스가 필요하며 번호 순서는 자유다. `person`이 없으면 사람 감지 여부는 `null`이다. 지정한 파일이 없으면 시작을 중단한다.
+
+```bash
+SIM_YOLO_ENGINE=/path/to/best.pt ./simulator/run_yolo.sh
+SIM_YOLO_ENGINE=/path/to/best.engine SIM_YOLO_SOURCE=0 ./simulator/run_yolo.sh
+```
+
+`SIM_YOLO_SOURCE`에는 웹캠 번호(기본 0) 또는 로컬 사진 폴더를 지정한다. 폴더 시험에는 같은 음식이 찍힌 서로 다른 사진 3장 이상이 필요하다. 입력 경로는 서버에서만 설정한다. 모델과 입력 영상을 Git에 커밋하지 않는다.
+
+실행 스크립트는 `simulator/build/yolo-demo.db`를 처음 한 번 개발 데이터로 초기화하고 이후 재사용한다. 실물 보드 및 브로커와 분리되어 있어 이 테스트의 포만감과 인식값은 실물 웹 대시보드에 반영되지 않는다. 기본 수동 모드는 기존 실행 절차를 따른다.
+
 ### 가상 음식 먹이기
 
 1. 게임 실행 모드에서 **연결**하고 상상부기의 포만감을 30으로, 수면 상태를 **깨어 있음**으로 저장한다.

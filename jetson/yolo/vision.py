@@ -2,7 +2,7 @@
 
 규칙 (기획안 2.1): 최근 5프레임 중 3프레임 이상 같은 음식이 검출되면 인식을 확정한다.
 결과는 LLM 입력 JSON의 vision 값 형식이다 (docs/interface.md 3장):
-    {"food": "apple" | "banana" | ... | "multiple" | None, "conf": 0.0~1.0, "person": bool, "latency_ms": float}
+    {"food": "apple" | "banana" | ... | "multiple" | None, "conf": 0.0~1.0, "person": bool | None, "latency_ms": float}
 
 게임 엔진에서 쓰는 법:
     from jetson.yolo.vision import FoodVision, open_source
@@ -98,7 +98,12 @@ class FoodVision:
         self.model = YOLO(engine, task="detect")
         names = self.model.names
         self.food_ids = {i for i, n in names.items() if n in FOODS}
-        self.person_id = next(i for i, n in names.items() if n == PERSON)
+        missing = set(FOODS) - set(names.values())
+        if missing:
+            raise ValueError("모델에 필요한 음식 클래스가 없습니다. " + ", ".join(sorted(missing)))
+        # 음식 전용 학습 모델에는 사람 클래스가 없을 수 있다.
+        self.person_id = next((i for i, n in names.items() if n == PERSON), None)
+        self.class_ids = sorted(i for i, n in names.items() if n in FOODS or n == PERSON)
         self.names = names
         self.det_conf, self.window, self.need = det_conf, window, need
         self.hist = collections.deque(maxlen=window)
@@ -107,10 +112,10 @@ class FoodVision:
         """한 프레임 → {"label": 음식/multiple/None, "conf", "person", "latency_ms"}"""
         t0 = time.perf_counter()
         r = self.model.predict(frame, imgsz=IMGSZ, conf=self.det_conf, verbose=False, device=DEVICE,
-                               classes=sorted(self.food_ids | {self.person_id}))[0]
+                               classes=self.class_ids)[0]
         ms = (time.perf_counter() - t0) * 1000
         best = {}
-        person = False
+        person = False if self.person_id is not None else None
         for c, p in zip(r.boxes.cls.tolist(), r.boxes.conf.tolist()):
             c = int(c)
             if c == self.person_id:
@@ -138,7 +143,7 @@ class FoodVision:
             return None, d
         confs = [h["conf"] for h in self.hist if h["label"] == top]
         return {"food": top, "conf": statistics.mean(confs),
-                "person": any(h["person"] for h in self.hist),
+                "person": None if d["person"] is None else any(h["person"] for h in self.hist),
                 "latency_ms": round(statistics.mean(h["latency_ms"] for h in self.hist), 1)}, d
 
     def reset(self):
@@ -163,7 +168,7 @@ class FoodVision:
             lat.append(d["latency_ms"]); last = d
             if res and time.monotonic() <= t_end:
                 return res
-        return {"food": None, "conf": 0.0, "person": bool(last and last["person"]),
+        return {"food": None, "conf": 0.0, "person": last["person"] if last else None,
                 "latency_ms": round(statistics.mean(lat), 1) if lat else None}
 
 
@@ -183,7 +188,7 @@ def snapshot(args):
     try:
         v = FoodVision(args.engine, det_conf=args.det_conf)
         r = v.model.predict(frame, imgsz=IMGSZ, conf=args.det_conf, verbose=False, device=DEVICE,
-                            classes=sorted(v.food_ids | {v.person_id}))[0]
+                            classes=v.class_ids)[0]
         det = os.path.splitext(out)[0] + "_det.jpg"
         cv2.imwrite(det, r.plot())
         print(f"검출 결과 그린 사진: {det} | 검출 {[v.names[int(c)] for c in r.boxes.cls.tolist()] or '없음'}")

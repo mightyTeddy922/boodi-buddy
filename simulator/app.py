@@ -183,9 +183,19 @@ if os.environ.get("SIM_AI_ENABLED") == "1":
     runtime.ensure_server()
     ai_bridge = AIEventBridge(database, runtime, allow_degraded=os.environ.get("SIM_AI_ALLOW_DEGRADED") == "1")
 
+yolo_input = None
+if os.environ.get("SIM_YOLO_ENABLED") == "1":
+    if game is None:
+        raise RuntimeError("SIM_YOLO_ENABLED에는 개발용 SIM_GAME_DB가 필요합니다.")
+    sys.path.insert(0, str(ROOT.parent))
+    from yolo_input import YoloInput
+
+    yolo_input = YoloInput(os.environ.get("SIM_YOLO_ENGINE"), os.environ.get("SIM_YOLO_SOURCE", "0"))
+
 pet_control_path = os.environ.get("SIM_PET_CONTROL_KEY_FILE")
 app = create_app(
-    ControlPanel(VirtualArduino(configured_codes), VirtualJetson(configured_codes), game, mqtt, ai_bridge=ai_bridge),
+    ControlPanel(VirtualArduino(configured_codes), VirtualJetson(configured_codes), game, mqtt,
+                 ai_bridge=ai_bridge, yolo_input=yolo_input),
     int(os.environ.get("SIM_PANEL_PORT", "5100")),
     Path(pet_control_path).read_bytes().strip() if pet_control_path else b"",
     os.environ.get("SIM_DASHBOARD_URL", ""),

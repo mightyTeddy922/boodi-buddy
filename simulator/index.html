@@ -22,6 +22,12 @@
             <button id="connection" type="button">연결</button>
           </div>
           <button data-action="shake" type="button">흔들기</button>
+          <div id="yolo-controls" hidden>
+            <h3>YOLO 음식 인식</h3>
+            <p>연결 후 상세 테스트에서 온습도를 전송하세요. 음식 한 종류를 보여 주고 밥 주기를 누르세요.</p>
+            <button id="yolo-feed" type="button">밥 주기</button>
+            <p id="yolo-result" role="status">인식 대기 중</p>
+          </div>
           <form data-action="select-pet" id="pet-picker" hidden>
             <label for="pet-choice">캐릭터 선택</label>
             <select id="pet-choice" name="pet_id" data-type="number"></select>

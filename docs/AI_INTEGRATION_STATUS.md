@@ -88,6 +88,10 @@ Linux: 루트에서 `export APP_ENV=development SIM_GAME_DB="$PWD/ai_sim_dev.db"
 
 로컬 `http://127.0.0.1:5100`에서 연결 → 온습도 24/55 전송 → 가상 Vision banana/confidence 90 → 밥 주기 메뉴. 포만감 30→50, ACK 실패/유실에서는 증가하지 않는지 확인. 기본 모드로 돌아가려면 SIM_AI_ENABLED를 제거한다. 실제 llama-server는 같은 머신에 있어야 한다. 웹/Flask UI 및 Docker/MQTT 전체 실행은 이번 환경에서 미검증. 기존 Docker 구성은 변경하지 않았다.
 
+### 네이티브 Simulator에서 YOLO 음식 인식
+
+[YOLO 음식 인식](specifications/simulator-usage.md#yolo-음식-인식) 모드는 밥 주기 시 실제 검출 결과를 받아 기존 게임 규칙 또는 활성화된 AIEventBridge에 전달한다. [검증 기록](plans/completed/simulator-yolo-feeding.md)에서 Jetson의 FP16 측정 조건과 실물 연동 범위를 확인할 수 있다.
+
 ### 실물 엔진 연결 위치 (담당자가 호출)
 
 ```python
@@ -113,5 +117,5 @@ rec = bridge.run_event(event_id, 'food_seen', send_binary_and_wait_exec_ack,
 
 - 실제 사용 펌웨어(USB serial vs BLE binary) 및 BLE characteristic/ACK 시맨틱/재전송, LED 색/패턴/부저 변환 승인.
 - 실제 운영 DB 단일 작성자, 이벤트 큐, ACK 유실/재부팅 시 처리 중 이벤트 복구, MQTT/웹 HTTP 연결.
-- exp03 실제 모델 정확도·GGUF 및 llama-server, YOLO TensorRT 생성/정확도/FPS, Jetson 실물 통합. YOLO 카메라 timeout은 읽기/추론 호출 자체가 블로킹되면 정확히 3초를 보장하지 않음. 네트워크 프레임 테스트는 실제 카메라 추론 성능이 아님.
+- exp03 GGUF 및 llama-server 배포, YOLO TensorRT FP32·INT8 비교, Jetson 실물 통합. YOLO 카메라 timeout은 읽기/추론 호출 자체가 블로킹되면 정확히 3초를 보장하지 않음. 네트워크 프레임 테스트는 실제 카메라 추론 성능이 아님.
 - 현재 모델/학습 결과를 포함하지 않았으며 기존 main의 USB serial 구현에 연결하지 않았다. 원본 브랜치 전체를 재작성하거나 GitHub에 PR을 생성하지 않았다.
