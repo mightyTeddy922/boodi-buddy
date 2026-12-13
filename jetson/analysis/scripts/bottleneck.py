@@ -5,6 +5,7 @@ from pathlib import Path
 from statistics import correlation, linear_regression, mean, median
 
 from common import BASE, read, stats, write
+from kernel_profile import summarize as kernel_summary
 
 ROOT = BASE / "bottleneck"
 STAGES = ["vision_ms", "first_ms", "guard_ms", "ble_ms", "state_ms", "second_ms"]
@@ -91,8 +92,9 @@ def aggregate(root):
     frames = rows(root / "frames/frames.csv")
     events = rows(root / "replay/events.csv")
     timing = rows(root / "timing.csv")
+    engine = root / "engine"
     stages = ["read_ms", "pre_ms", "infer_ms", "post_ms", "other_ms"]
-    return {
+    summary = {
         "frames": timings(frames, stages, "total_ms"),
         "trials_ms": [stats(float(r["total_ms"]) for r in frames if int(r["trial"]) == i) for i in (1, 2, 3)],
         "fusion": fusion(rows(root / "fusion/pairs.csv")),
@@ -102,6 +104,20 @@ def aggregate(root):
                 for kind in ("first", "report")},
         "roofline": roof(rows(root / "engine/ceilings.csv"), rows(root / "engine/conv.csv")),
     }
+    # 이전 측정 묶음에는 Nsight 자료가 없다. 일부만 남은 계측은 허용하지 않는다.
+    if any((engine / name).exists() for name in ("kernels.csv", "launches.csv", "coverage.json")):
+        summary["kernel_profile"] = kernel_summary(
+            rows(engine / "kernels.csv"), rows(engine / "launches.csv"), read(engine / "coverage.json")
+        )
+    partial = engine / "partial"
+    if partial.exists():
+        summary["interrupted_profile"] = kernel_summary(
+            rows(engine / "kernels.csv"), rows(partial / "launches.csv"), read(partial / "coverage.json")
+        )
+    if (engine / "recheck.csv").exists():
+        times = values(rows(engine / "recheck.csv"), "compute_ms")
+        summary["recheck_ms"] = dict(n=len(times), **stats(times))
+    return summary
 
 
 if __name__ == "__main__":

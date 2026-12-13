@@ -13,7 +13,7 @@
 | 5 | YOLO26n 추론 최적화 | mAP50, mAP50–95, AP50, 지연, FPS | [4개 구성 비교](results/yolo/20261214-043021-precision-556679/metrics.csv) 및 [TensorRT FP16 선정](results/yolo/20261214-043021-precision-556679/decision.csv) |
 | 6 | 보드 자원 사용량 | RAM 최대, 평균 입력 전력, GPU 사용률과 온도 | [선정 모델 자원](results/llm/20261214-035511-exp03-q8-first-test-638504/resources.json) |
 | 7 | 센서 입력과 행동·보고 | 단계별 시간, 응답 수, 센서 결합 | [실물 사례 및 밥 주기 재생 20건](bottleneck/README.md), [온습도 입력 비교](bottleneck/fusion/pairs.csv). 실물 밥 주기 반복 시험은 남았다. |
-| 8 | 병목과 Roofline | 생성 시간 비중, 레이어 시간, 연산 집약도, GFLOP/s | [출력 길이와 합성곱 97개](bottleneck/models.png), [집계와 측정 한계](bottleneck/README.md). DRAM 전송량은 미측정 |
+| 8 | 병목과 Roofline | 생성 시간 비중, 레이어 시간, 연산 집약도, GFLOP/s | [출력 길이와 합성곱 97개](bottleneck/models.png), [GPU 커널 382건과 L2 요청량](bottleneck/kernels.png), [집계와 측정 한계](bottleneck/README.md). Orin의 DRAM 카운터 미지원 |
 
 ## 1. 데이터와 1차 학습
 
@@ -228,7 +228,7 @@ trtexec으로 전송을 제외한 GPU 실행을 739회 측정했다. 중앙값�
 ./run.sh roofline --csv measured.csv --peak-gflops "$PEAK" --bandwidth-gbs "$BW" --source "$SOURCE"
 ~~~
 
-연산 집약도는 FLOP 수를 DRAM 읽기와 쓰기 바이트 합으로 나눈 값이다. 성능 상한은 연산 상한과 대역폭×연산 집약도 중 작은 값이다. 실제 커널 카운터가 없어 메모리 병목 여부는 미확정이다.
+연산 집약도는 FLOP 수를 DRAM 읽기와 쓰기 바이트 합으로 나눈 값이다. 성능 상한은 연산 상한과 대역폭×연산 집약도 중 작은 값이다. Jetson Orin의 DRAM 바이트 수는 관리자 권한으로도 제공되지 않았다. [Nsight Compute 추가 계측](bottleneck/README.md#gpu-커널-측정과-일반-추론-재검사)에서는 정상 실행의 382건을 사용했다. 구간당 L2 캐시 요청량은 평균 268.05MiB였다. 중단된 이전 실행은 별도로 기록했다. 일반 추론 재검사 738회에서 GPU 시간 중앙값은 4.051ms였다.
 
 ## 결과 보관
 

@@ -355,5 +355,166 @@
         "all_layers_pct": 56.627
       }
     }
+  },
+  "kernel_profile": {
+    "launches": 382,
+    "sequences": 2,
+    "kernels_per_sequence": 191,
+    "sm_count": 8,
+    "replay_passes": {
+      "1": 382
+    },
+    "sm_mhz": {
+      "mean": 304.462,
+      "p50": 304.626,
+      "p95": 305.728,
+      "max": 306.061
+    },
+    "sequence_ms": [
+      12.60458,
+      12.49427
+    ],
+    "mean_ms": 12.54942,
+    "median_ms": 12.54942,
+    "after_first_ms": 12.49427,
+    "families": {
+      "conv_gemm": {
+        "count": 101,
+        "mean_ms": 7.5503,
+        "share_pct": 60.165,
+        "l2_mib": 186.9789,
+        "l2_pct": 69.754
+      },
+      "layout": {
+        "count": 46,
+        "mean_ms": 2.3917,
+        "share_pct": 19.058,
+        "l2_mib": 40.8054,
+        "l2_pct": 15.223
+      },
+      "other": {
+        "count": 18,
+        "mean_ms": 1.4851,
+        "share_pct": 11.834,
+        "l2_mib": 14.8665,
+        "l2_pct": 5.546
+      },
+      "pointwise": {
+        "count": 26,
+        "mean_ms": 1.1223,
+        "share_pct": 8.943,
+        "l2_mib": 25.4037,
+        "l2_pct": 9.477
+      }
+    },
+    "fewer_blocks_than_sms": {
+      "count": 23,
+      "mean_ms": 1.6431,
+      "share_pct": 13.093,
+      "l2_mib": 27.3449,
+      "l2_pct": 10.201
+    },
+    "waves_below_one": {
+      "count": 87,
+      "mean_ms": 4.3124,
+      "share_pct": 34.364,
+      "l2_mib": 83.7953,
+      "l2_pct": 31.261
+    },
+    "top_ten": {
+      "count": 10,
+      "mean_ms": 2.7338,
+      "share_pct": 21.784,
+      "l2_mib": 64.1302,
+      "l2_pct": 23.924
+    },
+    "dram_numeric_rows": {
+      "dram__bytes_read.sum": 0,
+      "dram__bytes_write.sum": 0,
+      "dram__bytes.sum": 0
+    },
+    "l2": {
+      "sector_bytes": 32,
+      "sequence_sectors": [
+        8782424,
+        8784798
+      ],
+      "sequence_mib": [
+        268.01831,
+        268.09076
+      ],
+      "mean_mib": 268.05453
+    }
+  },
+  "interrupted_profile": {
+    "launches": 382,
+    "sequences": 2,
+    "kernels_per_sequence": 191,
+    "sm_count": 8,
+    "replay_passes": {
+      "4": 382
+    },
+    "sm_mhz": {
+      "mean": 304.652,
+      "p50": 304.781,
+      "p95": 305.747,
+      "max": 308.495
+    },
+    "sequence_ms": [
+      13.98102,
+      13.97418
+    ],
+    "mean_ms": 13.9776,
+    "median_ms": 13.9776,
+    "after_first_ms": 13.97418,
+    "families": {
+      "conv_gemm": {
+        "count": 101,
+        "mean_ms": 8.1602,
+        "share_pct": 58.38
+      },
+      "layout": {
+        "count": 46,
+        "mean_ms": 2.6593,
+        "share_pct": 19.026
+      },
+      "other": {
+        "count": 18,
+        "mean_ms": 1.5819,
+        "share_pct": 11.317
+      },
+      "pointwise": {
+        "count": 26,
+        "mean_ms": 1.5762,
+        "share_pct": 11.277
+      }
+    },
+    "fewer_blocks_than_sms": {
+      "count": 23,
+      "mean_ms": 1.7819,
+      "share_pct": 12.748
+    },
+    "waves_below_one": {
+      "count": 87,
+      "mean_ms": 4.9125,
+      "share_pct": 35.146
+    },
+    "top_ten": {
+      "count": 10,
+      "mean_ms": 2.7949,
+      "share_pct": 19.996
+    },
+    "dram_numeric_rows": {
+      "dram__bytes_read.sum": 0,
+      "dram__bytes_write.sum": 0,
+      "dram__bytes.sum": 0
+    }
+  },
+  "recheck_ms": {
+    "n": 738,
+    "mean": 4.072,
+    "p50": 4.051,
+    "p95": 4.081,
+    "max": 6.133
   }
 }

@@ -1,4 +1,4 @@
-"""보고서와 저장소의 두 그림을 공개 CSV에서 다시 그린다."""
+"""보고서와 저장소의 그림을 공개 CSV에서 다시 그린다."""
 import argparse
 from pathlib import Path
 
@@ -80,6 +80,49 @@ def models(data, root):
     plt.close(fig)
 
 
+def kernel_plot(data, root):
+    """실측 커널의 시간 구성과 스레드 블록 분포를 같은 계측 범위로 표시한다."""
+    kernels = rows(root / "engine/kernels.csv")
+    launches = rows(root / "engine/launches.csv")
+    fig, (ax, grid) = plt.subplots(1, 2, figsize=(10, 4.45), gridspec_kw={"width_ratios": [1, 1.1]})
+    fig.subplots_adjust(left=.16, right=.97, bottom=.21, top=.74, wspace=.37)
+    labels = {"conv_gemm": "합성곱·행렬곱", "layout": "텐서 배치 변환", "pointwise": "원소별 연산", "other": "기타"}
+    for idx, name in enumerate(labels):
+        group = data["families"][name]
+        for dy, key, tag, color in [(-.18, "share_pct", "커널 시간", BLUE), (.18, "l2_pct", "L2 요청량", TEAL)]:
+            val = group[key]
+            ax.barh(idx+dy, val, color=color, height=.31, label=tag if idx == 0 else None)
+            ax.text(val+1.6, idx+dy, f"{val:.1f}%", va="center", weight="bold", fontsize=11)
+    ax.set_yticks(range(len(labels)), list(labels.values()))
+    ax.set_xlim(0, 91)
+    ax.invert_yaxis()
+    ax.set_xticks([])
+    ax.tick_params(length=0)
+    ax.legend(loc="upper center", ncol=2, bbox_to_anchor=(.45, .01), frameon=False, handlelength=1.1)
+    ax.set_title("연산 종류별 시간과 요청량 비중", loc="left", pad=13, fontsize=13)
+    grid.set_title("커널 호출별 L2 요청량과 실행 시간", loc="left", pad=13, fontsize=13)
+    sms = data["sm_count"]
+    for small, color, label in [(False, BLUE, f"블록 {sms}개 이상"), (True, GOLD, f"블록 {sms}개 미만")]:
+        slots = [i for i,r in enumerate(kernels) if (int(r["grid"]) < sms) == small]
+        samples = [launches[i::len(kernels)] for i in slots]
+        x = [sum(values(b, "l2_sectors"))*32/len(b)/2**20 for b in samples]
+        y = [sum(values(b, "ns"))/len(b)/1000 for b in samples]
+        grid.scatter(x, y, color=color, alpha=.7, edgecolors="none", s=30, label=label)
+    grid.set_axisbelow(True)
+    grid.grid(color="#e1e8ef")
+    grid.set_ylabel("μs", rotation=0, labelpad=12)
+    grid.set_xlabel("L2 요청량 (MiB)")
+    grid.set_ylim(bottom=0)
+    grid.tick_params(length=0)
+    grid.legend(frameon=False, loc="upper right", fontsize=10, markerscale=1.3)
+    fig.text(.5, .92, "YOLO26n FP16  |  GPU 커널 시간과 L2 캐시 요청량", weight="bold", fontsize=16, ha="center")
+    fig.text(.5, .022, f'각 점은 같은 순번의 커널 호출 {data["sequences"]}회를 평균한 값이다. '
+             'L2 요청량은 캐시 적중을 포함한 섹터 수에 32바이트를 곱해 구했다.',
+             color=GRAY, ha="center", fontsize=11)
+    fig.savefig(root / "kernels.png", dpi=200)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, nargs="?", default=ROOT)
@@ -87,3 +130,5 @@ if __name__ == "__main__":
     summary = aggregate(args.root)
     bars(summary["replay"], args.root / "replay.png")
     models(summary["roofline"], args.root)
+    if "kernel_profile" in summary:
+        kernel_plot(summary["kernel_profile"], args.root)
