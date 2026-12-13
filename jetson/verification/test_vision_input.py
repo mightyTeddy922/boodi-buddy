@@ -4,7 +4,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import cv2
 import numpy as np
@@ -23,6 +23,23 @@ def fake_vision(conf=0.4999):
 
 
 class VisionInputTests(unittest.TestCase):
+    def test_food_only_weights_use_names_and_do_not_invent_person_detection(self):
+        model = Mock(names=dict(enumerate(["apple", "orange", "banana", "broccoli", "carrot"])))
+        result = Mock()
+        result.boxes.cls.tolist.return_value = [2]
+        result.boxes.conf.tolist.return_value = [0.89]
+        model.predict.return_value = [result]
+        with patch.dict(sys.modules, {"ultralytics": Mock(YOLO=Mock(return_value=model))}):
+            vision = FoodVision("best.pt")
+            for _ in range(3):
+                detected, _ = vision.observe(None)
+            self.assertEqual(detected["food"], "banana")
+            self.assertIsNone(detected["person"])
+            self.assertEqual(model.predict.call_args.kwargs["classes"], [0, 1, 2, 3, 4])
+            del model.names[0]
+            with self.assertRaisesRegex(ValueError, "apple"):
+                FoodVision("incompatible.pt")
+
     def test_same_capture_not_counted(self):
         src = SnapshotSource("http://unused/frame.jpg")
         payload = cv2.imencode(".jpg", np.zeros((10,10,3),np.uint8))[1].tobytes()

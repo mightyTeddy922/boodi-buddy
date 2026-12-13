@@ -2,6 +2,8 @@
 
 ## 가상 장치 제어판
 
+Jetson에서 웹캠으로 밥 주기를 시험하려면 [네이티브 YOLO 실행 절차](../docs/specifications/simulator-usage.md#yolo-음식-인식)를 따른다. `./simulator/run_yolo.sh`는 전용 개발 DB를 사용한다. 화면과 상태 API의 `vision_mode`는 기본 `manual`, 카메라 또는 사진 폴더로 시작하면 `yolo`다. YOLO 모드에서는 수동 `vision` 요청을 HTTP 400으로 거절한다. 카메라 또는 추론 오류는 503을 반환한다.
+
 실행 명령, 화면 조작, ACK 장애·산책 재전송 시나리오 및 자동 검증 절차는 [시뮬레이터 사용법](../docs/specifications/simulator-usage.md)을 따른다. 현재 브로커와 제어판은 각각 독립된 서비스다.
 
 ## 제어판 내부 HTTP

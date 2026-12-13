@@ -230,7 +230,7 @@ class SimulatorGame:
         if pet.sleeping:
             reason = "펫이 자고 있어요. 깨운 뒤 다시 밥을 주세요."
         elif food is None:
-            reason = "인식된 음식이 없어요. 가상 Vision 입력을 확인해 주세요."
+            reason = "음식을 하나로 확정하지 못했어요. 한 종류만 선택하거나 보여 주세요."
         elif environment is None:
             reason = "온습도 정보를 먼저 전송해 주세요."
         elif pet.satiety >= FULL_SATIETY:

@@ -136,7 +136,10 @@ async (page) => {
   expect(await tft.textContent() === "배고픔", "실패한 명령이 TFT를 변경함");
   await page.getByLabel("실행 ACK 모드").selectOption("success");
   await page.getByRole("button", { name: "ACK 모드 적용" }).click();
-  expect(await page.locator(".tft-menu span:not([hidden])").count() === 3, "TFT 메뉴 항목 수 불일치");
+  const menuValues = await page.locator(".tft-menu span:not([hidden])")
+    .evaluateAll((items) => items.map((item) => item.dataset.tftMenuValue));
+  expect(menuValues.join(",") === "1,2,3,4", "밥·산책·상태·재우기 메뉴 불일치");
+  expect(await page.locator("#yolo-controls").isHidden(), "수동 모드에 YOLO 조작 노출");
   expect(await statusView.isHidden(), "기본 화면에 게이지 표시");
   await menu.selectOption("2");
   await page.locator(".tft-menu [aria-current]").getByText("산택", { exact: true }).waitFor();

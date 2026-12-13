@@ -4,6 +4,7 @@ import json
 import logging
 import os
 from collections import deque
+from collections.abc import Callable
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -22,7 +23,7 @@ from ble_codec import (
     parse_walk,
     validate_args,
 )
-from jetson.game import FeedDecision, PetState, PetSwitchBlocked, SimulatorGame
+from jetson.game import FeedDecision, GameUnavailable, PetState, PetSwitchBlocked, SimulatorGame
 if TYPE_CHECKING:
     from jetson.mqtt_output import MqttOutput
 from jetson.peer import VirtualJetson
@@ -74,12 +75,14 @@ def log_event(event: str, outcome: str, **details: object) -> None:
 
 class ControlPanel:
     def __init__(self, arduino: VirtualArduino, jetson: VirtualJetson,
-                 game: SimulatorGame | None = None, mqtt: MqttOutput | None = None, *, ai_bridge=None) -> None:
+                 game: SimulatorGame | None = None, mqtt: MqttOutput | None = None, *, ai_bridge=None,
+                 yolo_input: Callable[[], dict[str, object]] | None = None) -> None:
         self.arduino = arduino
         self.jetson = jetson
         self.game = game
         self.mqtt = mqtt
         self.ai_bridge = ai_bridge
+        self._yolo_input = yolo_input
         self._ai_last_cmd_id = None
         self._instance_id = uuid4().hex
         self.pet = game.state() if game else None
@@ -116,6 +119,7 @@ class ControlPanel:
             "status_view_open": device.status_view_open,
             "action_runs": device.action_runs,
             "can_resend_command": self.jetson.last_command is not None and self.jetson.last_command.cmd_id != self._ai_last_cmd_id,
+            "vision_mode": "yolo" if self._yolo_input else "manual",
             "vision": self.vision,
             "events": list(self.events),
         }
@@ -131,6 +135,8 @@ class ControlPanel:
                 if not connected:
                     self.jetson.disconnect()
                     self.environment = None
+                    if self._yolo_input:
+                        self.vision = None
                 self._record("connection", "local", "success", connected=connected)
                 self._publish_system()
                 if pet:
@@ -302,6 +308,8 @@ class ControlPanel:
             self._finish_walk(minutes, ())
 
     def _set_vision(self, data: dict[str, object]) -> None:
+        if self._yolo_input:
+            raise ValueError("YOLO 모드에서는 밥 주기를 실행해 음식을 인식하세요.")
         food = data.get("food")
         if food is None:
             self.vision = None
@@ -317,7 +325,23 @@ class ControlPanel:
         if self.mqtt and self.vision is not None:
             self.mqtt.publish("boodi/ai/vision", self.vision)
 
+    def _recognize_food(self) -> None:
+        if not self._yolo_input:
+            return
+        self.vision = None
+        try:
+            result = self._yolo_input()
+        except GameUnavailable:
+            self._record("vision_unavailable", "local", "failure")
+            raise
+        self.vision = result
+        single = result["food"] in FOODS
+        self._record("vision_detected", "local", "success", detected=single)
+        if self.mqtt and single:
+            self.mqtt.publish("boodi/ai/vision", {k: result[k] for k in ("food", "conf", "latency_ms")})
+
     def _feed(self, game: SimulatorGame) -> None:
+        self._recognize_food()
         if self.ai_bridge is not None:
             # 기존 가상 먹이 판단을 중복 적용하지 않음. 같은 이벤트 내 인식값만 사용.
             self._feed_command = None
@@ -333,7 +357,8 @@ class ControlPanel:
                          expected_rule=rec.get("expected_rule"), state_sync_status=rec.get("state_sync_status"))
             return
         food = None
-        if self.vision and number(self.vision["conf"]) >= VISION_CONFIRMATION_MINIMUM:
+        if (self.vision and self.vision["food"] in FOODS
+                and number(self.vision["conf"]) >= VISION_CONFIRMATION_MINIMUM):
             food = str(self.vision["food"])
         decision = game.decide_feed(food, self.environment)
         args = (3, 1, 1) if decision.reason is None else (5, 2, 2)

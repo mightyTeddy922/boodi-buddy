@@ -1,5 +1,9 @@
 const controls = document.getElementById("panel-controls");
 const connection = document.getElementById("connection");
+const yoloControls = document.getElementById("yolo-controls");
+const yoloFeed = document.getElementById("yolo-feed");
+const yoloResult = document.getElementById("yolo-result");
+const foodLabels = { banana: "바나나", apple: "사과", orange: "오렌지", broccoli: "브로콜리", carrot: "당근" };
 const eventList = document.getElementById("event-list");
 const notification = document.getElementById("notification");
 const notificationMessage = document.getElementById("notification-message");
@@ -274,6 +278,12 @@ function notify(message, kind, source) {
 
 notificationClose.addEventListener("click", closeNotification);
 
+/** @param {Record<string, unknown> | undefined} body */
+function usesYolo(body) {
+  return !yoloControls.hidden && (body?.action === "menu" && body.menu_id === 1
+    || body?.action === "command" && body.code === "action" && body.animation_id === 3);
+}
+
 /**
  * 로컬 제어판 API만 호출한다.
  * @param {string} path
@@ -283,7 +293,7 @@ notificationClose.addEventListener("click", closeNotification);
  */
 async function request(path, body) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5000);
+  const timeout = setTimeout(() => controller.abort(), usesYolo(body) ? 20000 : 5000);
   try {
     const response = await fetch(path, {
       method: body ? "POST" : "GET",
@@ -336,6 +346,18 @@ function display(state) {
   document.getElementById("device-state").textContent = state.state_args
     ? `STATE 수신: ${state.state_args.join(" / ")}` : "수신한 STATE 없음";
   document.getElementById("execution-count").textContent = `가상 ACTION 실행 ${state.action_runs}회`;
+  const yolo = state.vision_mode === "yolo";
+  yoloControls.hidden = !yolo;
+  yoloFeed.disabled = !connected || Boolean(state.walk_id) || state.pet_state?.sleeping === 1;
+  document.querySelector('form[data-action="vision"]').hidden = yolo;
+  document.getElementById("vision-heading").textContent = yolo ? "YOLO 최근 인식 결과" : "가상 Vision";
+  if (yolo) {
+    const vision = state.vision;
+    if (!vision) yoloResult.textContent = "인식 대기 중";
+    else if (!vision.food) yoloResult.textContent = "음식을 찾지 못했어요. 카메라에 더 가까이 보여 주세요.";
+    else if (vision.food === "multiple") yoloResult.textContent = "여러 음식이 보여요. 한 종류만 보여 주세요.";
+    else yoloResult.textContent = `${foodLabels[vision.food]} · 신뢰도 ${(vision.conf * 100).toFixed(1)}% · 프레임당 ${vision.latency_ms} ms`;
+  }
   document.getElementById("vision-value").textContent = state.vision
     ? JSON.stringify(state.vision, null, 2) : "미검출";
   document.getElementById("events-empty").hidden = state.events.length !== 0;
@@ -366,6 +388,8 @@ async function execute(body, button, closeTftPicker = false) {
   const label = button.textContent.trim();
   const restoreFocus = button === document.activeElement;
   const walkEnd = body.action === "finish-walk";
+  const recognizing = usesYolo(body);
+  if (recognizing) yoloResult.textContent = "음식을 인식하고 있어요. 잠시 그대로 보여 주세요.";
   busy = true;
   controls.disabled = true;
   button.setAttribute("aria-busy", "true");
@@ -409,7 +433,8 @@ async function execute(body, button, closeTftPicker = false) {
       notify(`${label} 요청을 처리했습니다.`, "success", button);
     }
   } catch (error) {
-    if (walkEnd) {
+    if (recognizing) yoloResult.textContent = "인식 결과를 확인하지 못했어요.";
+    if (walkEnd || recognizing) {
       try {
         display(await request("/api/state"));
       } catch {
@@ -489,6 +514,9 @@ for (const button of document.querySelectorAll("button[data-action]")) {
   });
 }
 
+yoloFeed.addEventListener("click", () => {
+  execute({ action: "menu", menu_id: 1 }, yoloFeed);
+});
 connection.addEventListener("click", () => {
   execute({ action: "connection", connected: !connected }, connection);
 });
