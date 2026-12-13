@@ -24,8 +24,6 @@ Jetson Orin Nano는 부디버디의 중앙 게임 서버이다. 일반적인 Lin
 | cuDNN | 9.3 | 딥러닝 연산 라이브러리 |
 | TensorRT | 10.3 | 최적화된 모델 추론 |
 | BlueZ | 5.64 계열 | Linux BLE 스택; 실제 OS 패키지 확인 |
-| Flask | 3.1.x | HTTP API 및 HTML 제공 |
-| Jinja2 | 3.1.x | Flask 의존성; 게임 데이터 SSR에는 사용하지 않음 |
 | Bleak | 1.1.1 후보 | Python 3.10 및 BlueZ 5.55 이상 지원 |
 | paho-mqtt | 2.1.0 후보 | MQTT 발행 클라이언트 |
 | MQTT | 3.1.1 | Pi 브로커와 통신 |
@@ -42,14 +40,12 @@ JetPack 구성품은 독립적으로 최신 버전으로 교체하지 않는다.
 
 | 영역 | 책임 | 책임지지 않는 것 |
 | --- | --- | --- |
-| Flask | 화면·API, 입력 검증, 요청 접수·조회 | 직접 BLE 제어 및 임의 게임 상태 변경 |
 | Game Engine | 이벤트 처리, 상태 전이, 정책 검증, 저장 조정 | AI 모델 학습 |
 | Vision | 웹캠 입력, 음식 검출·안정화 | 먹기 여부 결정 |
 | LLM 연동 | 상태 전달, 함수 호출 결과 수신·검증 | 모델 내부 학습 또는 장치 직접 제어 |
 | BLE 연동 | 검색, 연결, Notify 수신, Write 및 실행 ACK | 상태 계산의 기준 결정 |
 | SQLite | 상태와 이력 영속화, 산책 정산 트랜잭션 | 장치 통신 |
 | MQTT 발행 | 웹 표시용 상태·이벤트 전달 | 게임 제어 경로 |
-| Web | 사용자 인터페이스 제공 | 서버 상태의 독립적 변경 |
 
 위 표는 논리적 책임 구분이며 아직 확정되지 않은 Python 패키지명이나 실행 프로세스 수를 규정하지 않는다.
 
@@ -114,11 +110,10 @@ ss -ltn
 
 ### Docker Compose 인프라 구성
 
-Jetson의 애플리케이션 및 인프라는 Docker Compose로 구성하는 것을 기본 원칙으로 한다. JetPack, NVIDIA 드라이버, 커널, 호스트 BlueZ 등 하드웨어 의존 기반은 호스트에 유지한다. 실제 compose.yaml은 기능별 개발 계획을 거쳐 jetson/에서 관리하는 것을 권장한다.
+Jetson의 애플리케이션 및 인프라는 Docker Compose로 구성하는 것을 기본 원칙으로 한다. JetPack, NVIDIA 드라이버, 커널, 호스트 BlueZ 등 하드웨어 의존 기반은 호스트에 유지한다. [Jetson Compose](../../jetson/compose.yaml)의 `sqlite-init` 작업은 환경별 로컬 SQLite 디렉터리를 연결한다. 초기화는 [실행 절차](../../jetson/README.md)의 명시적 명령으로 수행한다. Web이 사용하는 `game-data`는 Jetson의 SQLite를 읽기 전용으로 연결하여 [내부 조회 API](../specifications/jetson-web-data.md)를 제공한다. Flask의 실행과 인증은 [Web](web.md)에서 관리한다.
 
 | 구성 요소 | 배포 원칙 |
 | --- | --- |
-| Flask / Game Engine / Web | Python 애플리케이션 컨테이너에서 실행하며 내부 모듈·프로세스 분리는 계획에서 확정 |
 | Vision / YOLO | JetPack/L4T와 호환되는 ARM64 GPU 컨테이너에서 실행하는 방향; 독립 서비스 여부 TBD |
 | llama-server | 별도 추론 서비스 컨테이너를 기본 후보로 하며 모델 및 GPU 접근 검증 후 확정 |
 | SQLite | 별도 DB 서버 컨테이너를 만들지 않고 애플리케이션에서 파일 DB 접근; 데이터 디렉터리를 독립된 호스트 로컬 경로에 보존하고 bind mount로 연결 |
@@ -126,7 +121,7 @@ Jetson의 애플리케이션 및 인프라는 Docker Compose로 구성하는 것
 | USB 카메라 | 필요한 장치 파일만 매핑하고 실제 캡처·권한을 검증 |
 | MQTT | Pi의 실제 LAN 주소로 연결; Jetson에 운영 브로커를 중복 배치하지 않음 |
 
-NVIDIA Container Runtime 및 컨테이너 이미지의 L4T 호환성을 우선 검증한다. 일반 x86 GPU 이미지나 무조건적인 privileged 모드를 사용하지 않는다. 모델, DB, 설정 및 로그의 저장 위치를 분리한다. 설정은 별도 파일로 관리하고 필요한 데이터는 환경별 호스트 로컬 디렉터리에서 bind mount로 연결한다. 백업 방식을 정의한다. SQLite의 WAL/SHM 파일까지 동일한 로컬 데이터 디렉터리에서 관리한다. llama-server가 별도 컨테이너라면 localhost가 아닌 Compose 서비스 이름으로 내부 접속하며, 기획안의 127.0.0.1:8081은 동일 호스트/프로세스 네트워크에서의 논리적 접속 기준으로 해석한다. 실제 주소 변경은 LLM 인터페이스 명세와 함께 확정한다. 외부 공개는 Flask 5000을 기본으로 하고 LLM 포트는 필요한 경우에만 공개한다.
+NVIDIA Container Runtime 및 컨테이너 이미지의 L4T 호환성을 우선 검증한다. 일반 x86 GPU 이미지나 무조건적인 privileged 모드를 사용하지 않는다. 모델, DB, 설정 및 로그의 저장 위치를 분리한다. 설정은 별도 파일로 관리하고 필요한 데이터는 환경별 호스트 로컬 디렉터리에서 bind mount로 연결한다. 백업 방식을 정의한다. SQLite의 WAL/SHM 파일까지 동일한 로컬 데이터 디렉터리에서 관리한다. llama-server가 별도 컨테이너라면 localhost가 아닌 Compose 서비스 이름으로 내부 접속하며, 기획안의 127.0.0.1:8081은 동일 호스트/프로세스 네트워크에서의 논리적 접속 기준으로 해석한다. 실제 주소 변경은 LLM 인터페이스 명세와 함께 확정한다. LLM 포트는 필요한 경우에만 공개한다. Flask 5000은 [Web 컴포넌트](web.md)가 관리한다.
 
 Compose는 호스트별로 독립 실행한다. Jetson과 Pi 사이의 통신은 LAN을 사용하고 단일 Compose 브리지 네트워크가 물리 장비를 넘나든다고 가정하지 않는다.
 
@@ -148,7 +143,7 @@ docker compose logs --tail=100
 
 ### 인증 및 보안
 
-Flask는 게임 데이터 SSR을 수행하지 않고 정적 화면과 REST API를 제공한다. 보호 API는 세션 인증과 요청별 인가를 적용하고 상태 변경에는 CSRF를 검증한다. 비밀번호는 안전한 해시로 저장하며 세션 키·MQTT 자격 증명은 런타임 설정으로 관리한다. 게임 엔진만 게임 상태를 변경하며 SQLite 접근은 Jetson 내부 데이터 접근 계층에 제한한다. llama-server는 불필요하게 외부 공개하지 않는다. 로그인 및 세션·권한 모델, DB와 API 계약은 상세 명세에서 확정한다. BLE 보안은 Arduino의 실제 펌웨어 지원 여부를 검증한다. 평문 HTTP/MQTT는 팀 전용 신뢰망에 제한하며 통신 중 무결성을 보장하지 않는다. [보안 가이드](../guidelines/security.md)를 따른다.
+웹 인증과 HTTP 계약은 [Web 컴포넌트](web.md) 및 [REST 명세](../specifications/restful-api.md)를 참조한다. 게임 엔진만 게임 상태를 변경하며 SQLite 접근은 Jetson 내부 데이터 접근 계층에 제한한다. llama-server는 불필요하게 외부 공개하지 않는다. 로그인 및 세션·권한 모델, DB와 API 계약은 상세 명세에서 확정한다. BLE 보안은 Arduino의 실제 펌웨어 지원 여부를 검증한다. 평문 HTTP/MQTT는 팀 전용 신뢰망에 제한하며 통신 중 무결성을 보장하지 않는다. [보안 가이드](../guidelines/security.md)를 따른다.
 
 ## 7. 검증 및 완료 기준
 
@@ -167,5 +162,5 @@ Flask는 게임 데이터 SSR을 수행하지 않고 정적 화면과 REST API�
 
 - [Python](../guidelines/python.md), [SQLite](../guidelines/sqlite.md), [MQTT](../guidelines/mqtt.md), [Docker](../guidelines/docker.md), [Logging](../guidelines/logging.md), [보안](../guidelines/security.md)
 - [HTTP API](../specifications/restful-api.md), [DB](../specifications/table-definition.md), [BLE](../specifications/ble-protocol.md), [MQTT 통신 규격](../specifications/mqtt-protocol.md), [LLM](../specifications/llm-interface.md), [게임 규칙](../specifications/game-rules.md)
-- [NVIDIA JetPack 6.2.1](https://developer.nvidia.com/embedded/jetpack-sdk-621), [Ultralytics Jetson 가이드](https://docs.ultralytics.com/guides/nvidia-jetson), [TensorRT 내보내기](https://docs.ultralytics.com/integrations/tensorrt), [Flask 3.1](https://flask.palletsprojects.com/en/stable/installation/), [Bleak 1.1.1](https://pypi.org/project/bleak/1.1.1/), [Paho MQTT 2.1.0](https://pypi.org/project/paho-mqtt/2.1.0/), [llama-server](https://github.com/ggml-org/llama.cpp/tree/master/tools/server)
+- [NVIDIA JetPack 6.2.1](https://developer.nvidia.com/embedded/jetpack-sdk-621), [Ultralytics Jetson 가이드](https://docs.ultralytics.com/guides/nvidia-jetson), [TensorRT 내보내기](https://docs.ultralytics.com/integrations/tensorrt), [Bleak 1.1.1](https://pypi.org/project/bleak/1.1.1/), [Paho MQTT 2.1.0](https://pypi.org/project/paho-mqtt/2.1.0/), [llama-server](https://github.com/ggml-org/llama.cpp/tree/master/tools/server)
 - [개발 계획](../plans/requested/): 파일명 jetson-기능.md, 위 요구사항 ID를 참조한다.

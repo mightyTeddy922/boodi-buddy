@@ -1,0 +1,10 @@
+**
+!app.py
+!auth.py
+!game_api.py
+!setup_auth.py
+!start-web.sh
+!requirements.txt
+!index.html
+!static/
+!static/**

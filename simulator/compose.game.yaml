@@ -1,0 +1,18 @@
+services:
+  control-panel:
+    user: "${JETSON_UID:-10001}:${JETSON_GID:-10001}"
+    environment:
+      SIM_GAME_DB: /app/data/sqlite/boodi.db
+      SIM_MQTT_PASSWORD_FILE: /run/secrets/simulator_mqtt_password
+    volumes:
+      - type: bind
+        source: "${SIM_GAME_DB_DIR:?Set the development or test SQLite directory}"
+        target: /app/data/sqlite
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${SIM_MQTT_PASSWORD_PATH:?Set the development publisher password file}"
+        target: /run/secrets/simulator_mqtt_password
+        read_only: true
+        bind:
+          create_host_path: false

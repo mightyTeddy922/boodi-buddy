@@ -1,6 +1,6 @@
 # 테이블 정의서
 
-> 상태: 검토용 초안. 원본 기획안의 5개 테이블을 기준으로 작성했으며, 추후 사용자와 함께 테이블 및 컬럼을 검토·확정한다. 본 문서만으로 DDL 생성 또는 기능 구현을 승인하지 않는다.
+> 상태: 기본 펫 세 마리와 현재 선택을 저장하는 활성 펫 테이블을 포함한다. 후속 검토 항목은 7절에서 관리한다.
 
 ## 1. 작성 기준
 
@@ -22,8 +22,9 @@
 | 3 | walk_sessions | 산책 정산 이력 | 5 | 9 | session_id |
 | 4 | campus_places | 캠퍼스 지정 지점 | 5 | 9 | place_id |
 | 5 | walk_visits | 산책 방문 지점 이력 | 2 | 6 | (session_id, place_id), 복합 기본키 |
+| 6 | active_pet | 게임기의 활성 펫 | 2 | 6 | selection_id |
 
-총 5개 테이블, 50개 컬럼(공통 컬럼 반복 포함).
+총 6개 테이블, 56개 컬럼(공통 컬럼 반복 포함).
 
 ## 3. 공통 데이터 관리 컬럼
 
@@ -57,10 +58,10 @@
 | pet_id | 펫 ID | INTEGER | O | PK | - | 펫 개체 식별자 |
 | character_code | 캐릭터 코드 | TEXT | O | - | - | 상상부기 등 캐릭터 코드 |
 | name | 표시 이름 | TEXT | O | - | - | 펫의 표시 이름 |
-| satiety | 포만감 | INTEGER | O | - | 미정 | 0~100 |
-| happiness | 행복도 | INTEGER | O | - | 미정 | 0~100 |
-| energy | 체력 | INTEGER | O | - | 미정 | 0~100 |
-| sleeping | 수면 여부 | INTEGER | O | - | 미정 | 0: 수면 아님, 1: 수면 중 |
+| satiety | 포만감 | INTEGER | O | - | - | 0~100 |
+| happiness | 행복도 | INTEGER | O | - | - | 0~100 |
+| energy | 체력 | INTEGER | O | - | - | 0~100 |
+| sleeping | 수면 여부 | INTEGER | O | - | - | 0: 수면 아님, 1: 수면 중 |
 | traits_json | 성격 및 음식 선호 정보 | TEXT | O | - | - | 식탐·활발함·까칠함 및 선호·비선호 음식 JSON |
 | created_at | 생성 일시 | TEXT | O | - | `DATETIME('now', '+9 hours')` | 최초 생성 일시(KST) |
 | updated_at | 수정 일시 | TEXT | O | - | `DATETIME('now', '+9 hours')` | 상태 및 레코드 최종 수정 일시(KST) |
@@ -76,14 +77,14 @@
 **데이터 검증 및 관리**
 
 - 포만감·행복도·체력은 정수 0~100, sleeping은 정수 0 또는 1로 검증한다. 범위 CHECK는 DDL에 생성하지 않는다.
-- traits_json의 실제 필드명·타입·허용 범위 및 음식 코드는 game-rules.md와 llm-interface.md에서 확정한다. JSON 형식 및 값은 서버에서 검증한다.
+- 개발 시드에서 traits_json은 정수 appetite·activity·pickiness와 음식 코드 문자열 배열 liked_foods·disliked_foods를 사용한다. 게임 규칙과 LLM 연동의 허용 범위는 game-rules.md와 llm-interface.md에서 관리한다. JSON 형식 및 값은 서버에서 검증한다.
 - 원본 updated_at은 상태 수정 시각(UTC)이었으나 합의에 따라 공통 updated_at(KST)으로 통합한다.
-- 캐릭터 코드, 이름, 성격 및 초기 상태값은 승인된 명세와 초기 데이터로 결정한다. 예시 수치를 기본값으로 확정하지 않는다.
+- 펫 생성 시 네 상태값을 명시한다. 초기 캐릭터는 상상부기(`sangsang_bugi`), 한성냥이(`nyangi`), 상찌(`sangjji`)다. 초기값과 성격 JSON은 [개발 초기 데이터](seed-dev.sql)와 [운영 초기 데이터](seed-prod.sql)에 기록한다.
 - 이벤트 또는 산책 이력이 연결된 펫의 삭제·복구 허용 범위는 협의한다. 자동 연쇄 삭제는 하지 않는다.
 
 ### 4.2 game_events — 게임 이벤트 이력
 
-먹이 인식, 환경 변화, 산책 복귀 등의 이벤트 입력, LLM 판단·검증 및 보고를 저장한다.
+먹이 인식, 환경 변화, 산책 복귀 등의 이벤트 입력, LLM 판단·검증 및 보고를 저장한다. 수면 상태로 전이할 때 같은 트랜잭션에서 `sleep_started` 이벤트를 기록한다. 수면 시작 시각은 해당 펫의 최신 유효 `sleep_started.created_at`을 사용한다. 이 이벤트는 `input_json`에 빈 객체를 저장하고 `execution_status`는 `success`, `report_text`는 NULL로 기록한다.
 
 출처: 기획안 18페이지 표 3. 필수 보완 근거: 8~10페이지 3.4~3.6절의 BLE 성공 ACK, 비동기 HTTP 요청, request_id 중복 방지 및 SQLite 결과 조회 요구사항.
 
@@ -131,6 +132,8 @@
 - 동일 request_id에 대해 원래 요청 내용과 대상이 일치하는지 확인하고 중복 실행하지 않는다. 서로 다른 요청에 같은 ID가 사용되면 거절한다. 처리 중/완료 결과는 저장된 상태에 따라 조회한다. 권한 검증은 항상 적용한다. DB에는 필요한 정제된 요청 및 결과만 보관한다.
 - 처리 시작 시 processing을 저장하고 성공한 게임 상태 갱신과 이벤트 success 및 report_text 저장은 같은 DB 트랜잭션에서 완료한다. BLE 동작이 필요한 경우 성공 ACK를 확인한 후에만 성공으로 처리한다. 장치 실패가 확인되면 failed, ACK 유실 등 실제 동작 여부가 불명확하면 unknown으로 기록하고 성공으로 추정하지 않는다.
 - HTTP 결과 조회 및 MQTT 발행은 확정된 event_id, request_id, report_text를 활용한다. 실패/미확인 응답 형식 및 상태 코드는 REST API/MQTT 명세에서 결정한다. MQTT 발행 실패만으로 커밋된 게임 결과를 실패로 되돌리지 않는다.
+- Simulator 게임 모드의 ACTION 보고는 `event_type=action`으로 저장한다. `input_json`에는 BLE 명령 ID 및 동작·LED·부저 코드가 들어간다. 동일 명령 재전송은 기존 이벤트 ID를 사용하며 미확인 상태만 확인된 결과로 바뀐다. [시뮬레이터 사용법](simulator-usage.md)
+- Simulator 밥 주기는 `event_type=feed`로 저장한다. `input_json`에는 음식, 온습도, 거절 사유와 BLE 명령 ID를 기록한다. 동일 명령의 성공 ACK를 한 번만 정산하며, 같은 트랜잭션에서 대상 펫의 포만감과 이벤트 결과를 확정한다.
 - 재시작 시 미완료 행을 확인하고 실제 동작이 이미 발생했을 가능성이 있는 processing/unknown 건은 자동 재실행하지 않는다. pending 복구 또는 실패 처리 절차는 개발 계획에서 확정한다. SQLite의 유일성만으로 BLE 외부 동작의 정확히 한 번 실행을 보장한다고 가정하지 않는다.
 - cmd_id, ACK 세부 결과, 오류 종류 및 처리 시간은 기존 공통 JSONL 로그에서 event_id/request_id와 연결한다. 현재 제출 범위에서는 이들을 위한 추가 DB 컬럼을 생성하지 않는다.
 - 원본 created_at은 이벤트 시각(UTC)이며 공통 created_at(KST)으로 통합한다. 이벤트 시각과 실제 DB 생성 시각이 달라질 수 있는 경우 별도 발생 시각 컬럼 필요 여부를 검토한다. 그 전까지 별도 컬럼을 임의 추가하지 않는다.
@@ -195,7 +198,7 @@ GPS 산책 중 방문 여부를 판정하기 위한 캠퍼스 지정 지점 정�
 **데이터 검증 및 관리**
 
 - 위도·경도의 유효 범위와 radius_m이 0보다 큰 유한한 실수인지 서버에서 검증한다.
-- 원본 기획안에 정확한 좌표와 반경은 확정되어 있지 않으므로 임의 데이터 또는 기본값을 작성하지 않는다.
+- 실물과 운영 환경에는 현장에서 확인한 좌표와 반경을 등록한다. 개발 시드에는 Simulator의 가상 방문 정산을 검증하기 위한 지점을 둘 수 있다. 개발 시드의 `statue` 좌표와 반경은 테스트 값이며, 가상 GPS는 위치 분류와 방문 코드를 직접 받는다.
 - 지정 지점의 삭제·변경이 과거 산책 이력에 미치는 영향은 명세에서 결정한다. 과거 방문 기록을 자동으로 연쇄 삭제하지 않는다.
 
 ### 4.5 walk_visits — 산책 방문 지점 이력
@@ -226,6 +229,19 @@ GPS 산책 중 방문 여부를 판정하기 위한 캠퍼스 지정 지점 정�
 - 산책 세션 저장·방문 기록·펫 체력 변경은 동일 트랜잭션에서 처리한다.
 - 논리 삭제 후에도 복합 PK는 유지한다. 동일 조합을 임의로 재삽입하거나 재정산하지 않는다. 필요한 복구·삭제 정책은 협의한다.
 
+### 4.6 active_pet — 게임기의 활성 펫
+
+| 컬럼명 | 한글명 | 타입 | NOT NULL | 물리 Key | 기본값 | 설명 |
+| --- | --- | --- | :---: | --- | --- | --- |
+| selection_id | 선택 식별자 | INTEGER | O | PK | - | 현재 단일 게임기의 값 1 |
+| pet_id | 펫 ID | INTEGER | O | - | - | 삭제되지 않은 pets 행의 논리 참조 |
+| created_at | 생성 일시 | TEXT | O | - | `DATETIME('now', '+9 hours')` | KST |
+| updated_at | 수정 일시 | TEXT | O | - | `DATETIME('now', '+9 hours')` | KST |
+| delete_yn | 삭제 여부 | TEXT | O | - | `'N'` | 공통 규칙 |
+| deleted_at | 삭제 일시 | TEXT | X | - | `NULL` | 공통 규칙 |
+
+선택을 변경할 때 펫의 상태와 이력은 수정하지 않는다. 기존 DB에는 [활성 펫 이관 SQL](migrations/001-active-pet.sql)을 적용한다.
+
 ## 5. 논리적 관계
 
 원본 ERD의 관계를 유지하며 실제 FOREIGN KEY 또는 REFERENCES를 생성하지 않는다.
@@ -233,6 +249,7 @@ GPS 산책 중 방문 여부를 판정하기 위한 캠퍼스 지정 지점 정�
 | 참조 컬럼 | 참조 대상 | 관계 | 서버 검증 |
 | --- | --- | --- | --- |
 | game_events.pet_id | pets.pet_id | N:1 | 이벤트 처리 시 대상 펫 확인 |
+| active_pet.pet_id | pets.pet_id | N:1 | 현재 선택의 대상 펫 확인 |
 | walk_sessions.pet_id | pets.pet_id | N:1 | 정산 시 대상 펫 확인 |
 | walk_visits.session_id | walk_sessions.session_id | N:1 | 같은 트랜잭션에서 세션 존재 확인 |
 | walk_visits.place_id | campus_places.place_id | N:1 | 유효 방문 지점 확인 |
@@ -253,8 +270,8 @@ GPS 산책 중 방문 여부를 판정하기 위한 캠퍼스 지정 지점 정�
 
 | 항목 | 검토 내용 | 상태 |
 | --- | --- | --- |
-| 캐릭터 및 펫 | character_code 체계, 개체 생성 방식, 초기 포만감·행복도·체력·수면 값 | 미정 |
-| 성격 정보 | traits_json 구조, 캐릭터별 성격과 음식 선호 데이터 | 미정 |
+| 캐릭터 및 펫 | character_code 체계, 개체 생성 방식, 초기 포만감·행복도·체력·수면 값 | 개발 시연 펫 확정, 일반 생성 정책 미정 |
+| 성격 정보 | traits_json 구조, 캐릭터별 성격과 음식 선호 데이터 | 개발 시연 펫 확정, 다른 캐릭터 미정 |
 | 이벤트 이력 | event_type 코드, 입력/함수 인자 JSON 구조, 이벤트 발생 시각과 저장 시각 분리 필요 여부 | 미정 |
 | 요청 추적 | request_id UNIQUE 및 execution_status 추가, validation_status NULL 허용; API 오류·재시작 복구 계약은 별도 확정 | 최소 컬럼 반영 |
 | 산책 | 회복량 공식, 좌표·반경, ID 형식 및 재전송 계약 | 미정 |
@@ -264,10 +281,10 @@ GPS 산책 중 방문 여부를 판정하기 위한 캠퍼스 지정 지점 정�
 
 ## 8. 제출 우선 범위
 
-기존 5개 테이블을 유지한다. 현재 반드시 필요한 영속 데이터 보완은 game_events의 request_id, execution_status 및 validation_status의 NULL 허용 변경으로 제한한다. 별도 사용자/세션/캐릭터/음식/공통코드/센서 이력/장치 명령 테이블, 수면 여부 컬럼명 변경 및 선택적 추가 컬럼은 이번 변경에서 제외한다. 수면 데이터는 원본 sleeping INTEGER 0/1을 유지한다. 사용자 인증은 생략하지 않으며 단일 시연 계정 방식을 우선 검토한다. 원본 기획안의 주요 기능 구현과 통합 검증을 우선한다.
+기존 데이터 테이블에 활성 펫 선택을 위한 `active_pet`을 추가한다. 펫마다 수면 여부는 기존 `sleeping` INTEGER 0/1로 관리한다. 사용자 인증은 Web의 단일 시연 계정으로 처리한다.
 
 ## 9. 후속 산출물
 
-테이블별 검토 및 합의가 완료되면 이 문서를 기준으로 ddl.sql, seed-dev.sql, seed-prod.sql을 작성하고 ERD를 생성한다. 원본 ERD와 달라진 물리 제약 및 공통 관리 컬럼을 반영한다. 현재 초안은 위 SQL 파일과 ERD를 생성하거나 수정하지 않는다.
+빈 DB에는 [DDL](ddl.sql)을 먼저 적용한 뒤 해당 환경의 시드를 적용한다. 두 시드가 기본 펫 세 마리와 활성 선택을 만든다. 개발 시드는 최초 상상부기의 산책 예시 두 건과 Simulator의 가상 동상 지점을 저장한다. 운영 캠퍼스 지점은 현장에서 확인한 좌표와 반경으로 등록한다.
 
 관련: [DDL](ddl.sql), [개발 초기 데이터](seed-dev.sql), [운영 초기 데이터](seed-prod.sql), [게임 규칙](game-rules.md), [REST API](restful-api.md), [BLE](ble-protocol.md), [MQTT](mqtt-protocol.md), [LLM](llm-interface.md).

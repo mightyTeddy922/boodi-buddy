@@ -77,31 +77,18 @@ journalctl -u mosquitto -n 50 --no-pager
 
 ### Docker Compose 인프라 구성
 
-Raspberry Pi는 Mosquitto를 Docker Compose로 운영한다. raspberry-pi/에서 독립적인 compose.yaml과 브로커 설정을 관리하는 것을 권장한다. 공식 eclipse-mosquitto ARM64 이미지의 2.0.x 계열을 사용하고 실제 패치 태그 또는 digest는 검증 후 고정한다. OS의 apt 패키지 버전과 컨테이너 이미지 버전은 별도로 기록한다.
+Raspberry Pi는 [독립 Compose 구성](../../raspberry-pi/compose.yaml)에서 공식 `eclipse-mosquitto:2.0.23` 이미지를 사용한다. [실행 절차](../../raspberry-pi/README.md)에 따라 팀 전용 LAN 주소, 환경별 비밀번호 파일 및 데이터 디렉터리를 준비한다.
 
-| 항목 | 구성 원칙 |
+| 항목 | 구성 |
 | --- | --- |
-| 서비스 | Mosquitto 단일 브로커 컨테이너 |
-| 이미지 | eclipse-mosquitto:2.0 계열; 실제 태그/digest 확정 필요 |
-| 포트 | 1883/TCP, 9001/TCP; 팀 로컬망에서 접근 |
-| 설정 | /mosquitto/config에 읽기 전용 설정 및 접근 제한된 인증·ACL 파일 연결 |
-| 데이터 | 지속성 사용 시 환경별 호스트 로컬 데이터 디렉터리를 /mosquitto/data에 bind mount |
-| 로그 | 컨테이너 로그 또는 승인된 /mosquitto/log 저장 방식 |
-| 재시작 | 재부팅 후 서비스 복구 정책 설정 및 실제 검증 |
-| 권한 | 익명 연결 금지, Jetson 발행용과 Web 읽기 전용 계정 분리 |
+| 서비스 | Mosquitto 단일 브로커, 재시작 정책 `unless-stopped` |
+| 리스너 | 1883/TCP 및 9001/TCP를 지정된 LAN 주소에 바인딩 |
+| 설정 | 브로커 설정, ACL 및 비밀번호 파일을 읽기 전용으로 연결 |
+| 데이터 | 환경별 호스트 로컬 디렉터리를 `/mosquitto/data`에 연결 |
+| 로그 | 표준 출력 및 Docker 로그 로테이션 |
+| 권한 | 익명 연결 거절, Jetson 발행과 Web 구독 권한 분리 |
 
-설정 파일, 실제 자격 증명 파일, 영속 데이터 디렉터리를 분리하고 필요한 파일만 읽기 전용 또는 읽기·쓰기 bind mount로 연결한다. 실제 자격 증명과 데이터는 Git에 포함하지 않는다. 설정과 로컬 경로 권한을 확인하고 불필요한 컨테이너 권한을 부여하지 않는다.
-
-```bash
-docker version
-docker compose version
-docker compose config --quiet
-docker compose up -d
-docker compose ps
-docker compose logs --tail=100
-```
-
-Compose 파일 작성 이후 위 명령을 실행하고 두 리스너, 인증, ACL, 재시작 및 상태 복구를 검증한다. Pi와 Jetson은 별도 Docker 호스트이므로 LAN 주소로 접속한다. 공통 운영 규칙은 [Docker 가이드](../guidelines/docker.md)를 따른다.
+Pi와 Jetson은 별도 Docker 호스트이므로 LAN 주소로 접속한다. 실기에서 리스너, 인증, ACL 및 재부팅 후 복구를 검증한다.
 
 공식 자료: [Mosquitto Docker 이미지](https://hub.docker.com/_/eclipse-mosquitto), [Docker Compose](https://docs.docker.com/compose/).
 
@@ -109,7 +96,7 @@ Compose 파일 작성 이후 위 명령을 실행하고 두 리스너, 인증, A
 
 Jetson 계정으로 발행하고 웹 계정으로 구독할 수 있어야 한다. 웹 계정 발행 및 무인증 연결은 거절되어야 한다. 브로커 종료·복구, 최신 상태 조회, 실시간 이벤트 전달을 검증하고 OS·브로커 버전 및 실행 절차를 기록한다.
 
-미정: 실제 OS 및 이미지 패치 버전·digest, Docker Engine·Compose 버전, IP 할당 방식, TLS 및 네트워크 제한, 지속성·Last Will·재연결 세부 설정.
+미정: 실제 OS 및 Docker Engine·Compose 버전, IP 할당 방식, TLS 및 네트워크 제한, 실기에서의 지속성·재연결 검증.
 
 ## 7. 관련 문서 및 공식 자료
 

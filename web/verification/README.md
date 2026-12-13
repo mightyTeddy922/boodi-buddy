@@ -1,0 +1,7 @@
+# Web 브라우저 검증
+
+저장소 루트에서 `./web/run.sh start`로 웹을 기동한 뒤 Playwright MCP에서 [dashboard.js](dashboard.js)를 실행합니다. 스크립트는 로컬 5000번 포트의 실제 웹 자원을 사용하고, 현재 브라우저에서 보내는 REST 요청만 가상 응답으로 대체합니다.
+
+최초 계정 설정은 별도의 테스트 복사본과 비어 있는 인증 경로에서 검증합니다. Jetson 테스트 DB를 초기화하고 Web을 `APP_ENV=test WEB_PORT=15002 WEB_BIND_IP=127.0.0.1`로 실행한 뒤 [first-run.js](first-run.js)를 실행합니다. 이 스크립트는 실제 HTTP API를 사용해 최초 계정 설정, 비밀번호 재입력, 로그인, 캐릭터·이력, 중복 설정 거절 및 로그아웃을 확인합니다.
+
+[simulator-live.js](simulator-live.js)는 초기 개발 시드를 적용한 격리 SQLite와 실제 Flask·Mosquitto를 사용합니다. Web은 15014번, Simulator 게임 모드는 15015번, 브로커 WebSocket은 19004번에 연결합니다. Web 테스트 계정에는 브로커의 읽기 자격 증명을 설정합니다. 이 검증은 Web을 새로고침하지 않고 체력과 산책 이력이 갱신되는지, ACTION 성공과 ACK 재확인이 재생에 반영되는지, WebSocket을 차단해도 연속 동작을 이력에서 복구하는지 확인합니다. 온습도·음식 수신과 로그아웃 시 소켓 종료도 검증합니다.

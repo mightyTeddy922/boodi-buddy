@@ -1,0 +1,52 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0.23
+    user: "1883:1883"
+    ports:
+      - "127.0.0.1:${SIM_MQTT_TCP_PORT:-11883}:1883"
+      - "127.0.0.1:${SIM_MQTT_WS_PORT:-19001}:9001"
+    volumes:
+      - type: bind
+        source: ../raspberry-pi/config/mosquitto/mosquitto.conf
+        target: /mosquitto/config/mosquitto.conf
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../raspberry-pi/config/mosquitto/boodibuddy.acl
+        target: /mosquitto/config/boodibuddy.acl
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${SIM_MQTT_PASSWORD_DB_PATH:-./secrets/${APP_ENV:-development}/boodibuddy.passwd}"
+        target: /mosquitto/config/boodibuddy.passwd
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${SIM_MQTT_DATA_DIR:-./data/${APP_ENV:-development}/mosquitto}"
+        target: /mosquitto/data
+        bind:
+          create_host_path: false
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  control-panel:
+    build: .
+    init: true
+    environment:
+      APP_ENV: "${APP_ENV:-development}"
+      SIM_PANEL_PORT: "${SIM_PANEL_PORT:-5100}"
+      SIM_PLACE_CODES: "${SIM_PLACE_CODES:-}"
+      SIM_DASHBOARD_URL: "${SIM_DASHBOARD_URL:-}"
+    ports:
+      - "127.0.0.1:${SIM_PANEL_PORT:-5100}:5100"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

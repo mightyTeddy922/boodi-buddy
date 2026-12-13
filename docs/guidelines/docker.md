@@ -16,13 +16,13 @@
 
 | 컴포넌트 | Compose 적용 범위 |
 | --- | --- |
-| Jetson | Flask/Game Engine, AI 추론 관련 서비스, SQLite 파일 DB 및 연동 구성 |
+| Jetson | Game Engine, AI 추론 관련 서비스, SQLite 파일 DB 및 연동 구성 |
 | Raspberry Pi | Mosquitto MQTT 브로커 |
 | Simulator | 가상 Jetson/Arduino, 개발용 브로커 및 필요한 가상 연동 |
 | Arduino | MCU에 펌웨어 직접 설치; Docker Engine을 실행하지 않음 |
-| Web | Jetson Flask와 함께 배포; 별도 웹 서버 및 Node.js 컨테이너를 기본 추가하지 않음 |
+| Web | Flask와 브라우저 자원을 web/의 Compose로 배포한다. 별도 Node.js 컨테이너는 기본 구성에 포함하지 않는다. |
 
-Jetson, Raspberry Pi, Simulator는 각 실행 호스트에서 독립적인 Compose 프로젝트로 관리한다. 물리 호스트 간 통신은 LAN을 사용하며 Compose 내부 네트워크가 다른 호스트까지 확장된다고 가정하지 않는다. JetPack, NVIDIA 드라이버, 커널, 호스트 BlueZ 및 Docker Engine은 호스트 환경에 해당한다.
+Jetson, Web, Raspberry Pi, Simulator는 각 실행 호스트에서 독립적인 Compose 프로젝트로 관리한다. 물리 호스트 간 통신은 LAN을 사용하며 Compose 내부 네트워크가 다른 호스트까지 확장된다고 가정하지 않는다. JetPack, NVIDIA 드라이버, 커널, 호스트 BlueZ 및 Docker Engine은 호스트 환경에 해당한다.
 
 ## 3. 디렉터리와 파일 구성
 
@@ -157,7 +157,7 @@ services:
 
 - 동일 호스트 서비스 간 통신은 Compose 내부 DNS 및 서비스명을 사용한다. 다른 물리 호스트와 브라우저는 실제 LAN 주소 및 명세의 포트를 사용한다.
 - Flask 5000, MQTT TCP 1883, MQTT WebSocket 9001 등 승인된 포트만 필요한 신뢰망 인터페이스에 공개한다. llama-server 등 내부 서비스 포트는 기본 외부 공개하지 않는다.
-- Jetson의 Flask 세션 인증·인가·CSRF, Mosquitto 계정 인증·ACL, BLE 장치 검증은 [security.md](security.md)를 따른다. HTTPS/TLS/WSS는 초기 필수 범위에서 제외되며 평문 통신은 전송 중 기밀성과 무결성을 보장하지 않는다.
+- Web의 Flask 세션 인증·인가·CSRF, Mosquitto 계정 인증·ACL, BLE 장치 검증은 [security.md](security.md)를 따른다. HTTPS/TLS/WSS는 초기 필수 범위에서 제외되며 평문 통신은 전송 중 기밀성과 무결성을 보장하지 않는다.
 - 실제 비밀값과 DB·설정·백업에 최소 접근 권한을 적용한다. Compose 설정 검사 결과나 환경 변수 출력에도 비밀값이 포함될 수 있으므로 외부에 그대로 공유하지 않는다.
 - 운영 컨테이너에 개발 디버거, 운영 데이터 초기화 옵션 또는 인증 우회를 기본 설정하지 않는다. Simulator는 실제 장비 및 운영 브로커와 분리한다.
 

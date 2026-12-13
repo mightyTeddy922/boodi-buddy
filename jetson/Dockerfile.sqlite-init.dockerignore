@@ -1,0 +1,8 @@
+**
+!jetson/
+!jetson/init_db.py
+!docs/
+!docs/specifications/
+!docs/specifications/ddl.sql
+!docs/specifications/seed-dev.sql
+!docs/specifications/seed-prod.sql

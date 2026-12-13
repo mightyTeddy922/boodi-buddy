@@ -1,23 +1,82 @@
+# 운영체제와 로컬 편집기 파일
 .DS_Store
-.venv/
-__pycache__/
-*.py[cod]
-.ipynb_checkpoints/
-.pytest_cache/
-.vscode/
-.idea/
-# 비밀값
+Thumbs.db
+.idea
+*.swp
+*.swo
+/.playwright-mcp/
+
+# 환경 설정과 로컬 자격 증명
 .env
 .env.*
 !.env.example
+boodibuddy.passwd
+local-client-credentials.txt
+/jetson/secrets/
+/raspberry-pi/secrets/
+/simulator/secrets/
+/web/secrets/
+
+# Compose 영속 데이터, 로그, 백업
+/jetson/data/
+/raspberry-pi/data/
+/simulator/data/
+/jetson/logs/
+/raspberry-pi/logs/
+/simulator/logs/
+/jetson/backups/
+/raspberry-pi/backups/
+/simulator/backups/
+*.log
+*.log.[0-9]*
+*.log.gz
+
+# SQLite 파일, 저널과 백업
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.db.bak
+*.sqlite
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite.bak
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-shm
+*.sqlite3-wal
+*.sqlite3.bak
+
+# Python 가상 환경, 캐시, 검증 결과
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+
+# 배포 모델과 Arduino 빌드 산출물
+/jetson/models/**/*.gguf
+/arduino/build/
+/arduino/**/*.elf
+/arduino/**/*.hex
+/arduino/**/*.uf2
+
+# 팀 개발 환경과 학습 산출물
+.ipynb_checkpoints/
+.vscode/
+.idea/
 mosquitto_passwd
-# 모델·가중치 (드라이브로 공유)
 *.pt
 *.onnx
 *.engine
 *.gguf
 *.safetensors
-# 빌드·로그
 build/
 runs/
-*.log
