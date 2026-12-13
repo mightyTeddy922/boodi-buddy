@@ -17,6 +17,7 @@
 !llm/
 !llm/runtime.py
 !llm/guard.py
+!llm/report.py
 !llm/hints.py
 !llm/thresholds.py
 !llm/models.json

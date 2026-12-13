@@ -21,6 +21,15 @@ LLM이 함수를 고르는 구조는 그대로 두고, 고른 결과가 게임 �
 대사 검사는 키워드·정규식 방식이라 한계가 있다. 명백한 모순(먹으면서 '안 먹을래', 재우면서 '놀자!', 다른 음식 이름,
 틀린 수치, 다른 캐릭터 어미, 실제 날씨·배고픔과 반대인 표현)만 잡고, 문장의 의미 전체를 이해해 판단하지는 않는다.
 
+검증 모드 (Guard(mode=...))
+- strict  : 기존 방식. 규칙 이벤트에서 rules.decide()의 정답과 다르면 정답으로 바꾼다.
+            Dataset v3 시스템 평가(규칙 준수율 92.7%)는 이 모드 결과다. 재현·비교 실험용.
+- validate: 실제 배포용. 모델의 판단이 실행 가능하면 규칙 정답과 달라도 그대로 둔다.
+            형식·허용 함수, 인식 음식과 feed 인자, 미검출·복수·저신뢰 음식, 게임 규칙상 먹을 수 없는 조건
+            (배부름·비선호 음식·더위·식탐 낮은 수면), 수면 중 반응, 상태 모순(이미 자는데 재우기)만 막는다.
+            서버 오류·출력 오류면 규칙으로 대신 판단하지 않고 아무것도 실행하지 않는다 (llm_failed=True).
+            규칙과 다르지만 허용한 경우 correction_reason에 rule_mismatch_allowed를 남긴다.
+
 validation_status
 - accepted : 모델 출력이 검증을 통과해 그대로 실행 (함수 호출 있음)
 - no_call  : 함수를 부르지 않는 것이 맞고 모델도 부르지 않음
@@ -257,10 +266,16 @@ def _plan(rec):
     return rec
 
 
+MODES = ("strict", "validate")
+
+
 class Guard:
-    def __init__(self, model_version="exp03", seed=12):
+    def __init__(self, model_version="exp03", seed=12, mode="strict"):
+        if mode not in MODES:
+            raise ValueError(f"guard mode는 {MODES} 중 하나여야 합니다: {mode}")
         self.model_version = model_version
         self.seed = seed
+        self.mode = mode
 
     # ---------------- 대사 ----------------
     def line_fits(self, t, x, rule):
@@ -370,7 +385,7 @@ class Guard:
                "predicted_call": calls, "predicted_text": text,
                "executed_call": None, "executed_text": "", "validation_status": None,
                "correction_reason": [], "expected_rule": None, "input_issues": list(input_issues or []),
-               "wake_before": False, "latency_ms": latency_ms}
+               "wake_before": False, "latency_ms": latency_ms, "guard_mode": self.mode}
         try:
             if not isinstance(situation, dict):
                 rec.update(validation_status="fallback")
@@ -386,6 +401,7 @@ class Guard:
         x, issues2 = sanitize({k: v for k, v in situation.items() if k != "hint"})
         rec["input_issues"] += [i for i in issues2 if i not in rec["input_issues"]]
         ev = x.get("event")
+        calls_ok = isinstance(calls, list) or calls is None
         calls = list(calls) if isinstance(calls, list) else []
         text = (text or "").strip() if isinstance(text, str) else ""
         rec["predicted_call"], rec["predicted_text"] = calls, text
@@ -436,6 +452,9 @@ class Guard:
         # 4·5. 규칙 이벤트: rules.decide()로 기대 함수 계산 후 비교
         rule, expected = rules.decide(x)
         rec["expected_rule"] = rule
+        if self.mode == "validate":
+            return self._validate_event(x, rec, rule, expected, model_call, text,
+                                        fmt if calls_ok else fmt + ["bad_format"], llm_error, done)
         if ev == "food_seen" and x["pet"]["sleeping"] and rule != "F1":
             rec["wake_before"] = True     # 식탐 50 이상이면 엔진이 먼저 깨움 (interface 3.2)
         func_ok = (model_call == expected) and not fmt
@@ -459,6 +478,75 @@ class Guard:
             reasons.extend(probs)
             return done("corrected", expected, self.pick_line(rule, x, rec["event_id"]))
         return done("accepted" if expected else "no_call", expected, text)
+
+    # ---------------- validate 모드 ----------------
+    @staticmethod
+    def _hard_block(x, ev, rule, call):
+        """실행하면 안 되는 호출이면 사유, 실행 가능하면 None. 판단의 옳고 그름이 아니라 실행 가능성만 본다."""
+        if call is None:
+            return None
+        pet = x["pet"]
+        asleep = bool(pet["sleeping"])
+        name, args = call["name"], call["arguments"]
+        if ev == "food_seen":
+            if asleep and rule == "F1":
+                return "asleep_low_appetite"          # 식탐 낮은 펫은 음식이 보여도 깨지 않는다
+            if name == "feed":
+                food, conf = _get(x, "vision.food"), _get(x, "vision.conf")
+                if food not in T.FOODS:
+                    return "feed_no_confirmed_food"   # 미검출·복수 음식
+                if args.get("food") != food:
+                    return "feed_food_mismatch"
+                if not isinstance(conf, (int, float)) or conf < T.LOW_CONF:
+                    return "feed_low_conf"
+                if rule in ("F5", "F6", "F7"):
+                    return f"feed_blocked:{rule}"     # 비선호·배부름·더위 (game-rules.md 먹기 조건)
+        if name == "react" and asleep and ev not in ("food_seen", "shake"):
+            return "react_while_asleep"
+        if name == "set_sleep":
+            if args["on"] and asleep:
+                return "already_asleep"
+            if not args["on"] and not asleep:
+                return "already_awake"
+        return None
+
+    def _validate_event(self, x, rec, rule, expected, model_call, text, fmt, llm_error, done):
+        """규칙 이벤트 validate 모드. 실행 가능한 모델 판단은 유지하고, 실행할 수 없는 호출만 막는다."""
+        reasons = rec["correction_reason"]
+        ev = x["event"]
+        reasons.extend(fmt)
+        if llm_error:                                       # 서버·출력 오류: 규칙으로 대신 판단하지 않음
+            rec["llm_failed"] = True
+            return done("fallback", None, "")
+        if model_call is None and any(f != "multiple_calls" for f in fmt):
+            return done("fallback", None, "")              # 형식 오류로 의도를 알 수 없음 → 실행 안 함
+        blocked = self._hard_block(x, ev, rule, model_call)
+        if blocked:
+            reasons.append(blocked)
+            # 게임 규칙상 거절해야 하는 상황이면 규칙의 거절 반응, 먹기 인자 오류이면 실행 차단
+            call = expected if expected is None or expected["name"] != "feed" else None
+            return self._finish_validate(x, rec, rule, call, done, "corrected",
+                                         self.pick_line(rule, x, rec["event_id"]) if call == expected else "")
+        call = model_call
+        if call == expected:
+            probs = self.text_problems(x, expected, text, rule)
+            if probs:
+                reasons.extend(probs)
+                return self._finish_validate(x, rec, rule, call, done, "corrected", self.pick_line(rule, x, rec["event_id"]))
+            return self._finish_validate(x, rec, rule, call, done, "corrected" if fmt else ("accepted" if call else "no_call"), text)
+        reasons.append("rule_mismatch_allowed")
+        probs = [q for q in self.text_problems(x, call, text, None) if q not in ("mood_mismatch", "text_missing")]
+        if probs:                                           # 판단은 유지, 모순된 대사만 버림 (결과 보고가 대신함)
+            reasons.extend("text_mismatch:" + q for q in probs)
+            return self._finish_validate(x, rec, rule, call, done, "corrected", "")
+        return self._finish_validate(x, rec, rule, call, done, "corrected" if fmt else ("accepted" if call else "no_call"), text)
+
+    @staticmethod
+    def _finish_validate(x, rec, rule, call, done, status, text):
+        # 수면 중 음식: 식탐 50 이상(F1 아님)이고 실제로 실행할 동작이 있을 때만 먼저 깨운다.
+        if x["event"] == "food_seen" and x["pet"]["sleeping"] and rule != "F1" and call is not None:
+            rec["wake_before"] = True
+        return done(status, call, text)
 
     def _check_user(self, x, rec, model_call, text, fmt, disallowed, llm_error, done):
         """user_command: 의도는 LLM을 믿고, 형식·허용 함수·명백한 상태 위반만 막는다.
@@ -489,6 +577,8 @@ class Guard:
                 reasons.append("react_while_asleep"); call, rule_for_line = None, "U8"
             elif emo == "play" and tired:
                 reasons.append("play_while_tired"); call = U_TIRED
+            elif self.mode == "validate":
+                pass                                        # 스키마를 통과한 LED·점멸·소리 선택은 유지
             elif emo == "play" and call != U_PLAY:
                 reasons.append("wrong_arguments"); call = U_PLAY
             elif emo == "happy" and call != U_PRAISE:

@@ -28,3 +28,7 @@ python llm/eval/evaluate_system.py --pred exp01=llm/results/qwen3/pred_after_val
 - 세 모델의 config.json에 기록된 전체 데이터 SHA-256은 첨부 데이터와 일치했다. Val CSV는 각각 247건, 양자화 CSV는 각각 41건이며 ID 누락·중복이 없다. Qwen3 exp01만 Test 240건 결과가 포함돼 있고, exp03 Test는 실행하지 않았다.
 - 최종 배포 후보는 Qwen3 exp03 Q8_0이다. 모델 기본 설정은 Jetson에 해당 모델과 서버 별칭을 준비한 뒤 함께 전환한다. Jetson 실제 추론 속도 및 통합 동작은 별도 검증한다.
 - 원본 실행 노트북은 로컬 증빙으로 보관한다. 이 묶음에는 기존 학습 노트북을 덮어쓰는 파일이나 모델 가중치가 없다.
+
+## 실행 결과 보고 방식 비교 (2026-12-13)
+
+[report_variants/](report_variants/README.md): 실행 결과를 `role: tool`로 다시 보내는 2회차 LLM 보고 4가지(R0·R1·R2·R4)와 방법 B(1회차 대사 + Python 확정 결과)를 Jetson exp03으로 비교했다. Validation 24사례의 가상 실행(성공·실패)과 strict Guard 조건이다. 2회차 방식은 모두 자동 검사 기준에 미달했고(함수 재호출, 캐릭터 어미·대사 품질 저하, 실패를 성공으로 보고), 시연은 방법 B로 정했다. B의 자동 검사 통과율은 실제 장치 성공률이나 LLM 정확도가 아니다.
