@@ -134,9 +134,9 @@ class RuntimeStore:
             return replace(pet, sleeping=1)
 
     def start_action(self, pet_id: int, command_id: int, sequence: int, action: str,
-                     vision: VisionResult | None = None) -> str:
+                     vision: VisionResult | None = None, *, animation_id: int) -> str:
         event_id: str = uuid4().hex
-        details: dict[str, object] = {"cmd_id": command_id, "seq": sequence}
+        details: dict[str, object] = {"cmd_id": command_id, "seq": sequence, "animation_id": animation_id}
         if vision is not None:
             details["vision"] = vision.payload()
         with closing(self._connect()) as db, db:

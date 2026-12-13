@@ -31,7 +31,12 @@ def history(db: sqlite3.Connection, limit: int, pet_id: int) -> dict:
     events = [
         {key: value for key, value in dict(row).items() if value is not None}
         for row in db.execute(
-            """SELECT event_id, report_text AS text, created_at, request_id, execution_status
+            """SELECT event_id, report_text AS text, created_at, request_id, execution_status,
+                      CASE WHEN execution_status = 'success' AND json_valid(input_json) THEN
+                          CASE WHEN json_type(input_json, '$.animation_id') = 'integer'
+                                 AND json_extract(input_json, '$.animation_id') BETWEEN 0 AND 7
+                               THEN json_extract(input_json, '$.animation_id') END
+                      END AS animation_id
                FROM game_events
                WHERE pet_id = ? AND delete_yn = 'N' AND report_text IS NOT NULL
                  AND execution_status IN ('success', 'failed', 'unknown')

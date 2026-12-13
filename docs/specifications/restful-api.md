@@ -104,6 +104,8 @@ mqtt 설정은 서버 런타임에서 읽는다. 브라우저는 메모리에만
 
 pet, env, vision, system은 각각 MQTT의 대응 payload 타입을 사용한다. REST의 pet 응답에는 로컬 캐릭터 이미지를 선택할 `character_code`를 추가한다. Web과 Jetson 사이의 조회는 [내부 계약](jetson-web-data.md)을 따른다. env/vision은 유효 정보가 아직 없거나 현재 유효성을 확인할 수 없으면 null이다. pet은 저장된 활성 펫 상태이며 존재하지 않으면 503으로 초기화 문제를 보고한다. system.online은 응답하는 서버의 준비 상태이며 브로커 연결 여부와 동일하지 않다. 모든 상태 수치는 서버에서 계산한다. 초기 조회 및 재연결 시 사용한다.
 
+산책 중에는 `system.walking`이 true다. 연결된 Nano에서 동작을 시작한 뒤 640ms 미만인 동안에만 `system.action`이 포함될 수 있다. 예시는 `{"event_id":"evt-001","cmd_id":15,"pet_id":1,"animation_id":3,"elapsed_ms":80,"duration_ms":640}`이다. Web은 활성 펫과 ID를 대조하고 남은 시간만 재생한다. 한 이벤트의 깨우기와 먹기는 서로 다른 cmd_id를 사용한다. 일시적인 표시 정보이며 수치와 대사 확정은 별도의 실행 완료 절차를 따른다.
+
 ## 6. GET /api/history
 
 Query: limit (정수, 기본 20, 1~100; 상한은 구현 제안). 범위 오류 400. 행동과 산책 각각 최대 limit건을 반환하며 최신순으로 정렬한다(생성/정산 일시 내림차순 및 ID로 동률 정렬). 삭제된 일반 이력은 제외한다. 행동은 최종 처리된 보고만 조회한다.
@@ -116,6 +118,7 @@ Query: limit (정수, 기본 20, 1~100; 상한은 구현 제안). 범위 오류 
     {
       "event_id": "evt-001",
       "text": "이제 잘게!",
+      "animation_id": 4,
       "created_at": "2026-12-12 09:30:00",
       "request_id": "req-001",
       "execution_status": "success"
@@ -135,6 +138,8 @@ Query: limit (정수, 기본 20, 1~100; 상한은 구현 제안). 범위 오류 
 ```
 
 events의 request_id는 웹 요청에만 포함한다. execution_status는 DB의 최종 상태이다. text는 report_text를 사용하며 최종 실패/미확인에도 안전한 한국어 보고를 저장한다. walks의 place_ids와 place_names는 동일 순서로 대응한다. 과거 방문의 참조 지점이 논리 삭제되어도 기존 이름을 조회할 수 있게 한다. 이력 없음은 빈 배열이다. 별도 페이지네이션은 추가하지 않는다. 누락 복구는 최근 이력 범위이며 모든 과거 이벤트 재생을 보장하지 않는다.
+
+이벤트의 선택 필드 `animation_id`는 실행을 확인한 [BLE ACTION](ble-protocol.md) 동작 번호(정수 0~7)다. Jetson에서 전송한 값을 기존 `game_events.input_json`에 기록하고, 최종 성공한 이벤트에만 번호를 반환한다. 모델 입력 및 내부 기록 전체는 응답에 포함하지 않는다. 조회, 잡담, 과거에 번호가 없던 기록, 실패·미확인 결과에는 번호가 없다. 웹은 이미 재생한 동작을 완료 후에 반복하지 않는다. 시작 알림을 놓쳤다면 채팅의 request_id 유무에 관계없이 새 성공 동작을 event_id당 한 번 재생한다.
 
 ## 7. POST /api/chat
 

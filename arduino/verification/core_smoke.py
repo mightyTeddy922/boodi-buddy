@@ -30,7 +30,7 @@ def check_events_and_state():
     assert device.menu_event(STATUS) == b"\x00\x00\x03\x03"
     assert_rejected(device.menu_event, SLEEP)
     assert_rejected(device.menu_event, WAKE)
-    for command_id, satiety, sleeping, expected_animation in ((1, 39, 0, 2), (2, 40, 0, 0), (3, 30, 1, 4)):
+    for command_id, satiety, sleeping, expected_animation in ((1, 29, 0, 2), (2, 30, 0, 0), (3, 30, 1, 4)):
         args = (1, satiety, 50, 80, sleeping)
         state = pack("<IBBBBBB", command_id, STATE, *args)
         assert device.receive_command(state) is None

@@ -106,6 +106,10 @@ async (page) => {
   const tft = page.locator("#tft-mode");
   const sprite = page.locator("#tft-sprite");
   await page.getByText("펫 상태 설정", { exact: true }).click();
+  await page.locator("#satiety").fill("30");
+  await page.getByRole("button", { name: "STATE 전송" }).click();
+  await tft.getByText("깨어 있음").waitFor();
+  await page.locator("#satiety").fill("29");
   await page.getByRole("button", { name: "STATE 전송" }).click();
   await tft.getByText("배고픔").waitFor();
   await page.waitForFunction(() => document.getElementById("tft-sprite").naturalWidth > 0);
@@ -115,7 +119,7 @@ async (page) => {
       && image.clientHeight === 8 * frame.clientHeight && getComputedStyle(frame).overflow === "hidden"
       && Number.parseFloat(getComputedStyle(image).top) === -2 * frame.clientHeight;
   }), "TFT가 배고픔 행의 한 프레임을 표시하도록 잘리지 않음");
-  expect(await page.locator("#tft-satiety").evaluate((meter) => meter.value) === 30, "TFT 포만감 표시");
+  expect(await page.locator("#tft-satiety").evaluate((meter) => meter.value) === 29, "TFT 포만감 표시");
   await page.getByLabel("수면", { exact: true }).selectOption("1");
   await page.getByRole("button", { name: "STATE 전송" }).click();
   await tft.getByText("잠자기").waitFor();
@@ -136,6 +140,14 @@ async (page) => {
   expect(await tft.textContent() === "배고픔", "실패한 명령이 TFT를 변경함");
   await page.getByLabel("실행 ACK 모드").selectOption("success");
   await page.getByRole("button", { name: "ACK 모드 적용" }).click();
+  await page.locator("#animation").selectOption("6");
+  await page.locator("#led").selectOption("6");
+  await page.locator("#led-pattern").selectOption("2");
+  await page.locator("#sound").selectOption("3");
+  await page.getByRole("button", { name: "ACTION 전송" }).click();
+  await tft.getByText("놀기").waitFor();
+  await page.locator("#tft-output").getByText("보라 빠른 점멸 · 부저 기쁨", { exact: false }).waitFor();
+  await tft.getByText("배고픔").waitFor();
   const menuValues = await page.locator(".tft-menu span:not([hidden])")
     .evaluateAll((items) => items.map((item) => item.dataset.tftMenuValue));
   expect(menuValues.join(",") === "1,2,3,4", "밥·산책·상태·재우기 메뉴 불일치");
@@ -162,7 +174,7 @@ async (page) => {
   expect(await statusView.isHidden(), "상태 보기 선택만으로 게이지 표시");
   await confirmMenu.click();
   await statusView.getByText("포만감", { exact: true }).waitFor();
-  expect(await page.locator("#tft-satiety").evaluate((meter) => meter.value === 30),
+  expect(await page.locator("#tft-satiety").evaluate((meter) => meter.value === 29),
     "상태 보기의 포만감 값 불일치");
   expect(await menuEvents.count() === 2, "연결 중 코드 3의 메뉴 이벤트 누락");
   await closeStatus();

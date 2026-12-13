@@ -103,6 +103,7 @@ function displayPetSettings(state) {
 
 function displayTftMode() {
   const mode = basicMode === 4 || basicMode === 7 ? basicMode : actionPreview ?? basicMode;
+  tftFrame.toggleAttribute("data-action", actionPreview !== undefined && mode === actionPreview);
   const modeLabel = document.getElementById("tft-mode");
   modeLabel.textContent = modes[mode] ?? "동기화 대기";
   tftFrame.style.setProperty("--sprite-row", mode ?? 0);
@@ -147,18 +148,23 @@ function displayTft(state) {
   document.getElementById("tft-character").textContent = character?.[0] ?? "캐릭터 대기";
   if (character) {
     const source = `/static/characters/${character[1]}.png`;
-    if (sprite.getAttribute("src") !== source) sprite.src = source;
+    if (sprite.getAttribute("src") !== source) {
+      sprite.src = source;
+      clearTimeout(actionTimer);
+      actionPreview = undefined;
+    }
   }
   for (const [stat, value] of Object.entries({ satiety, happiness, energy })) {
     document.getElementById(`tft-${stat}`).value = value ?? 0;
   }
-  basicMode = sleeping ? 4 : walking ? 7 : character ? (satiety < 40 ? 2 : 0) : undefined;
+  basicMode = sleeping ? 4 : walking ? 7 : character ? (satiety < 30 ? 2 : 0) : undefined;
   if (state.last_action) {
     const [animationId, ledId, soundId] = state.last_action;
-    const led = ["끔", "초록", "빨강"][ledId];
-    const sound = ["끔", "먹는 효과음", "짧은 경고음"][soundId];
-    document.getElementById("tft-output").textContent = `마지막 출력 · LED ${led} · 부저 ${sound}`;
-    document.getElementById("tft-output").dataset.led = ledId;
+    const led = ["끔", "초록", "빨강", "파랑", "노랑", "청록", "보라", "흰색"][ledId % 8];
+    const pattern = ["", " 느린 점멸", " 빠른 점멸"][Math.floor(ledId / 8)];
+    const sound = ["끔", "먹는 효과음", "짧은 경고음", "기쁨", "거절"][soundId];
+    document.getElementById("tft-output").textContent = `마지막 출력 · LED ${led}${pattern} · 부저 ${sound}`;
+    document.getElementById("tft-output").dataset.led = ledId % 8;
     if (actionRuns !== undefined && state.action_runs > actionRuns) {
       actionPreview = animationId;
       clearTimeout(actionTimer);
@@ -168,8 +174,10 @@ function displayTft(state) {
       }, ACTION_PREVIEW_MS);
     }
   }
+  const started = actionRuns !== undefined && state.action_runs > actionRuns;
   actionRuns = state.action_runs;
   displayTftMode();
+  if (started) for (const animation of sprite.getAnimations()) animation.currentTime = 0;
 }
 
 function displayTftWalkMenu(walking, gps) {
@@ -502,6 +510,10 @@ for (const form of document.querySelectorAll("form[data-action]")) {
         case "list": body[name] = value.trim() ? value.split(",").map((item) => Number(item.trim())) : []; break;
         default: body[name] = value;
       }
+    }
+    if (body.code === "action") {
+      body.led_id += 8 * body.led_pattern;
+      delete body.led_pattern;
     }
     execute(body, button);
   });
