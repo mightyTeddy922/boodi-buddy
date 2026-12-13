@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+#include "dht11_frame.h"
 using Bytes=std::vector<uint8_t>;
 constexpr int A0=14,A1=15,A3=17,LOW=0,HIGH=1,OUTPUT=1,INPUT_PULLUP=2;
 constexpr int SPI_MODE0=0,MSBFIRST=0,BLEWrite=1,BLENotify=2;
@@ -42,7 +43,9 @@ struct {
   bool begin(){return true;}
   bool connected(){return online;}
   void disconnect(){online=false;}
-  void poll(){} void advertise(){} void setLocalName(const char*){}
+  int advertisements=0;
+  bool advertiseOK=true;
+  void poll(){} bool advertise(){++advertisements;return advertiseOK;} void setLocalName(const char*){}
   template<class T> void setAdvertisedService(T&){}
   template<class T> void addService(T&){}
 } BLE;
@@ -171,8 +174,75 @@ void testWalkSeed(){
   rng=FakeRng{};
 }
 
+void testDHT(){
+  uint8_t samples[dht11::frameBytes]{};
+  float t=-1,h=-1;
+  assert(!strcmp(dht11::decode(samples,t,h),"NO_RESPONSE"));
+  memset(samples,0xff,sizeof samples);
+  assert(!strcmp(dht11::decode(samples,t,h),"NO_RESPONSE"));
+  auto frame=[&](int humidity,int checksum,int bits) {
+    memset(samples,0,sizeof samples);
+    int position=0;
+    auto signal=[&](bool high,int us) {
+      for (int i=0;i<us;i+=2,++position) {
+        assert(position<int(sizeof(samples)*8));
+        if (high) samples[position/8]|=0x80>>(position%8);
+      }
+    };
+    signal(false,12);signal(true,24);signal(false,80);signal(true,80);
+    int data[5]={humidity,0,24,7,checksum};
+    for (int i=0;i<bits;++i) {
+      signal(false,50);
+      signal(true,(data[i/8] & (0x80>>(i%8)))?70:26);
+    }
+    if (bits==40) { signal(false,50);signal(true,150); }
+    return dht11::decode(samples,t,h);
+  };
+  assert(!strcmp(frame(42,73,40),"OK") && fabs(t-24.7f)<0.01f && h==42);
+  assert(!strcmp(frame(42,73,39),"TIMEOUT"));
+  assert(!strcmp(frame(42,72,40),"CHECKSUM"));
+  assert(!strcmp(frame(101,132,40),"RANGE"));
+  assert(fabs(t-24.7f)<0.01f && h==42);
+}
+
+// Called after a subscription timeout with a walk still in progress.
+void testBleRecovery(){
+  using namespace game;
+  const uint64_t walkId=walk.id;
+  advance(1);
+  const int ads=BLE.advertisements;
+  BLE.advertiseOK=false;
+  advance(500); assert(BLE.advertisements==ads && !ready);
+  advance(500); assert(BLE.advertisements==ads+1);
+  BLE.advertiseOK=true;
+  advance(1000); assert(BLE.advertisements==ads+2);
+  advance(1000); assert(BLE.advertisements==ads+2 && walk.active() && walk.id==walkId);
+  BLE.online=true;
+  walks.subscribedNow=true;
+  advance(50);
+  assert(connected && !ready);
+  writeCommand({16,0,0,0,2,3,70,60,50,0});
+  // No new commands for over three minutes. Keep the same walk and session.
+  const auto liveConnection=connection;
+  for (int i=0;i<90;++i) {
+    const auto sent=events.out.size();
+    advance(2200);
+    assert(events.out.size()==sent+1 && events.out.back()[2]==1);
+    assert(BLE.online && ready && connection==liveConnection);
+    assert(BLE.advertisements==ads+2 && walk.id==walkId);
+  }
+  BLE.online=false;
+  advance(1);
+  const int beforeWrap=BLE.advertisements;
+  clockMs=UINT32_MAX-500;
+  advance(0); assert(BLE.advertisements==beforeWrap+1);
+  advance(1000); assert(BLE.advertisements==beforeWrap+1);
+  advance(14000); assert(BLE.advertisements==beforeWrap+2 && walk.active());
+}
+
 int main(){
   using namespace game;
+  testDHT();
   testGps();
   testWalkDisplay();
   testWalkSeed();
@@ -255,5 +325,6 @@ int main(){
   assert(walk.id==UINT64_MAX && nextWalkId==1);
   walks.subscribedNow=false; advance(1); advance(15001);
   assert(!BLE.online && !ready);
+  testBleRecovery();
   puts("Nano game host checks passed");
 }

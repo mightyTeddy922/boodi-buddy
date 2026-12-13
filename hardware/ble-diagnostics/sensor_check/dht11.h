@@ -1,44 +1,41 @@
 #pragma once
 #include <mbed.h>
+#include <nrf.h>
+#include "dht11_frame.h"
 
-bool waitEnd(mbed::DigitalInOut &pin, int level, uint32_t frameStart) {
-  uint32_t start = micros();
-  while (pin.read() == level) {
-    uint32_t now = micros();
-    if (now-start > 120 || now-frameStart > 6000) return false;
-  }
-  return true;
-}
-
-const char *captureDHT(mbed::DigitalInOut &pin, uint8_t *data) {
-  // RAII restores interrupts on all returns. No delay, allocation or I/O logging here.
-  mbed::CriticalSectionLock lock;
-  uint32_t frameStart = micros();
-  pin.input();
-  pin.mode(PullUp);
-  if (!waitEnd(pin,HIGH,frameStart) || !waitEnd(pin,LOW,frameStart) ||
-      !waitEnd(pin,HIGH,frameStart)) return "NO_RESPONSE";
-  for (int i=0; i<40; ++i) {
-    if (!waitEnd(pin,LOW,frameStart)) return "TIMEOUT";
-    uint32_t start = micros();
-    if (!waitEnd(pin,HIGH,frameStart)) return "TIMEOUT";
-    data[i/8] = (data[i/8] << 1) | (micros()-start > 48);
-  }
-  return nullptr;
-}
-
-const char *readDHT(float &temp, float &humidity) {
-  static mbed::DigitalInOut pin(digitalPinToPinName(2), PIN_INPUT, PullUp, 0);
-  uint8_t data[5] = {};
+// Nano 33 BLE (nRF52840). Sample D2 with the spare SPIM3 EasyDMA receiver.
+// No clock/data output or LCD SPI pins are used. Radio IRQs stay enabled.
+inline const char *readDHT(float &temp, float &humidity) {
+  static mbed::DigitalInOut pin(digitalPinToPinName(2),PIN_INPUT,PullUp,0);
+  alignas(4) static uint8_t samples[dht11::frameBytes];
+  auto &rx=*NRF_SPIM3;
+  if (rx.ENABLE) return "TIMEOUT";
   pin.write(0);
   pin.output();
   delay(20);
-  const char *error = captureDHT(pin, data);
-  if (error) return error;
-  if (uint8_t(data[0]+data[1]+data[2]+data[3]) != data[4]) return "CHECKSUM";
-  humidity = data[0] + data[1]*0.1f;
-  temp = data[2] + (data[3]&15)*0.1f;
-  if (data[3]&128) temp -= 1;
-  if (humidity <= 0 || humidity > 100 || temp < 0 || temp > 50) return "RANGE";
-  return "OK";
+
+  rx.PSEL.SCK=rx.PSEL.MOSI=rx.PSEL.CSN=0xFFFFFFFFu;
+  rx.PSEL.MISO=uint32_t(digitalPinToPinName(2));
+  rx.CONFIG=0;
+  rx.FREQUENCY=SPIM_FREQUENCY_FREQUENCY_K500;
+  rx.TXD.MAXCNT=0;
+  rx.RXD.PTR=reinterpret_cast<uintptr_t>(samples);
+  rx.RXD.MAXCNT=sizeof(samples);
+  rx.ENABLE=SPIM_ENABLE_ENABLE_Enabled;
+  rx.EVENTS_END=rx.EVENTS_STOPPED=0;
+  uint32_t start=micros();
+  rx.TASKS_START=1;
+  pin.input();
+  pin.mode(PullUp);
+  while (!rx.EVENTS_END && micros()-start<10000) delay(1);
+  bool complete=rx.EVENTS_END && rx.RXD.AMOUNT==sizeof(samples);
+  if (!complete) {
+    rx.TASKS_STOP=1;
+    start=micros();
+    while (!rx.EVENTS_STOPPED && micros()-start<500) {}
+  }
+  rx.ENABLE=0;
+  rx.PSEL.MISO=0xFFFFFFFFu;
+  __DMB();
+  return complete?dht11::decode(samples,temp,humidity):"TIMEOUT";
 }

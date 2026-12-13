@@ -27,6 +27,14 @@ Nano 33 BLE Rev2에는 Arduino C++을 올리고 Jetson은 기존 Python 게임 �
 - 밥 주기는 현재 Jetson의 `_feed`가 거절 동작을 보낸다. 이 시연에서는 Vision·LLM 서비스를 시작하지 않는다. 거절 동작은 빨간 LED와 약 0.32초 동안 1.2 kHz 경고음을 낸다. 흔들기·메뉴 이동·재우기·깨우기에는 소리가 없다. 녹색 LED와 1 → 2 → 3 kHz 상승음은 별도 출력 검사로 확인할 수 있다.
 - `docker logs --since 2m boodi-jetson-runtime-game-runtime-1 2>&1 | grep -E 'ble_input|ble_command_ack|walk_settled|runtime_connection'`으로 입력과 ACK를 확인한다.
 
+## BLE가 끊겼을 때
+
+Nano는 연결이 끊겨도 산책을 계속 기록한다. ArduinoBLE가 광고를 재개한 뒤 1초간 연결이 없으면 광고를 다시 설정한다. 설정에 실패하면 1초 뒤 재시도한다. Jetson이 두 알림을 다시 구독하고 `STATE` 실행 응답을 받으면 게임 입력을 재개한다. 재연결을 기다리는 동안 전원을 유지한다.
+
+온습도는 D2 신호를 SPIM3의 수신 버퍼에 기록한 뒤 해석한다. 무선 인터럽트를 차단하지 않으며 별도 배선은 필요 없다. `./jetson/nano.sh status`와 Jetson 런타임 로그에서 `ble_connected`, `ble_command_ack` 이후 `boodi/sensor/env`가 주기적으로 발행되는지 확인한다.
+
+펌웨어 업로드가 중단돼 Nano의 USB 포트가 사라졌을 때는 [Arduino 부트로더 모드](https://support.arduino.cc/hc/en-us/articles/5779192727068-Reset-your-board)를 사용한다. Nano의 RESET을 빠르게 두 번 누르고 주황색 LED가 천천히 밝아졌다 어두워지면 게임 런타임을 멈춘 뒤 아래 업로드 절차를 따른다. 재부팅하면 아직 전송하지 않은 산책 기록이 지워진다.
+
 ## LCD에서 GPS 확인하기
 
 조이스틱으로 산책을 고르고 D5로 확정하면 캐릭터 아래에 GPS 상태, 위치, 산책 시간이 나타난다. 산책 중에는 BLE가 끊겨도 계속 표시된다. Nano는 위도·경도를 화면에 표시하거나 BLE로 전송하지 않는다.
