@@ -11,7 +11,7 @@ font="${NANO_FONT:-/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc}"
     --font-license "${NANO_FONT_LICENSE:-/usr/share/doc/fonts-noto-cjk/copyright}"
 "$python" -B tools/nano_assets.py "$font"
 sketch=build/nano-game
-cp nano-game/*.{ino,h} ../hardware/ble-diagnostics/sensor_check/{panel,dht11}.h "$sketch/"
+cp nano-game/*.{ino,h} ../hardware/ble-diagnostics/sensor_check/{panel,dht11,dht11_frame}.h "$sketch/"
 [[ ${1:-} != --prepare ]] || exit 0
 board=arduino:mbed_nano:nano33ble
 arduino-cli compile -b "$board" -j 4 --build-path "$PWD/build/nano-output" "$sketch"
@@ -20,7 +20,8 @@ ports=()
 for node in /sys/class/tty/ttyACM*; do
     usb="$node/device/.."
     [[ -r "$usb/idVendor" && -r "$usb/idProduct" ]] || continue
-    if [[ $(<"$usb/idVendor") == 2341 && $(<"$usb/idProduct") == 805a ]]; then
+    # Nano 33 BLE application or its double-reset USB bootloader. Exclude Uno.
+    if [[ $(<"$usb/idVendor") == 2341 && $(<"$usb/idProduct") =~ ^(805a|005a)$ ]]; then
         ports+=("/dev/${node##*/}")
     fi
 done

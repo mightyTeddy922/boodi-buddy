@@ -313,13 +313,17 @@ void link() {
   // Reopen advertising without rebooting or dropping the local walk.
   static bool linked=false;
   static uint32_t linkAt=0, advertisedAt=0;
+  static bool retryAdvertising=false;
   bool active=BLE.connected();
   if (active!=linked) {
     linked=active;
     linkAt=advertisedAt=millis();
+    // ArduinoBLE normally restarts advertising itself on disconnect. Give
+    // it a moment to reconnect, then rebuild the advertisement if still idle.
+    retryAdvertising=!active;
   }
-  if (!active && millis()-advertisedAt>=15000) {
-    BLE.advertise();
+  if (!active && millis()-advertisedAt>=(retryAdvertising?1000u:15000u)) {
+    retryAdvertising=!BLE.advertise();
     advertisedAt=millis();
   }
   bool both=active && events.subscribed() && walks.subscribed();
