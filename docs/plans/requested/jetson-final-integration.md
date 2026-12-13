@@ -34,10 +34,10 @@
 
 [명령 처리기 계획](../progress/jetson-command-processor.md) · [REST API §7·8](../../specifications/restful-api.md) · [MQTT 명세](../../specifications/mqtt-protocol.md)
 
-#12에 포함된 처리기는 가상 환경에서 검증했다. 현재 `web/game_api.py`는 정상 형식의 `POST /api/chat`에도 503을 반환하고, `jetson/command_processor.py`는 접수 중에 바로 모델을 호출한다.
+#12 이후 [웹 명령 접수와 결과 조회](../progress/web-command-intake.md)에서 HTTP 전달, DB 접수 및 커밋 후 알림을 분리했다. [내부 계약](../../specifications/jetson-web-data.md)에 맞춰 AI 담당이 서버 기동 및 기존 세션 실행을 연결해야 한다.
 
 - [ ] 세션 인증·CSRF·입력 검증을 유지하고 Flask에서 Jetson으로 요청을 전달한다. 활성 펫과 요청을 `game_events`에 저장하고 커밋한 뒤 202를 반환한다. 실행은 기존 BLE 세션에서 순차 처리한다.
-- [ ] 같은 `request_id`와 같은 내용·펫이면 기존 ID로 202를 반환한다. 같은 ID에 다른 내용이나 펫이면 409, 접수 불가 시 503을 반환한다. 거절된 요청은 실행하지 않는다.
+- [x] 가상 접수 검사에서 같은 `request_id`와 같은 내용·펫이면 기존 ID로 202를 반환한다. 같은 ID에 다른 내용이나 펫이면 409, 접수 불가 시 503을 반환한다. 거절된 요청은 새 행이나 실행 알림을 남기지 않는다.
 - [ ] `GET /api/chat/<request_id>`와 `boodi/chat/out`의 ID·상태·대사가 일치하는지 확인한다. MQTT를 놓쳐도 기존 ID로 결과를 조회할 수 있어야 한다.
 - [ ] “재워줘”, “깨워줘”, “기분 어때?”, 잡담과 동일 요청 재전송을 시험한다. 상태 조회와 잡담으로 펫 상태가 바뀌거나 장치가 중복 동작하지 않아야 한다.
 

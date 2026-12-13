@@ -8,6 +8,7 @@ import math
 import os
 import signal
 import sqlite3
+import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -16,7 +17,7 @@ from dbus_fast.errors import DBusError
 from simulator.jetson.mqtt_output import MqttOutput
 
 from jetson.ble_transport import BluezTransport
-from jetson.runtime_session import GameSession
+from jetson.runtime_session import GameSession, PendingBell
 from jetson.runtime_status import STATUS_FILE, STATUS_INTERVAL, write_runtime_status
 from jetson.runtime_store import CommandIds, RuntimeStore
 from jetson.vision_result import VisionClient, VisionResult, VisionUnavailable
@@ -65,7 +66,9 @@ def timeout_setting(name: str) -> float:
 
 async def run(store: RuntimeStore, ids: CommandIds, transport: BluezTransport, mqtt: MqttOutput,
               places: dict[int, str], ack_timeout: float, vision: VisionClient | None = None,
-              ai=None, ai_extra_events: bool = False, env_cooldown: float = 60.0) -> None:
+              ai=None, ai_extra_events: bool = False, env_cooldown: float = 60.0,
+              env_max_age: float | None = None, pending_ttl: float = 0.0,
+              bell: PendingBell | None = None) -> None:
     loop = asyncio.get_running_loop()
     stop = asyncio.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
@@ -77,6 +80,8 @@ async def run(store: RuntimeStore, ids: CommandIds, transport: BluezTransport, m
     async def status_loop(session: GameSession) -> None:
         while True:
             session.update_status()
+            if ai is not None and session.connected:
+                session.notify_pending()  # 접수 알림이 유실돼도 주기적으로 DB의 pending을 확인
             await asyncio.sleep(STATUS_INTERVAL)
 
     async def detect() -> VisionResult | None:
@@ -90,7 +95,9 @@ async def run(store: RuntimeStore, ids: CommandIds, transport: BluezTransport, m
     try:
         while not stop.is_set():
             session = GameSession(store, ids, places, ack_timeout, mqtt.publish, log, detect if vision else None,
-                                  ai, ai_extra_events, env_cooldown)
+                                  ai, ai_extra_events, env_cooldown, env_max_age, pending_ttl)
+            if bell is not None:
+                bell.attach(loop, session)  # 웹 접수 스레드 → 현재 BLE 세션 알림
 
             def ready() -> None:
                 status["arduino_connected"] = True
@@ -114,6 +121,8 @@ async def run(store: RuntimeStore, ids: CommandIds, transport: BluezTransport, m
                 log("runtime_connection", "failure", "연결 또는 상태 조회를 완료하지 못했습니다.",
                     stage=transport.stage, error_type=type(error).__name__)
             finally:
+                if bell is not None:
+                    bell.detach(session)
                 session.close()
                 if not connection.done():
                     if status["arduino_connected"]:
@@ -132,6 +141,22 @@ async def run(store: RuntimeStore, ids: CommandIds, transport: BluezTransport, m
                 pass
     finally:
         write_runtime_status(status_path, False, False, None)
+
+
+def start_command_intake(database: Path, bell: PendingBell):
+    """웹 명령 접수 서버(command_processor)를 별도 스레드로 띄운다. 실패하면 Web은 503을 받고 게임은 계속한다."""
+    from jetson.command_processor import CommandProcessor, make_server
+    host = os.environ.get("JETSON_COMMAND_HOST", "command-intake")
+    port = int(os.environ.get("JETSON_COMMAND_PORT", "8100"))
+    try:
+        server = make_server(CommandProcessor(database, bell.ring), host=host, port=port)
+    except OSError as error:
+        log("command_intake", "failure", "웹 명령 접수 서버를 시작하지 못했습니다.", host=host, port=port,
+            error_type=type(error).__name__)
+        return None
+    threading.Thread(target=server.serve_forever, name="command-intake", daemon=True).start()
+    log("command_intake", "success", "웹 명령 접수 서버를 시작했습니다.", host=host, port=port)
+    return server
 
 
 def main() -> None:
@@ -154,33 +179,52 @@ def main() -> None:
         ai = None
         ai_extra_events = os.environ.get("JETSON_AI_EXTRA_EVENTS", "0") == "1"
         env_cooldown = 60.0
+        env_max_age: float | None = None
+        pending_ttl = 0.0
+        bell = PendingBell()  # command_processor의 notify(event_id) → 현재 BLE 세션에 알림
         if os.environ.get("JETSON_AI_ENABLED", "0") == "1":
             if vision is None:
                 raise ValueError("AI 모드에는 JETSON_VISION_BUDGET_SECONDS 설정이 필요합니다.")
             from jetson.ai_bridge import AIEventBridge
             from llm.runtime import LLMRuntime
+            guard_mode = os.environ.get("JETSON_GUARD_MODE", "validate")
+            report = os.environ.get("JETSON_AI_REPORT", "0") == "1"  # 1: 2차 호출 보고(실험용)
             runtime = LLMRuntime(version=os.environ.get("JETSON_LLM_VERSION") or None,
                                  url=os.environ.get("JETSON_LLM_URL", "http://host.docker.internal:8081"),
-                                 timeout=timeout_setting("JETSON_LLM_TIMEOUT_SECONDS"))
+                                 timeout=timeout_setting("JETSON_LLM_TIMEOUT_SECONDS"), guard_mode=guard_mode,
+                                 report_timeout=float(os.environ.get("JETSON_LLM_REPORT_TIMEOUT_SECONDS") or 8))
             ai = AIEventBridge(database, runtime,
-                               allow_degraded=os.environ.get("JETSON_AI_ALLOW_DEGRADED", "0") == "1")
+                               allow_degraded=os.environ.get("JETSON_AI_ALLOW_DEGRADED", "0") == "1", report=report)
             if ai_extra_events:
                 env_cooldown = timeout_setting("JETSON_AI_ENV_COOLDOWN_SECONDS")
-            log("ai_enabled", "success", "AI 런타임 활성화", model=runtime.version,
-                extra_events=ai_extra_events, allow_degraded=ai.allow_degraded)
+            if os.environ.get("JETSON_ENV_MAX_AGE_SECONDS", "15") != "0":
+                env_max_age = float(os.environ.get("JETSON_ENV_MAX_AGE_SECONDS") or 15)
+            pending_ttl = float(os.environ.get("JETSON_PENDING_TTL_SECONDS") or 0)  # 0: 만료 안 함(명세 기본)
+            ai_settings = dict(model=runtime.version, extra_events=ai_extra_events, allow_degraded=ai.allow_degraded,
+                               guard_mode=guard_mode, report=report, env_max_age=env_max_age, pending_ttl=pending_ttl)
         places: dict[int, str] = place_mapping(os.environ.get("JETSON_PLACE_CODES", ""))
         broker: str = os.environ["JETSON_MQTT_HOST"]
         if not broker:
             raise ValueError("MQTT 브로커 주소를 지정하세요.")
         with (store.directory / "game-runtime.lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if ai is not None:
+                # 단일 실행 잠금을 얻은 런타임만 중단된 processing 요청을 정리한다.
+                # 잠금 전에 복구하면 중복 실행된 런타임이 기존 런타임의 처리 중 요청을 바꿀 수 있다.
+                recovered = ai.recover_interrupted()
+                log("ai_enabled", "success", "AI 런타임 활성화", recovered_processing=recovered, **ai_settings)
             ids = CommandIds(store.directory / "ble-command-id")
             mqtt = MqttOutput(Path("/run/secrets/jetson_mqtt_password"), store.state().mqtt_state(), log,
                               host=broker, client_prefix="boodi-jetson",
                               system={"online": True, "arduino_connected": False})
+            intake = start_command_intake(database, bell) if ai is not None else None
             try:
-                asyncio.run(run(store, ids, transport, mqtt, places, ack_timeout, vision, ai, ai_extra_events, env_cooldown))
+                asyncio.run(run(store, ids, transport, mqtt, places, ack_timeout, vision, ai, ai_extra_events, env_cooldown,
+                                env_max_age, pending_ttl, bell))
             finally:
+                if intake is not None:
+                    intake.shutdown()
+                    intake.server_close()
                 mqtt.close()
     except (KeyError, OSError, OverflowError, ValueError, sqlite3.Error) as error:
         log("runtime_start_or_run", "failure", "Jetson 런타임 실행을 중단했습니다.", error_type=type(error).__name__)

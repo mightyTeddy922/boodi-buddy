@@ -12,6 +12,7 @@ from pathlib import Path
 from threading import RLock
 from uuid import uuid4
 
+from llm.report import build_facts, compose, confirmed_note, proposed_call, result_note, template
 from llm.runtime import LLMRuntime, execute
 from simulator.ble_codec import CommandCode
 
@@ -25,6 +26,8 @@ LED_PATTERNS = ("on", "slow", "fast")
 SOUNDS = {"none": 0, "warn": 2, "happy": 3, "refuse": 4}
 CLOCK = "DATETIME('now', '+9 hours')"
 ACK_STATES = {"success", "failed", "unknown"}
+EXPIRED_REPORT = "기기와 연결되지 않아 요청을 처리하지 못했습니다."
+INTERRUPTED_REPORT = "기기 실행 결과를 확인하지 못했습니다."
 
 
 def _audit_json(value):
@@ -126,10 +129,13 @@ class AIEventBridge:
     send(code,args) -> success/failed/unknown 또는 {status,cmd_id}. ACK는 전송 담당이 판별한다.
     기존 엔진이 산책 정산/흔들기 보상, 큐, BLE cmd_id를 소유한다.
     """
-    def __init__(self, database, runtime=None, *, allow_degraded=False):
+    def __init__(self, database, runtime=None, *, allow_degraded=False, report=False):
         self.database = Path(database).resolve().as_uri() + "?mode=rw"
         self.runtime = runtime if runtime is not None else LLMRuntime()
         self.allow_degraded = allow_degraded
+        # 기본(report=False, 방법 B): ACK로 확인된 1회차 대사 + Python이 붙인 실제 결과. LLM 추가 호출 없음.
+        # report=True는 실험용: 실행·커밋 뒤 실제 결과로 2차 LLM 호출을 해 보고를 받는다 (llm/report.py).
+        self.report = report
         self.lock = RLock()
 
     def _connect(self):
@@ -146,7 +152,8 @@ class AIEventBridge:
         return dict(row)
 
     def run_event(self, event_id, event, send, *, environment=None, vision=None, user=None,
-                  walk=None, pre_walk_energy=None, request_id=None, walking=False, publish=None, is_active=None, input_error=None):
+                  walk=None, pre_walk_energy=None, request_id=None, walking=False, publish=None, is_active=None, input_error=None,
+                  report_extra=None):
         """새 이벤트 전용. 동일 event_id/request_id는 재실행하지 않는다.
 
         publish(topic,payload)는 커밋 뒤 호출(선택). 반환값 status는 팀 DB 규격.
@@ -168,104 +175,197 @@ class AIEventBridge:
                 before = self._active(db)
                 situation = build_situation(before, event_id, event, environment=environment, vision=vision,
                                             user=user, walk=walk, pre_walk_energy=pre_walk_energy)
+                if report_extra:
+                    situation["_report"] = dict(report_extra)   # 보고에만 쓰는 엔진 확정값 (예: 흔들기 보상 전후)
                 db.execute("""INSERT INTO game_events(event_id,request_id,pet_id,event_type,input_json,execution_status)
                             VALUES(?,?,?,?,?,'processing')""", (event_id, request_id, before["pet_id"], EVENT_TYPES[event],
                                                                   _audit_json(situation)))
+            return self._process(before, situation, request_id, send, walking=walking, publish=publish,
+                                 is_active=is_active, input_error=input_error)
+
+    # ---------------- 웹 요청: 접수(pending, command_processor) → 한 번만 실행 ----------------
+    # 접수는 jetson/command_processor.py가 game_events에 input_json={"text": ...}, pending으로 저장한다.
+    @staticmethod
+    def _model_input(situation):
+        """모델에 보내는 상황 JSON. 웹 요청 원문(text)과 보고용 확정값(_report)은 모델에 보내지 않는다."""
+        return {k: v for k, v in situation.items() if k not in ("text", "_report")}
+
+    def pending_events(self):
+        """실행을 기다리는 웹 요청 event_id (접수 순)."""
+        with closing(self._connect()) as db:
+            return [r[0] for r in db.execute("""SELECT event_id FROM game_events WHERE execution_status='pending'
+                AND event_type='user_command' AND request_id IS NOT NULL AND delete_yn='N' ORDER BY created_at, rowid""")]
+
+    def expire_pending(self, max_age_seconds):
+        """오래된 pending 요청을 실행하지 않고 failed로 닫는다. 반환 [(event_id, request_id)]."""
+        seconds = int(max_age_seconds)
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            rows = db.execute(f"""SELECT event_id,request_id FROM game_events WHERE execution_status='pending'
+                AND event_type='user_command' AND delete_yn='N'
+                AND created_at <= DATETIME('now', '+9 hours', '-{seconds} seconds')""").fetchall()
+            for r in rows:
+                db.execute(f"""UPDATE game_events SET execution_status='failed',report_text=?,updated_at={CLOCK}
+                            WHERE event_id=? AND execution_status='pending'""", (EXPIRED_REPORT, r["event_id"]))
+        return [(r["event_id"], r["request_id"]) for r in rows]
+
+    def recover_interrupted(self):
+        """런타임 시작 시 이전 실행에서 processing으로 남은 행을 unknown으로 닫는다. 자동 재실행하지 않는다."""
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            cur = db.execute(f"""UPDATE game_events SET execution_status='unknown',
+                report_text=CASE WHEN request_id IS NOT NULL THEN ? ELSE report_text END,updated_at={CLOCK}
+                WHERE execution_status='processing' AND delete_yn='N'""", (INTERRUPTED_REPORT,))
+            return cur.rowcount
+
+    def run_pending_event(self, event_id, send, *, environment=None, walking=False, publish=None, is_active=None):
+        """이미 접수된(pending) 웹 요청을 한 번만 실행한다. run_event와 같은 판단·Guard·BLE·보고 경로를 쓴다.
+
+        pending → processing 전환은 한 트랜잭션에서 조건부 UPDATE로 한 번만 한다. 이미 처리 중이거나 끝난
+        요청은 duplicate로 돌려주고 장치에 보내지 않는다. 접수 뒤 활성 펫이 바뀌었으면 실행하지 않는다.
+        """
+        with self.lock:
+            with closing(self._connect()) as db, db:
+                db.execute("BEGIN IMMEDIATE")
+                row = db.execute("""SELECT event_id,request_id,pet_id,event_type,input_json,execution_status
+                    FROM game_events WHERE event_id=? AND delete_yn='N'""", (event_id,)).fetchone()
+                if row is None or row["event_type"] != "user_command" or row["request_id"] is None \
+                        or row["execution_status"] != "pending":
+                    return {"duplicate": True, "event_id": event_id,
+                            "db_status": row["execution_status"] if row else None, "output_text": ""}
+                if db.execute(f"""UPDATE game_events SET execution_status='processing',updated_at={CLOCK}
+                        WHERE event_id=? AND execution_status='pending'""", (event_id,)).rowcount != 1:
+                    return {"duplicate": True, "event_id": event_id, "db_status": "processing", "output_text": ""}
+                request_id = row["request_id"]
+                try:
+                    accepted = json.loads(row["input_json"])
+                    text = accepted.get("text", accepted.get("user"))
+                except (TypeError, ValueError, AttributeError):
+                    text = None
+                before = self._active(db)
+                error = None
+                if before["pet_id"] != row["pet_id"]:
+                    error = "pet_changed"
+                elif not isinstance(text, str) or not 1 <= len(text.strip()) <= 500:
+                    error = "invalid_request"
+                if error is None:
+                    # 중복 접수 비교를 위해 원래 text를 완료 뒤에도 유지한다 (jetson-web-data.md 3).
+                    situation = {**build_situation(before, event_id, "user_command", environment=environment, user=text),
+                                 "text": text}
+                    db.execute("UPDATE game_events SET input_json=? WHERE event_id=?", (_audit_json(situation), event_id))
+                else:
+                    situation = {"event_id": event_id, "event": "user_command", "text": text}
+            if error is not None:
+                rec = {"event_id": event_id, "event": "user_command", "predicted_call": [], "executed_call": None,
+                       "executed_text": "", "validation_status": "fallback", "correction_reason": [error],
+                       "planned_actions": [], "execution_results": {"wake": None, "call": None},
+                       "execution_status": "failed", "output_text": "", "execution_error": error}
+                return self._finish(before, before.copy(), situation, rec, "failed", request_id, send, publish, [],
+                                    check_state=False)
+            return self._process(before, situation, request_id, send, walking=walking, publish=publish,
+                                 is_active=is_active)
+
+    def _process(self, before, situation, request_id, send, *, walking=False, publish=None, is_active=None,
+                 input_error=None):
+        """processing으로 기록된 이벤트 한 건: LLM 판단 → Guard → BLE 실행 → 결과 확정."""
+        event_id, event = situation["event_id"], situation["event"]
+        try:
+            if input_error:
+                # 인식 서비스 장애는 인식 실패(F2)와 구분. LLM/장치 호출 없이 실패 기록.
+                raise ValueError(input_error)
+            rec = self.runtime.ask(self._model_input(situation))
+        except Exception as exc:
+            # 서버 모델 불일치 등: 규칙으로 숨겨서 실행하지 않고 실패 기록.
+            rec = {"event_id": event_id, "event": event, "model_version": getattr(self.runtime, "version", None),
+                   "predicted_call": [], "predicted_text": "", "executed_call": None, "executed_text": "",
+                   "validation_status": "fallback", "correction_reason": [input_error or f"runtime:{type(exc).__name__}"],
+                   "planned_actions": [], "wake_before": False, "execution_results": {"wake": None, "call": None},
+                   "execution_status": "failed", "output_text": ""}
+            return self._finish(before, before.copy(), situation, rec, "failed", request_id, send, publish, [])
+        if is_active is not None and not is_active():
+            rec.update(execution_status="failed", output_text="", execution_error="session_closed")
+            return self._finish(before, before.copy(), situation, rec, "failed", request_id, send, publish, [])
+        # LLM 대기 중 다른 상태 변화가 있었으면 낡은 판단으로 장치를 제어하지 않는다.
+        with closing(self._connect()) as db:
+            if self._active(db) != before:
+                rec.update(execution_status="failed", output_text="", execution_error="stale_pet_state")
+                return self._finish(before, before.copy(), situation, rec, "failed", request_id, send, publish, [], check_state=False)
+        after = before.copy()
+        transport_results = []
+        mapping_losses = []
+
+        def send_packet(stage, code, args):
+            cmd_id = None
             try:
-                if input_error:
-                    # 인식 서비스 장애는 인식 실패(F2)와 구분. LLM/장치 호출 없이 실패 기록.
-                    raise ValueError(input_error)
-                rec = self.runtime.ask(situation)
-            except Exception as exc:
-                # 서버 모델 불일치 등: 규칙으로 숨겨서 실행하지 않고 실패 기록.
-                rec = {"event_id": event_id, "event": event, "model_version": getattr(self.runtime, "version", None),
-                       "predicted_call": [], "predicted_text": "", "executed_call": None, "executed_text": "",
-                       "validation_status": "fallback", "correction_reason": [input_error or f"runtime:{type(exc).__name__}"],
-                       "planned_actions": [], "wake_before": False, "execution_results": {"wake": None, "call": None},
-                       "execution_status": "failed", "output_text": ""}
-                return self._finish(before, before.copy(), situation, rec, "failed", request_id, send, publish, [])
-            if is_active is not None and not is_active():
-                rec.update(execution_status="failed", output_text="", execution_error="session_closed")
-                return self._finish(before, before.copy(), situation, rec, "failed", request_id, send, publish, [])
-            # LLM 대기 중 다른 상태 변화가 있었으면 낡은 판단으로 장치를 제어하지 않는다.
-            with closing(self._connect()) as db:
-                if self._active(db) != before:
-                    rec.update(execution_status="failed", output_text="", execution_error="stale_pet_state")
-                    return self._finish(before, before.copy(), situation, rec, "failed", request_id, send, publish, [], check_state=False)
-            after = before.copy()
-            transport_results = []
-            mapping_losses = []
-
-            def send_packet(stage, code, args):
-                cmd_id = None
-                try:
-                    response = send(code, args)
-                    if isinstance(response, dict):
-                        status, cmd_id = response.get("status"), response.get("cmd_id")
-                    else:
-                        status = response
-                    if status not in ACK_STATES:
-                        status = "unknown"
-                except Exception:
+                response = send(code, args)
+                if isinstance(response, dict):
+                    status, cmd_id = response.get("status"), response.get("cmd_id")
+                else:
+                    status = response
+                if status not in ACK_STATES:
                     status = "unknown"
-                transport_results.append({"stage": stage, "code": int(code), "cmd_id": cmd_id,
-                                          "args": list(args), "status": status})
-                return status == "success"
-
-            def sleep_transition(target, stage, args):
-                # 바이너리 규격에서 STATE가 실제 sleeping 표시를 동기화한다.
-                # ACTION ACK뿐 아니라 STATE ACK가 확인되어야 다음 단계로 진행한다.
-                candidate = after.copy()
-                candidate["sleeping"] = int(target)
-                if after["sleeping"] and not target:
-                    with closing(self._connect()) as db:
-                        row = db.execute("""SELECT CAST(strftime('%s','now') AS INTEGER)-
-                            CAST(strftime('%s',created_at,'-9 hours') AS INTEGER) FROM game_events
-                            WHERE pet_id=? AND event_type='sleep_started' AND delete_yn='N'
-                            ORDER BY created_at DESC LIMIT 1""", (before["pet_id"],)).fetchone()
-                    minutes = max(0, row[0] or 0)//60 if row else 0
-                    candidate["happiness"] = min(100, after["happiness"] + minutes//10)
-                if not send_packet(stage, CommandCode.ACTION, args):
-                    return False
-                if not send_packet(stage + "_state", CommandCode.STATE, state_args(candidate)):
-                    return False
-                after.update(candidate)
-                return True
-
-            def wake():
-                if walking:
-                    return False
-                return sleep_transition(False, "wake", (0, 0, 0))
-
-            def call_fn(call):
-                name = call["name"]
-                if name == "feed" and walking:
-                    return False
-                if name == "set_sleep" and call["arguments"]["on"] and walking:
-                    return False
-                try:
-                    args, losses = binary_action(call, allow_degraded=self.allow_degraded)
-                except ValueError as exc:
-                    rec["execution_error"] = str(exc)
-                    return False
-                mapping_losses.extend(losses)
-                if name == "set_sleep":
-                    return sleep_transition(call["arguments"]["on"], "call", args)
-                if args is not None and not send_packet("call", CommandCode.ACTION, args):
-                    return False
-                if name == "feed":
-                    after["satiety"] = min(100, after["satiety"] + 20)
-                return True
-
-            # 잘못된 입력/의도 불명 서버 오류는 무응답 처리이며 정상 성공으로 집계하지 않는다.
-            blocked = rec.get("validation_status") == "fallback" and not rec.get("expected_rule") and not rec.get("executed_call") and not rec.get("executed_text")
-            execute(rec, wake, call_fn)
-            status = "failed" if blocked or rec["execution_status"] == "failed" else "success"
-            if any(r["status"] == "unknown" for r in transport_results):
+            except Exception:
                 status = "unknown"
-            rec["mapping_losses"] = mapping_losses
-            rec["transport_results"] = transport_results
-            return self._finish(before, after, situation, rec, status, request_id, send, publish, transport_results)
+            transport_results.append({"stage": stage, "code": int(code), "cmd_id": cmd_id,
+                                      "args": list(args), "status": status})
+            return status == "success"
+
+        def sleep_transition(target, stage, args):
+            # 바이너리 규격에서 STATE가 실제 sleeping 표시를 동기화한다.
+            # ACTION ACK뿐 아니라 STATE ACK가 확인되어야 다음 단계로 진행한다.
+            candidate = after.copy()
+            candidate["sleeping"] = int(target)
+            if after["sleeping"] and not target:
+                with closing(self._connect()) as db:
+                    row = db.execute("""SELECT CAST(strftime('%s','now') AS INTEGER)-
+                        CAST(strftime('%s',created_at,'-9 hours') AS INTEGER) FROM game_events
+                        WHERE pet_id=? AND event_type='sleep_started' AND delete_yn='N'
+                        ORDER BY created_at DESC LIMIT 1""", (before["pet_id"],)).fetchone()
+                minutes = max(0, row[0] or 0)//60 if row else 0
+                candidate["happiness"] = min(100, after["happiness"] + minutes//10)
+            if not send_packet(stage, CommandCode.ACTION, args):
+                return False
+            if not send_packet(stage + "_state", CommandCode.STATE, state_args(candidate)):
+                return False
+            after.update(candidate)
+            return True
+
+        def wake():
+            if walking:
+                return False
+            return sleep_transition(False, "wake", (0, 0, 0))
+
+        def call_fn(call):
+            name = call["name"]
+            if name == "feed" and walking:
+                return False
+            if name == "set_sleep" and call["arguments"]["on"] and walking:
+                return False
+            try:
+                args, losses = binary_action(call, allow_degraded=self.allow_degraded)
+            except ValueError as exc:
+                rec["execution_error"] = str(exc)
+                return False
+            mapping_losses.extend(losses)
+            if name == "set_sleep":
+                return sleep_transition(call["arguments"]["on"], "call", args)
+            if args is not None and not send_packet("call", CommandCode.ACTION, args):
+                return False
+            if name == "feed":
+                after["satiety"] = min(100, after["satiety"] + 20)
+            return True
+
+        # 잘못된 입력/의도 불명 서버 오류는 무응답 처리이며 정상 성공으로 집계하지 않는다.
+        # validate 모드의 서버 오류(llm_failed)는 규칙으로 대신 판단하지 않으므로 실패로 기록한다.
+        blocked = rec.get("validation_status") == "fallback" and not rec.get("executed_call") and not rec.get("executed_text") \
+            and (not rec.get("expected_rule") or rec.get("llm_failed"))
+        execute(rec, wake, call_fn)
+        status = "failed" if blocked or rec["execution_status"] == "failed" else "success"
+        if any(r["status"] == "unknown" for r in transport_results):
+            status = "unknown"
+        rec["mapping_losses"] = mapping_losses
+        rec["transport_results"] = transport_results
+        return self._finish(before, after, situation, rec, status, request_id, send, publish, transport_results)
 
     def _finish(self, before, after, situation, rec, status, request_id, send, publish, transport_results, *, check_state=True):
         # 반영 대상은 ACK가 확인된 단계만. wake 성공 + feed 실패이면 wake만 저장.
@@ -289,6 +389,13 @@ class AIEventBridge:
                 rec["output_text"] = ""  # 성공 대사 차단
             # 웹 API는 최종 실패에도 시스템 보고를 필요로 한다. 캐릭터 대사와 구분한다.
             report = rec.get("output_text") or ("기기 실행 결과를 확인하지 못했습니다." if status == "unknown" else "요청을 완료하지 못했습니다." if status == "failed" else "")
+            if status != "success":
+                # 부분 실행: ACK로 확인되고 DB에 반영된 단계만 알린다 (예: 깨우기만 성공).
+                note = confirmed_note(rec, before, after) if changed else ""
+                if note:
+                    rec["confirmed_note"] = note
+                    if request_id is not None:
+                        report = f"{report} ({note})"
             if status != "success" and request_id is not None:
                 rec["system_report"] = report
             else:
@@ -305,12 +412,24 @@ class AIEventBridge:
                     payload["animation_id"] = packet["args"][0]
                     if status == "success" and report is None:
                         report = ""
+            # 결과 보고: 물리 동작이 실제로 성공한 경우에만 만든다 (get_status는 이미 실제 수치 대사).
+            reportable = status == "success" and actual is not None and actual["name"] != "get_status"
+            defer_report = self.report and reportable
+            if reportable and not defer_report:
+                # 방법 B: ACK로 확인된 1회차 캐릭터 대사 + Python이 붙인 실제 행동·DB 확정 상태.
+                facts = build_facts(situation, rec, before, after, status)
+                line = rec.get("output_text") or template(facts)
+                note = result_note(facts)
+                report = compose(line, note) or report
+                rec["output_text"] = report
+                rec["report"] = {"source": "first_call" if rec.get("executed_text") else "template", "note": note}
+            deferred = needs_sync or defer_report
             db.execute(f"""UPDATE game_events SET input_json=?,function_name=?,function_args_json=?,
                         validation_status=?,execution_status=?,report_text=?,updated_at={CLOCK}
                         WHERE event_id=? AND execution_status='processing'""",
                        (_audit_json(payload), actual["name"] if actual else None,
                         json.dumps(actual["arguments"], ensure_ascii=False) if actual else None,
-                        db_validation, "processing" if needs_sync else status, None if needs_sync else report, event_id))
+                        db_validation, "processing" if deferred else status, None if deferred else report, event_id))
         # 먹기 성공은 DB에 먼저 반영. STATE 동기화 실패가 물리 먹기를 되돌리지는 않지만
         # 전체 완료 대사는 억제하고 실제 단계별 결과를 보존한다.
         if needs_sync:
@@ -330,11 +449,28 @@ class AIEventBridge:
             if sync != "success":
                 status = sync
                 rec.update(db_status=status, output_text="")
+                note = confirmed_note(rec, before, after)   # 먹기는 반영됐지만 기기 표시는 미확인
+                rec["confirmed_note"] = note
                 if request_id is not None:
-                    report = "기기 상태 표시를 확인하지 못했습니다."
+                    report = "기기 상태 표시를 확인하지 못했습니다." + (f" ({note})" if note else "")
                     rec["system_report"] = report
                 else:
                     report = None
+        # 2차 호출: DB 반영·STATE 동기화까지 확정된 실제 결과로 보고한다. 실패해도 물리 동작은 다시 보내지 않는다.
+        if defer_report and status == "success":
+            facts = build_facts(situation, rec, before, after, status)
+            try:
+                text, info = self.runtime.report(facts, self._model_input(situation), proposed_call(rec))
+            except Exception as exc:
+                text, info = None, {"problems": [f"report_error:{type(exc).__name__}"]}
+            note = result_note(facts)
+            # 2차 응답이 검증을 통과하지 못하면 방법 B(1회차 대사 + 실제 결과)로 대신한다.
+            line = text or rec.get("executed_text") or template(facts)
+            source = "llm" if text else ("first_call" if rec.get("executed_text") else "template")
+            report = compose(line, note) or report
+            rec["output_text"] = report
+            rec["report"] = {"facts": facts, "source": source, "note": note, **info}
+        if deferred:
             with closing(self._connect()) as db, db:
                 db.execute(f"UPDATE game_events SET input_json=?,execution_status=?,report_text=?,updated_at={CLOCK} WHERE event_id=? AND execution_status='processing'",
                            (_audit_json(payload), status, report, event_id))

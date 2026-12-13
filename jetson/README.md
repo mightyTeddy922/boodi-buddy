@@ -44,6 +44,12 @@ docker compose -f compose.runtime.yaml -p boodi-jetson-runtime logs --tail=100 g
 
 런타임은 SQLite 디렉터리에 명령 ID와 상태 파일을 보관합니다. 이미 사용한 ID를 기억하는 Arduino에 재연결할 때는 `ble-command-id`의 보존 여부를 확인합니다. 이전 스냅샷으로 복원하면 Arduino의 중복 거절 상태와 일치하는지 확인한 뒤 연결합니다.
 
+### 웹 명령 연동
+
+`./jetson/nano.sh start`와 `start-pi`는 Web을 먼저 기동해 전용 내부망 `boodi-web-dev_chat`을 만들고 런타임을 연결합니다. 수동으로 두 개발용 오버레이 중 하나를 사용할 때도 같은 순서를 지킵니다. 기본 런타임 단독 구성에는 이 네트워크가 없습니다. 호스트에 8100 포트를 공개하지 않습니다.
+
+런타임 이미지에는 [접수 모듈](command_processor.py)이 포함됩니다. [AI 담당의 서버 기동과 세션 연동](../docs/specifications/jetson-web-data.md)이 남아 있어 현재 코드만 실행하면 Flask가 신규 접수에 503을 반환합니다. 접수 모듈은 독립 실행하거나 BLE에 직접 연결하지 않습니다.
+
 ## 로컬 검증
 
 저장소 루트에서 런타임 의존성이 설치된 Python 3.10 환경으로 실행합니다. 가상 Arduino와 가상 BlueZ 경계로 동일한 게임 코어를 검증합니다.

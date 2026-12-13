@@ -1,7 +1,10 @@
 # Development only. Reuse the local broker while the simulator publisher is stopped.
 services:
   game-runtime:
-    networks: [development-broker]
+    networks:
+      development-broker:
+      chat:
+        aliases: [command-intake]
     volumes:
       - type: bind
         source: ../simulator/secrets/development/publisher-password.txt
@@ -10,6 +13,9 @@ services:
         bind:
           create_host_path: false
 networks:
+  chat:
+    external: true
+    name: boodi-web-dev_chat
   development-broker:
     external: true
     name: boodi-sim-development_default
