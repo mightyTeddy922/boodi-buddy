@@ -65,6 +65,7 @@ class CommandProcessor:
         accepted: Reply = 202, {"request_id": request_id}
         try:
             with closing(sqlite3.connect(self._database, uri=True, timeout=2)) as db, db:
+                db.execute("PRAGMA foreign_keys = ON")
                 db.row_factory = sqlite3.Row
                 db.execute("BEGIN IMMEDIATE;")
                 pet: sqlite3.Row | None = db.execute(

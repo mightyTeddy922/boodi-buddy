@@ -6,6 +6,7 @@ from contextlib import closing
 from pathlib import Path
 
 from jetson.ai_bridge import AIEventBridge
+from jetson.command_processor import CommandProcessor
 from jetson.migrate_foreign_keys import DDL, migrate
 from jetson.runtime_store import RuntimeStore
 from simulator.jetson.game import SimulatorGame
@@ -82,6 +83,19 @@ class ForeignKeyTests(unittest.TestCase):
                         with self.assertRaisesRegex(sqlite3.IntegrityError, "FOREIGN KEY"):
                             db.execute(sql)
                         db.rollback()
+
+    def test_command_intake_enforces_foreign_keys_before_insert(self):
+        self.legacy()
+        migrate(self.path, self.backup)
+        with closing(sqlite3.connect(self.path)) as db, db:
+            # Inspect the actual HTTP worker connection at insert time.
+            db.execute("""CREATE TRIGGER require_fk BEFORE INSERT ON game_events
+                          WHEN (SELECT foreign_keys FROM pragma_foreign_keys) = 0
+                          BEGIN SELECT RAISE(ABORT, 'foreign keys disabled'); END""")
+        notified = []
+        processor = CommandProcessor(self.path, notified.append)
+        self.assertEqual(processor.submit("fk-check", "기분 어때?"), (202, {"request_id": "fk-check"}))
+        self.assertEqual(len(notified), 1)
 
     def test_orphan_rolls_back_all_tables(self):
         self.legacy()
