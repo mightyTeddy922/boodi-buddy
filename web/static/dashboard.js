@@ -18,6 +18,8 @@ const STATE_FIELDS = [
 const INTERACTION_CHECKING = "펫과 함께할 수 있는지 확인하고 있어요.";
 const ACTION_LABELS = ["대기", "신남", "배고픔", "먹기", "잠자기", "거절", "놀기", "걷기"];
 const ACTION_DURATION_MS = 1200;
+const PLAY_WAIT_MS = 5000;
+const PLAY_TAILS = { sangsang_bugi: "부기", boogi: "부기", nyangi: "냥", sangjji: "찌" };
 const HISTORY_REFRESH_MS = 5000;
 const CHAT_POLL_MS = 1000;
 const CHAT_WAIT_MS = 30000;
@@ -186,10 +188,13 @@ function dialogue(text) {
 
 /** @param {{execution_status: string, text: string, created_at: string, animation_id?: number}} [event] */
 function renderSpeech(event) {
-  const line = event?.execution_status === "success" ? dialogue(event.text) : "";
+  const tail = element("character-image").dataset.playTail;
+  const line = tail ? `놀아 줘~ 나를 살짝 흔들어 줘 ${tail}!` :
+    event?.execution_status === "success" ? dialogue(event.text) : "";
   const row = event?.animation_id;
   const action = Number.isInteger(row) ? ACTION_LABELS[row] : undefined;
-  const context = line ? [event.created_at.slice(5, 16), action].filter(Boolean).join(" · ") : "";
+  const context = tail ? "놀이 대기 중" :
+    line ? [event.created_at.slice(5, 16), action].filter(Boolean).join(" · ") : "";
   const bubble = element("pet-speech");
   if (!line) bubble.hidden = true;
   if (element("pet-speech-context").textContent !== context) display("pet-speech-context", context);
@@ -554,6 +559,7 @@ class Dashboard {
             (data.walking === undefined || typeof data.walking === "boolean")) {
           this.#live.system = data;
           if (!data.online || !data.arduino_connected) {
+            this.#stopPlayWait();
             this.#clearPhoto();
             this.#setFailedPhoto(null);
           }
@@ -693,8 +699,19 @@ class Dashboard {
     this.#clearActionDisplay();
   }
 
+  #stopPlayWait() {
+    if (!element("character-image").dataset.playTail) return;
+    clearTimeout(this.#actionTimer);
+    this.#actionTimer = undefined;
+    this.#clearActionDisplay();
+  }
+
   #clearActionDisplay() {
     const image = element("character-image");
+    if (image.dataset.playTail) {
+      delete image.dataset.playTail;
+      renderSpeech();
+    }
     delete image.dataset.action;
     image.style.removeProperty("--action-row");
     image.style.removeProperty("--action-duration");
@@ -747,7 +764,7 @@ class Dashboard {
   async #readAction(eventId, signal) {
     try {
       const { data } = await request("/api/state", { signal });
-      if (!signal.aborted && data.system?.action?.event_id === eventId) {
+      if (!signal.aborted && (!eventId || data.system?.action?.event_id === eventId)) {
         this.#syncAction(data);
       }
     } catch {
@@ -758,18 +775,24 @@ class Dashboard {
   #syncAction(state, delay = 0) {
     const action = state.system?.action;
     if (!action || !state.system.online || !state.system.arduino_connected ||
-        action.pet_id !== this.#petId || state.pet?.pet_id !== this.#petId) return;
+        action.pet_id !== this.#petId || state.pet?.pet_id !== this.#petId) {
+      this.#stopPlayWait();
+      return;
+    }
+    const inviting = action.play_wait === true;
+    const tail = inviting ? PLAY_TAILS[state.pet.character_code] : undefined;
     const { event_id: id, cmd_id: cmd, animation_id: row, duration_ms: duration, elapsed_ms } = action;
     if (typeof id !== "string" || !id || !Number.isInteger(cmd) || cmd < 0 ||
         !Number.isInteger(row) || row < 0 || row >= ACTION_LABELS.length ||
-        duration !== 640 || !Number.isInteger(elapsed_ms) || elapsed_ms < 0 ||
+        (inviting && (row !== 6 || typeof tail !== "string" || state.pet.sleeping || state.system.walking)) ||
+        duration !== (inviting ? PLAY_WAIT_MS : 640) || !Number.isInteger(elapsed_ms) || elapsed_ms < 0 ||
         elapsed_ms + delay >= duration || this.#actionResults?.get(id) === "success" ||
         this.#started.get(id)?.cmd >= cmd) return;
     this.#started.set(id, { cmd, row });
     if (this.#started.size > RECENT_ACTION_LIMIT) this.#started.delete(this.#started.keys().next().value);
     clearTimeout(this.#actionTimer);
     this.#clearActionDisplay();
-    this.#showAction(row, duration, elapsed_ms + delay);
+    this.#showAction(row, duration, elapsed_ms + delay, tail);
   }
 
   #queueConfirmedActions(events) {
@@ -813,12 +836,18 @@ class Dashboard {
     }
   }
 
-  #showAction(row, duration, elapsed) {
+  #showAction(row, duration, elapsed, tail = undefined) {
     const image = element("character-image");
     image.style.setProperty("--action-row", String(row));
     image.style.setProperty("--action-duration", `${duration}ms`);
     image.dataset.action = String(row);
-    display("pet-play-status", row === 6 ? "놀고 있어요" : `동작 · ${ACTION_LABELS[row]}`);
+    if (tail) {
+      image.dataset.playTail = tail;
+      renderSpeech();
+      display("pet-play-status", "흔들기를 기다려요");
+    } else {
+      display("pet-play-status", row === 6 ? "놀고 있어요" : `동작 · ${ACTION_LABELS[row]}`);
+    }
     for (const animation of image.getAnimations()) animation.currentTime = elapsed;
     this.#actionTimer = setTimeout(() => {
       this.#actionTimer = undefined;
@@ -942,6 +971,8 @@ class Dashboard {
       if (signal.aborted || this.#activeRequest !== id) return;
       if (data?.request_id !== id) throw new ApiError(200, "invalid_response");
       if (status === 202 && ["pending", "processing"].includes(data.execution_status)) {
+        // MQTT 시작 알림을 놓쳐도 5초 대기 중에 현재 동작을 확인한다.
+        if (data.execution_status === "processing") this.#readAction(null, signal);
         display("chat-status", "요청을 처리 중입니다.");
         return;
       }

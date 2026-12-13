@@ -113,6 +113,10 @@ def build_facts(situation, rec, before, after, status):
             f["ack_received"] = None
         elif call and not f["guard_note"] and not f["changed_by_guard"]:
             f["reason"] = "사용자가 요청해서"
+    if rec.get("play_result") == "shaken":
+        f["play_result"] = "shaken"
+        if status == "success":
+            f["reason"] = "함께 흔들며 놀아서"
     return f
 
 
@@ -135,6 +139,8 @@ def template(facts):
         if emo == "refuse":
             return f"{reason or '지금은'} 좀 쉬고 싶어 {tail}."
         if emo == "play":
+            if facts.get("play_result") == "shaken":
+                return f"같이 노니까 신난다 {tail}!"
             return f"신난다, 같이 놀자 {tail}!"
         if emo == "happy":
             return f"{reason + ' ' if reason else ''}기분 좋아 {tail}!"
@@ -187,30 +193,9 @@ def result_note(facts):
     return f"({' · '.join(parts)})" if parts else ""
 
 
-def _play_invitation(line: str, tail: str) -> str:
-    """놀이 수락 대사 끝에 캐릭터 말투로 다음 행동을 한 번만 안내한다."""
-    if re.search(r"흔들어\s*(?:줘|주라|주세요|줄래|봐|볼래)", line):
-        return line
-    prompt = f"나를 살짝 흔들어 줘 {tail}~" if tail else "나를 살짝 흔들어 줘!"
-    # "뭐부터 할까 부기?"의 물음표는 말투를 떼기 전에 확인한다.
-    if "?" in line:
-        return f"좋아! {prompt}"
-    # '같이 놀자 부기~' → '같이 놀자! 나를 살짝 흔들어 줘 부기~'
-    if tail:
-        line = re.sub(rf"\s+{re.escape(tail)}[~!?.…♡♥]*$", "", line)
-    if not line or len(line) + len(prompt) + 2 > MAX_CHARS:
-        return f"좋아! {prompt}"
-    if line[-1] not in "~!?.…♡♥":
-        line += "!"
-    return f"{line} {prompt}"
-
-
-def compose(line, note, *, facts=None):
+def compose(line, note):
     """검증한 캐릭터 대사와 실행 결과를 1회·2회 보고에 동일하게 반영한다."""
     line = (line or "").strip()
-    if (facts and facts["event"] == "user_command" and facts["ack_received"] and not facts["sleeping_after"]
-            and facts["executed_function"] == "react" and facts["arguments"].get("emotion") == "play"):
-        line = _play_invitation(line, facts["tail"])
     return " ".join(x for x in (line, note) if x)
 
 
@@ -240,6 +225,8 @@ def proposed_call(rec):
 def report_request(facts, call, base_messages, tools, max_tokens=96):
     """2차 요청 body: [system, user] + assistant(tool_calls) + tool(실행 결과). 함수 추가 호출 금지, 생각 모드 끔."""
     result = dict(facts, report_rule=REPORT_RULE)
+    if facts.get("play_result") == "shaken" and facts.get("execution_status") == "success":
+        result["report_rule"] += " 이미 함께 놀았다. 다시 요청하지 말고 흔들어 줘서 즐거웠다고 답한다."
     grammar = REPORT_GRAMMAR
     if facts.get("executed_function") == "get_status":
         grammar = grammar.replace("[가-힣 .", "[가-힣0-9 .")
@@ -324,6 +311,8 @@ def check_report(text, facts):
         return p + _outcome_problems(text, facts)
     if re.search(r"실패|응답이 (?:안|없)|확인(?:이 안|하지 못)|답이 (?:안|없)|화면이 안 바뀌", text):
         p.append("contradicts_success")
+    if facts.get("play_result") == "shaken" and re.search(r"흔들어\s*(?:줘|주라|줄래|봐)|놀자(?!고)|놀까|뭐부터|기다려", text):
+        p.append("play_already_finished")
     if fn == "get_status":
         pet = dict(satiety=facts["satiety_after"], happiness=facts["happiness_after"], energy=facts["energy"])
         if not status_numbers_ok(text, pet) or len(re.findall(r"\d+", text)) != 3:

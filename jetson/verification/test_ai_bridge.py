@@ -222,9 +222,18 @@ class BridgeTests(unittest.TestCase):
         self.runtime.calls = [{"name": "react", "arguments": {
             "emotion": "play", "led": "purple", "pattern": "fast", "sound": "happy"}}]
         self.runtime.text = "같이 뛰어놀자 부기!"
-        self.bridge.run_event("play", "user_command", self.send, user="놀자", request_id="r1",
+        self.assertEqual(self.send(CommandCode.STATE, (1, 30, 50, 50, 0)), "success")
+
+        def play_send(code, args):
+            status = self.send(code, args)
+            if code == CommandCode.PLAY_WAIT and status == "success":
+                _, kind, payload = parse_event(self.arduino.notify(EventCode.SHAKE, ()))
+                self.assertEqual((kind, payload), (EventCode.PLAY_SHAKE, (self.peer.last_command.cmd_id,)))
+                return {"status": status, "play_result": "shaken", "cmd_id": payload[0]}
+            return status
+        self.bridge.run_event("play", "user_command", play_send, user="놀자", request_id="r1",
                               environment=(24, 55))
-        self.assertEqual(self.arduino.last_action, (6, 22, 3))
+        self.assertEqual(self.arduino.last_action, (1, 22, 3))
         self.arduino.ack_mode = AckMode.LOST
         self.bridge.run_event("lost", "user_command", self.send, user="놀자", request_id="r2",
                               environment=(24, 55))
@@ -232,7 +241,7 @@ class BridgeTests(unittest.TestCase):
             db.row_factory = sqlite3.Row
             rows = {event["event_id"]: event for event in history(db, 20, 1)["events"]}
         self.assertEqual(rows["e1"]["animation_id"], 5)
-        self.assertEqual(rows["play"]["animation_id"], 6)
+        self.assertEqual(rows["play"]["animation_id"], 1)
         self.assertEqual(rows["play"]["request_id"], "r1")
         self.assertNotIn("input_json", rows["play"])
         self.assertNotIn("animation_id", rows["lost"])

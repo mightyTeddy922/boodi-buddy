@@ -14,6 +14,7 @@ STATUS_FILE = "runtime-status.json"
 STATUS_INTERVAL = 5
 STATUS_EXPIRY = 3 * STATUS_INTERVAL
 ACTION_MS = 4 * 160
+PLAY_WAIT_MS = 5000
 FAILED_PHOTO_TTL = 300
 PHOTO_REASONS = ("unconfirmed", "multiple", "low_confidence")
 WALK_ZONES = ("no_data", "campus", "outside", "no_fix")  # BLE zone 코드 순서
@@ -71,7 +72,9 @@ def active_action(value: object) -> dict[str, int | str] | None:
     if not isinstance(value, dict) or type(value.get("started_ns")) is not int:
         return None
     elapsed = (monotonic_ns() - value["started_ns"]) // 1_000_000
-    if not 0 <= elapsed < ACTION_MS:
+    inviting = value.get("play_wait") is True and value.get("animation_id") == 6
+    duration = PLAY_WAIT_MS if inviting else ACTION_MS
+    if not 0 <= elapsed < duration:
         return None
     event = value.get("event_id")
     if not isinstance(event, str) or not 1 <= len(event) <= 160:
@@ -80,7 +83,8 @@ def active_action(value: object) -> dict[str, int | str] | None:
         if type(value.get(key)) is not int or not low <= value[key] <= high:
             return None
     return {"event_id": event, "pet_id": value["pet_id"], "cmd_id": value["cmd_id"],
-            "animation_id": value["animation_id"], "elapsed_ms": elapsed, "duration_ms": ACTION_MS}
+            "animation_id": value["animation_id"], "elapsed_ms": elapsed, "duration_ms": duration,
+            **({"play_wait": True} if inviting else {})}
 
 
 def read_runtime_status(path: Path) -> tuple[dict[str, object], dict[str, float] | None, VisionResult | None]:

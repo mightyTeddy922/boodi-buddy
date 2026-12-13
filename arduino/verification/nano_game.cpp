@@ -333,7 +333,7 @@ int main(){
   advance(160);advance(160);assert(!action);
   writeCommand({14,0,0,0,1,5,24,0});assert(!action && events.out.back()[7]==1);
   writeCommand({15,0,0,0,1,5,0,5});assert(!action && events.out.back()[7]==1);
-  // A shake updates happiness before the same happy sound used by a web greeting.
+  // A happy reaction uses two notes.
   writeCommand({16,0,0,0,2,1,83,90,50,0});
   advance(1200);
   writeCommand({17,0,0,0,1,1,9,3}); // happy, green, slow
@@ -361,6 +361,29 @@ int main(){
   assert(walk.pending && !walk.active() && events.out.back()[7]==0);
   writeCommand({24,0,0,0,3,3,1,1,1,1,1,1,1});
   assert(!walk.pending && !walk.active());
+  writeCommand({25,0,0,0,6});
+  assert(playWaiting && !action && !hz && animation()==6 && events.out.back()[7]==0);
+  const auto started=playAt;
+  advance(1500);
+  writeCommand({25,0,0,0,6});
+  assert(playAt==started && !hz);
+  clockMs=playAt+4999;
+  advance(0);assert(playWaiting && !hz);
+  advance(0);assert(!playWaiting && !hz && animation()==0 && pins[6] && pins[A3]);
+  writeCommand({26,0,0,0,6});
+  IMU.acc+=1; advance(40);
+  assert(!playWaiting && events.out.back()==Bytes({uint8_t(seq),uint8_t(seq>>8),7,26,0,0,0}));
+  auto count=events.out.size();
+  IMU.acc-=1; advance(40);
+  assert(!hz && count==events.out.size());
+  writeCommand({27,0,0,0,1,1,22,3});
+  assert(action && animation()==1 && hz==1600);
+  for (int i=0;i<4;i++) advance(160);
+  assert(!action && !hz && events.out.back()[7]==0);
+  writeCommand({28,0,0,0,2,1,83,95,50,1});
+  writeCommand({29,0,0,0,6});
+  assert(!playWaiting && events.out.back()[7]==1);
+  writeCommand({30,0,0,0,2,1,83,95,50,0});
   nextWalkId=UINT64_MAX;
   confirm(Walk,millis());
   assert(walk.id==UINT64_MAX && nextWalkId==1);

@@ -51,6 +51,7 @@ seq는 event Notify마다 증가하고 65535 이후 0으로 순환한다. 연결
 | 0x04 | EXEC_ACK | cmd_id(uint32), result(uint8) | 8 |
 | 0x05 | ACTION_STARTED | cmd_id(uint32) | 7 |
 | 0x06 | WALK_PROGRESS | session_id(uint64), campus_seconds(uint32), zone(uint8) | 16 |
+| 0x07 | PLAY_SHAKE | cmd_id(uint32) | 7 |
 
 Nano는 산책 시작과 재연결 후, 교내 누적 초 또는 위치 구분이 바뀔 때, 변화가 없어도 2초마다 진행 상태를 보낸다. zone은 0 미수신, 1 교내, 2 교외, 3 좌표 미확정이다. 누적 시간은 LCD와 같은 기준으로 초 미만을 버린다. 좌표는 전송하지 않는다. 정산은 기존 walk 특성의 요약을 사용한다.
 
@@ -100,6 +101,9 @@ EXEC_ACK result: 0=성공, 1=실패. 실패는 실제 실행 실패 또는 유�
 | 0x03 | WALK_ACK | session_id(uint64) | 13 |
 | 0x04 | WALK_START | 없음 | 5 |
 | 0x05 | WALK_FINISH | session_id(uint64) | 13 |
+| 0x06 | PLAY_WAIT | 없음 | 5 |
+
+Nano는 홈에서 PLAY_WAIT를 수락하면 애니메이션 6과 보라색 빠른 점멸을 무음으로 시작하고 바로 EXEC_ACK를 보낸다. 5초 안의 첫 흔들림은 일반 SHAKE 대신 대기 명령 ID가 포함된 PLAY_SHAKE로 한 번 전송한다. Jetson은 현재 연결에서 시작이 확인된 요청에만 응답하고 ACTION(1,22,3)의 완료 ACK를 기다린다. 대기 시간 초과, 다른 명령 또는 연결 해제 시 Nano는 대기를 종료한다. 같은 명령 재전송은 시간을 연장하지 않는다.
 
 Nano는 홈 메뉴에서 산책을 시작할 수 있을 때만 WALK_START를 수락한다. WALK_FINISH는 기록 중인 세션 ID가 일치할 때만 수락한다. 두 명령은 메뉴 확정과 같은 경로로 처리하고 EXEC_ACK로 응답한다. 정산이 끝난 뒤 별도로 WALK_ACK를 보낸다. 웹 제어에는 이 명령과 진행 알림을 지원하는 Nano 펌웨어가 필요하다.
 

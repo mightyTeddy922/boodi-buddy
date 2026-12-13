@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from enum import Enum
 from secrets import randbits
 from struct import unpack
+from time import monotonic
 from typing import Final
 
 from ble_codec import CommandCode, EventCode, encode_event, encode_walk, parse_command
@@ -39,6 +40,7 @@ class VirtualArduino:
         self.connected: bool = False
         self.ack_mode: AckMode = AckMode.SUCCESS
         self.sequence: int = 0
+        self.play_wait: tuple[int, float] | None = None
         self.action_runs: int = 0
         self.last_action: tuple[int, ...] | None = None
         self.state_args: tuple[int, ...] | None = None
@@ -60,6 +62,11 @@ class VirtualArduino:
 
     def notify(self, code: EventCode, args: tuple[int, ...]) -> bytes:
         self.require_connection()
+        if code == EventCode.SHAKE and self.play_wait:
+            cmd_id, deadline = self.play_wait
+            self.play_wait = None
+            if monotonic() < deadline:
+                code, args = EventCode.PLAY_SHAKE, (cmd_id,)
         next_sequence = (self.sequence + 1) % 65536
         data = encode_event(next_sequence, code, args)
         self.sequence = next_sequence
@@ -135,6 +142,13 @@ class VirtualArduino:
             return 1
         if self.ack_mode == AckMode.FAILURE:
             return 1
+        if command.code == CommandCode.PLAY_WAIT:
+            if (self.walk_id is not None or not self.state_args or self.state_args[4] or self.status_view_open
+                    or self.play_wait and monotonic() < self.play_wait[1]):
+                return 1
+            self.play_wait = (command.cmd_id, monotonic() + 5)
+            return 0
+        self.play_wait = None
         if command.code == CommandCode.ACTION:
             self.action_runs += 1
             self.last_action = command.args
