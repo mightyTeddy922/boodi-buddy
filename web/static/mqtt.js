@@ -3,9 +3,11 @@ const TOPICS = new Map([
   ["boodi/event/walk", 1], ["boodi/chat/out", 1], ["boodi/system/status", 1],
 ]);
 
-/** 구독 인증은 로그인 세션에서 받은 읽기 계정에 한정한다. */
+/** 로그인 세션에서 명시한 Pi 시연에서만 계정 없이 구독한다. */
 export function subscribe(settings, { signal, message, connected, disconnected }) {
-  if (!settings || settings.username !== "boodi_web" || typeof settings.password !== "string") return;
+  if (!settings) return;
+  const demo = settings.anonymous === true;
+  if (!demo && (settings.username !== "boodi_web" || typeof settings.password !== "string")) return;
   const endpoint = new URL(settings.url);
   if (!["ws:", "wss:"].includes(endpoint.protocol) || endpoint.pathname !== "/mqtt" ||
       endpoint.username || endpoint.password || endpoint.search || endpoint.hash) return;
@@ -25,7 +27,7 @@ export function subscribe(settings, { signal, message, connected, disconnected }
   function connect() {
     if (signal.aborted) return;
     client.connect({
-      userName: settings.username, password: settings.password,
+      ...(demo ? {} : { userName: settings.username, password: settings.password }),
       mqttVersion: 4, cleanSession: true, timeout: 5,
       onSuccess() {
         if (signal.aborted) return;

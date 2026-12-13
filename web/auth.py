@@ -4,6 +4,7 @@ import os
 from collections import deque
 from datetime import datetime, timedelta, timezone
 from hmac import compare_digest
+from ipaddress import IPv4Address, IPv4Network
 from pathlib import Path
 from secrets import token_urlsafe
 from threading import Lock
@@ -120,6 +121,13 @@ def register_auth(
     app: Flask, settings: dict | None, *, path: Path = AUTH_FILE, setup_hosts: frozenset[str] = frozenset()
 ) -> None:
     auth = Blueprint("auth", __name__, url_prefix="/api")
+    demo_host = os.environ.get("PI_DEMO_MQTT_HOST")
+    if demo_host is not None:
+        address = IPv4Address(demo_host)
+        networks = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+        if (os.environ.get("APP_ENV") != "development"
+                or not any(address in IPv4Network(net) for net in networks)):
+            raise ValueError("Pi 시연은 개발 환경의 팀 전용망에서만 실행하세요.")
     failures: deque[tuple[float, str]] = deque()
     lock = Lock()
 
@@ -179,7 +187,9 @@ def register_auth(
         result = {"authenticated": authenticated, "csrf_token": session["csrf_token"]}
         if settings is None:
             result["setup_required"] = True
-        if authenticated and settings is not None and "mqtt_url" in settings:
+        if authenticated and demo_host is not None:
+            result["mqtt"] = {"url": f"ws://{demo_host}:9001/mqtt", "anonymous": True}
+        elif authenticated and settings is not None and "mqtt_url" in settings:
             result["mqtt"] = {
                 "url": settings["mqtt_url"],
                 "username": "boodi_web",

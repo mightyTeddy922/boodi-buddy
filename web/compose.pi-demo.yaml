@@ -1,0 +1,4 @@
+services:
+  web:
+    environment:
+      PI_DEMO_MQTT_HOST: "${JETSON_MQTT_HOST:?Set the team Raspberry Pi IP}"

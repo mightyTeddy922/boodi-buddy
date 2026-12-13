@@ -1,0 +1,12 @@
+# 팀 전용망 시연 전용. 운영 비밀번호를 컨테이너에 전달하지 않는다.
+services:
+  game-runtime:
+    environment:
+      PI_DEMO_MQTT_HOST: "${JETSON_MQTT_HOST:?Set the team Raspberry Pi IP}"
+    volumes:
+      - type: bind
+        source: /dev/null
+        target: /run/secrets/jetson_mqtt_password
+        read_only: true
+        bind:
+          create_host_path: false

@@ -1,5 +1,7 @@
 import json
+import os
 from collections.abc import Mapping
+from ipaddress import IPv4Address, IPv4Network
 from pathlib import Path
 from threading import Lock
 from uuid import uuid4
@@ -32,7 +34,15 @@ class MqttOutput:
         self._closed = False
         self._client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,
                                    client_id=f"{client_prefix}-{uuid4().hex}", protocol=mqtt.MQTTv311)
-        self._client.username_pw_set("boodi_jetson", password_file.read_text(encoding="utf-8").rstrip("\r\n"))
+        demo_host = os.environ.get("PI_DEMO_MQTT_HOST")
+        if demo_host is None:
+            self._client.username_pw_set("boodi_jetson", password_file.read_text(encoding="utf-8").rstrip("\r\n"))
+        else:
+            address = IPv4Address(demo_host)
+            networks = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+            if (os.environ.get("APP_ENV") != "development" or host != demo_host
+                    or not any(address in IPv4Network(net) for net in networks)):
+                raise ValueError("Pi 시연은 개발 환경에서 지정된 팀 전용망 주소로만 실행하세요.")
         self._client.will_set("boodi/system/status", json.dumps(OFFLINE), qos=1, retain=True)
         self._client.max_queued_messages_set(16)
         self._client.reconnect_delay_set(1, 10)

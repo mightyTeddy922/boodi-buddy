@@ -209,3 +209,7 @@ events의 request_id는 웹 요청에만 포함한다. execution_status는 DB의
 검증: 비인증/CSRF/로그인 만료, 입력 오류, 202 및 503, 동일 요청 중복과 409, 재기동 복구, 실패/unknown 결과, MQTT 단절 후 상태·이력·결과 조회, JSONL 로그 및 KST 일시를 확인한다. 세션·로그인·로그아웃의 구현 및 검증은 [Jetson Web 인증 계획](../plans/completed/jetson-web-auth.md)에 기록한다. 게임 API와 브라우저 MQTT 연동 검증은 남아 있다.
 
 관련: [MQTT](mqtt-protocol.md), [DB](table-definition.md), [게임 규칙](game-rules.md), [보안](../guidelines/security.md), [JavaScript](../guidelines/javascript.md).
+
+## Pi 시연 모드의 세션 응답
+
+[Pi 시연 모드](mqtt-protocol.md#팀-전용망-시연)에서는 로그인한 사용자의 `GET /api/session` 응답에 `"mqtt":{"url":"ws://192.168.137.201:9001/mqtt","anonymous":true}`가 포함된다. 주소는 설정된 Pi IP를 사용한다. 계정명과 비밀번호는 포함하지 않는다. 로그인 전에는 MQTT 설정을 제공하지 않는다.
