@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 from atexit import register
 from datetime import datetime
 from hmac import compare_digest
@@ -170,9 +171,21 @@ if database := os.environ.get("SIM_GAME_DB"):
         mqtt = MqttOutput(Path(password_file), game.state().mqtt_payload(), log_event)
         register(mqtt.close)
 
+# 기존 Docker 경로는 그대로 유지. AI 연동은 저장소 루트가 있는 네이티브 시뮬레이터에서 명시적으로 켠다.
+ai_bridge = None
+if os.environ.get("SIM_AI_ENABLED") == "1":
+    if game is None:
+        raise RuntimeError("SIM_AI_ENABLED에는 개발용 SIM_GAME_DB가 필요합니다.")
+    sys.path.insert(0, str(ROOT.parent))
+    from jetson.ai_bridge import AIEventBridge
+    from llm.runtime import LLMRuntime
+    runtime = LLMRuntime(version=os.environ.get("SIM_AI_MODEL") or None)
+    runtime.ensure_server()
+    ai_bridge = AIEventBridge(database, runtime, allow_degraded=os.environ.get("SIM_AI_ALLOW_DEGRADED") == "1")
+
 pet_control_path = os.environ.get("SIM_PET_CONTROL_KEY_FILE")
 app = create_app(
-    ControlPanel(VirtualArduino(configured_codes), VirtualJetson(configured_codes), game, mqtt),
+    ControlPanel(VirtualArduino(configured_codes), VirtualJetson(configured_codes), game, mqtt, ai_bridge=ai_bridge),
     int(os.environ.get("SIM_PANEL_PORT", "5100")),
     Path(pet_control_path).read_bytes().strip() if pet_control_path else b"",
     os.environ.get("SIM_DASHBOARD_URL", ""),

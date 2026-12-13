@@ -1,0 +1,114 @@
+[
+ {
+  "type": "function",
+  "function": {
+   "name": "feed",
+   "description": "인식된 음식을 먹는다",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "food": {
+      "type": "string",
+      "enum": [
+       "banana",
+       "apple",
+       "orange",
+       "broccoli",
+       "carrot"
+      ]
+     }
+    },
+    "required": [
+     "food"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "react",
+   "description": "도트 애니메이션, LED, 효과음으로 감정을 표현한다 (거절, 투정, 기쁨, 놀기 등)",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "emotion": {
+      "type": "string",
+      "enum": [
+       "happy",
+       "refuse",
+       "play",
+       "hungry",
+       "idle"
+      ]
+     },
+     "led": {
+      "type": "string",
+      "enum": [
+       "red",
+       "green",
+       "blue",
+       "yellow",
+       "cyan",
+       "purple",
+       "white",
+       "off"
+      ]
+     },
+     "pattern": {
+      "type": "string",
+      "enum": [
+       "on",
+       "slow",
+       "fast"
+      ]
+     },
+     "sound": {
+      "type": "string",
+      "enum": [
+       "happy",
+       "refuse",
+       "warn",
+       "none"
+      ]
+     }
+    },
+    "required": [
+     "emotion",
+     "led",
+     "pattern",
+     "sound"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "set_sleep",
+   "description": "잠들거나 깬다 ('이제 자자', '일어나')",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "on": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "on"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "get_status",
+   "description": "현재 상태를 말한다. '기분 어때?' 같은 질문에만 쓴다",
+   "parameters": {
+    "type": "object",
+    "properties": {}
+   }
+  }
+ }
+]

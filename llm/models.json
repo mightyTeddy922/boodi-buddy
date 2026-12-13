@@ -1,0 +1,18 @@
+{
+ "active": "exp01",
+ "note": "active를 exp03으로 바꾸면 프롬프트·힌트·모델 파일이 함께 바뀐다. 모델 파일은 Jetson ~/boodi-buddy/models/ 아래 gguf 이름으로 둔다.",
+ "exp01": {
+  "gguf": "qwen3_0.6b_exp01-Q8_0.gguf",
+  "drive_source": "MyDrive/boodi_llm/qwen3_0.6b/v3_final_exp01/gguf/qwen3_0.6b-Q8_0.gguf",
+  "alias": "boodi-exp01",
+  "system_prompt": "system_prompt_exp01.txt",
+  "use_hints": false
+ },
+ "exp03": {
+  "gguf": "qwen3_0.6b_exp03-Q8_0.gguf",
+  "drive_source": "MyDrive/boodi_llm/qwen3_0.6b/v3_hint_exp03/gguf/qwen3_0.6b-Q8_0.gguf",
+  "alias": "boodi-exp03",
+  "system_prompt": "system_prompt_exp03.txt",
+  "use_hints": true
+ }
+}
