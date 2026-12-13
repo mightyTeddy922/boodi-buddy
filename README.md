@@ -88,6 +88,31 @@ boodi-buddy/
 
 MQTT 브로커는 [Raspberry Pi 운영 구성](raspberry-pi/README.md) 또는 [Simulator 로컬 구성](simulator/README.md)으로 시작한다. 같은 실행 문서에서 로컬 가상 장치 제어판을 기동하는 방법을 확인할 수 있다. Flask는 [Web 실행 절차](web/README.md), 환경별 SQLite는 [Jetson 실행 절차](jetson/README.md)를 따른다. 게임 애플리케이션과 펌웨어 소스, 장비 접속 정보, 모델 파일 및 실행 설정은 확정 후 추가한다. 실제 실행 절차와 의존성, JetPack 버전, BLE 연결 및 포트, 부품 배선, 모델 배포, 검증·성능 측정 방법은 구현 및 검증에 맞추어 이 문서 또는 관련 명세에 기록한다.
 
+### Uno·USB 시리얼 기반 초기 구현
+
+현재 하드웨어 구성은 [Nano 33 BLE 실물 연동 가이드](hardware/ble-diagnostics/README.md)를 따른다. Nano가 센서를 읽고 Jetson과 BLE로 통신하며 Uno는 GPS에 전원만 공급한다. 현재 구성의 Uno에는 아래 초안의 펌웨어를 올리지 않는다.
+
+초기 구현은 별도로 실행할 수 있다. `edge/`는 인식·판단·게임 로직과 시리얼 통신을 담당하고, `firmware/`는 센서와 출력을 Uno에 연결한 초기 배선용이다. `dashboard/`는 초기 MQTT 규격을 사용하는 로컬 대시보드다. `training/`과 `evaluation/`에는 학습 데이터 초안과 평가 스크립트가 있다.
+
+저장소 루트에서 Python 3.10 이상으로 키보드 시뮬레이션을 실행한다. 종료하려면 `q`를 입력한다.
+
+```bash
+python -m edge.main --sim --rules
+python -m pip install -r requirements-dev.txt
+python -m pytest
+```
+
+Uno 초안의 실물 실행 명령은 `python -m edge.main`이다. 의존성은 `requirements.txt`를 참고하고 llama-server와 Mosquitto를 준비한다. `--no-fallback`을 지정하면 LLM 오류 시 규칙 기반 판단으로 전환하지 않는다. 초기 대시보드는 `python -m dashboard.server`로 시작해 [로컬 8000번 포트](http://127.0.0.1:8000/)에서 확인한다. 이 초안의 실물 연동 및 LLM·YOLO 추론은 검증 전이다.
+
+### 초기 기획 및 구현 자료
+
+- [기획안](docs/기획안.md) · [간단 버전](docs/기획안_간단.md)
+- [할 일과 일정](docs/할일.md)
+- [회의에서 정할 것](docs/확인필요.md)
+- [통신 규격](docs/통신규격.md) · [핀맵](hardware/README.md) · [펌웨어](firmware/README.md) · [파인튜닝](training/README.md)
+- [협업 규칙](CONTRIBUTING.md)
+- [드라이브 원본](https://drive.google.com/drive/folders/1Iq2LlN90Sw224yN0olTJv_aGoCeJqcro) (`docs/source/`는 2026-11-30 사본)
+
 ## 기말 프로젝트 검증 목표
 
 - 외부 인터넷 없이 Jetson에서 LLM 추론 및 함수 호출을 실행한다.

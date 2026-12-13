@@ -80,3 +80,7 @@ mosquitto_passwd
 *.safetensors
 build/
 runs/
+save.json*
+/build/
+evaluation/photos/
+models/
