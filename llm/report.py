@@ -1,10 +1,10 @@
 """실행 결과 보고.
 
-기본(시연) 방식 = 방법 B: 실행이 ACK로 확인된 경우에만 1회차 LLM의 캐릭터 대사를 내보내고, 실제로 확정된
+1회 모드(방법 B)는 실행이 ACK로 확인된 경우에만 1회차 LLM의 캐릭터 대사를 내보내고, 실제로 확정된
 행동과 DB 상태 변화를 Python이 붙인다 (result_note). 실패·ACK 유실은 시스템 문구로만 보고하고, 부분 실행은
 확인된 결과만 덧붙인다 (confirmed_note). LLM 2회차 호출은 하지 않는다.
 
-2회 모드(JETSON_AI_REPORT=1)는 확인된 실행 결과를 모델에 다시 보낸다.
+2회 모드(JETSON_AI_REPORT=1)는 도구 결과를 모델에 다시 보낸다. exp04는 조회와 실패·미확인도 보고한다.
     ① system  ② user(상황 JSON)  ③ assistant: tool_calls  ④ tool: 실제 실행 결과(facts)  ⑤ assistant: 보고
 2차 출력은 한국어 대사로 제한한다. 검증 실패 시 1차 방식으로 돌아가며 행동은 재실행하지 않는다.
 이전 비교 실험은 llm/eval/report_variants.py에서 별도로 재현한다.
@@ -13,9 +13,9 @@ import json
 import re
 
 try:
-    from .guard import ANY_TAIL, EAT_WORDS, FOOD_KO, REFUSE_EAT_WORDS, SLEEP_GO_WORDS, STILL_ASLEEP, WAKE_NOW, situation_conflicts
+    from .guard import ANY_TAIL, EAT_WORDS, FOOD_KO, REFUSE_EAT_WORDS, SLEEP_GO_WORDS, STILL_ASLEEP, WAKE_NOW, situation_conflicts, status_numbers_ok
 except ImportError:
-    from guard import ANY_TAIL, EAT_WORDS, FOOD_KO, REFUSE_EAT_WORDS, SLEEP_GO_WORDS, STILL_ASLEEP, WAKE_NOW, situation_conflicts
+    from guard import ANY_TAIL, EAT_WORDS, FOOD_KO, REFUSE_EAT_WORDS, SLEEP_GO_WORDS, STILL_ASLEEP, WAKE_NOW, situation_conflicts, status_numbers_ok
 
 TAIL = {"boogi": "부기", "nyangi": "냥", "sangjji": "찌"}
 EMOTION_KO = {"happy": "기쁨", "play": "놀이", "refuse": "거절", "hungry": "배고픔", "idle": "기본"}
@@ -32,7 +32,7 @@ RULE_REASON = {
     "F9": "배가 고파서",
     "E2": "덥고 습해서", "E3": "더워서", "E4": "습해서", "E5": "추워서", "E6": "날씨가 좋아서",
     "S1": "자는데 깨워서", "S2": "흔들어 깨워서", "S3": "체력이 부족해서", "S4": "더워서",
-    "S5": "같이 놀고 싶어서", "S6": "쓰다듬어 줘서",
+    "S5": "같이 놀고 싶어서", "S6": "흔들리는 게 좋아서",
     "W1": "동상에 다녀와서", "W2": "산책을 다녀와서",
     "T2": "배가 고파서", "T3": "체력이 부족해서", "T4": "기분이 울적해서",
 }
@@ -62,7 +62,9 @@ def build_facts(situation, rec, before, after, status):
     pet = situation.get("pet") or {}
     call = rec.get("executed_call") if (rec.get("execution_results") or {}).get("call") == "acked" else None
     predicted = rec.get("predicted_call") if isinstance(rec.get("predicted_call"), list) else []
-    model_fn = next((c.get("name") for c in predicted if isinstance(c, dict)), None)
+    proposal = next((c for c in predicted if isinstance(c, dict)), {})
+    model_fn = proposal.get("name")
+    planned = rec.get("executed_call") or {}
     char = pet.get("character")
     f = {
         "event": situation.get("event"), "pet_name": pet.get("name"), "character": char,
@@ -71,7 +73,8 @@ def build_facts(situation, rec, before, after, status):
         "executed_function": call["name"] if call else None,
         "arguments": dict(call["arguments"]) if call else {},
         "model_function": model_fn,
-        "changed_by_guard": bool(call) and model_fn != call["name"] or (not call and model_fn is not None),
+        "changed_by_guard": bool(proposal and planned and (
+            model_fn != planned["name"] or proposal.get("arguments", {}) != planned.get("arguments", {}))),
         "woke_up_first": (rec.get("execution_results") or {}).get("wake") == "acked",
         "satiety_before": before["satiety"], "satiety_after": after["satiety"],
         "happiness_before": before["happiness"], "happiness_after": after["happiness"],
@@ -82,6 +85,8 @@ def build_facts(situation, rec, before, after, status):
     f["guard_note"] = next((GUARD_NOTE[r] for r in reasons if r in GUARD_NOTE), None)
     rule = rec.get("expected_rule")
     f["reason"] = RULE_REASON.get(rule) if rule and "rule_mismatch_allowed" not in reasons else None
+    if rule == "F9" and f["reason"] and before["satiety"] >= 30:
+        f["reason"] = "아직 먹을 여유가 있어서"
     env = situation.get("env") or {}
     if env.get("temp") is not None:
         f["temperature"] = env["temp"]
@@ -104,7 +109,9 @@ def build_facts(situation, rec, before, after, status):
         f["hp_gain"] = walk.get("hp_gain")
     if situation.get("event") == "user_command":
         f["user_text"] = situation.get("user")
-        if call and not f["guard_note"] and not f["changed_by_guard"]:
+        if call and call["name"] == "get_status":
+            f["ack_received"] = None
+        elif call and not f["guard_note"] and not f["changed_by_guard"]:
             f["reason"] = "사용자가 요청해서"
     return f
 
@@ -233,6 +240,9 @@ def proposed_call(rec):
 def report_request(facts, call, base_messages, tools, max_tokens=96):
     """2차 요청 body: [system, user] + assistant(tool_calls) + tool(실행 결과). 함수 추가 호출 금지, 생각 모드 끔."""
     result = dict(facts, report_rule=REPORT_RULE)
+    grammar = REPORT_GRAMMAR
+    if facts.get("executed_function") == "get_status":
+        grammar = grammar.replace("[가-힣 .", "[가-힣0-9 .")
     messages = list(base_messages) + [
         {"role": "assistant", "content": "",
          "tool_calls": [{"id": "call_0", "type": "function",
@@ -241,7 +251,7 @@ def report_request(facts, call, base_messages, tools, max_tokens=96):
         {"role": "tool", "tool_call_id": "call_0", "name": call["name"],
          "content": json.dumps(result, ensure_ascii=False)},
     ]
-    return {"messages": messages, "tools": tools, "tool_choice": "none", "grammar": REPORT_GRAMMAR, "temperature": 0,
+    return {"messages": messages, "tools": tools, "tool_choice": "none", "grammar": grammar, "temperature": 0,
             "max_tokens": max_tokens, "chat_template_kwargs": {"enable_thinking": False}}
 
 
@@ -265,11 +275,31 @@ def _allowed_numbers(facts):
     return out
 
 
+def _outcome_problems(text, facts):
+    """미확인은 성공과 실패 모두 단정할 수 없다. 모호한 대사는 시스템 안내로 대체한다."""
+    status = facts.get("execution_status")
+    if status not in ("failed", "unknown") or facts.get("executed_function") or facts.get("ack_received"):
+        return ["not_success"]
+    # 먼저 깨어난 경우에만 그 결과를 확정해 말할 수 있다.
+    if facts.get("woke_up_first"):
+        text = re.sub(r"^(?:잠에서 깼어|눈을 떴어|잠이 확 깼어)[.!~… ]+", "", text)
+    stripped = re.sub(r"못 (?:먹었어|깼어|일어났어)|안 떴어", "", text)
+    if re.search(r"성공|완료|냠|맛있|잠들었어|일어났어|깼어|떴어|잘게|놀았어|보여 줬어|표시했어|먹었어", stripped):
+        return ["unconfirmed_claim"]
+    # '확인하지 못했어'는 동작 실패가 아니라 확인 불가다.
+    uncertainty = r"모르겠|몰라|알 수가? 없|확인(?:이|을)? (?:안|못|할 수 없)|확인하지 못|답이 (?:안|없)"
+    failure = (r"실패|못 먹었|안 됐|안 떴|안 바뀌|지 못했|못 했|못 잤|못 깼|못 보여|못 띄"
+               r"|잠이 안 (?:와|오|들)|잠들지 못|아직 깨어 있|아직 꿈속|못 일어났")
+    failed = re.search(failure, text.replace("확인하지 못", ""))
+    uncertain = re.search(uncertainty, text)
+    if status == "failed":
+        return [] if failed and not uncertain else ["failure_unclear"]
+    return [] if uncertain and not failed else ["unknown_unclear"]
+
+
 def check_report(text, facts):
     """보고 문장의 명백한 오류 목록 (비어 있으면 사용 가능)."""
     p = []
-    if facts.get("execution_status") != "success":
-        p.append("not_success")
     if not isinstance(text, str) or not text.strip():
         return p + ["empty"]
     if len(text) > MAX_CHARS:
@@ -290,6 +320,14 @@ def check_report(text, facts):
     if [v for k, v in FOOD_KO.items() if k != food and v in text]:
         p.append("wrong_food")
     fn, args = facts.get("executed_function"), facts.get("arguments") or {}
+    if facts.get("execution_status") != "success":
+        return p + _outcome_problems(text, facts)
+    if re.search(r"실패|응답이 (?:안|없)|확인(?:이 안|하지 못)|답이 (?:안|없)|화면이 안 바뀌", text):
+        p.append("contradicts_success")
+    if fn == "get_status":
+        pet = dict(satiety=facts["satiety_after"], happiness=facts["happiness_after"], energy=facts["energy"])
+        if not status_numbers_ok(text, pet) or len(re.findall(r"\d+", text)) != 3:
+            p.append("wrong_status")
     if facts.get("event") == "tick":
         p.extend(situation_conflicts(text, {
             "event": "tick",

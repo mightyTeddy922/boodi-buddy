@@ -1,3 +1,4 @@
+import csv
 import json
 from pathlib import Path
 import sys
@@ -18,6 +19,7 @@ from roofline import compute
 from trace import extract, summarize
 from yolo import bare_engine
 from first import interval
+from exp04 import WEIGHTS
 
 
 class AnalysisTests(unittest.TestCase):
@@ -30,6 +32,32 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual(stats(range(1, 21))["p95"], 19)
         self.assertEqual(stats([None]), {})
         self.assertEqual(stats([1, 2, 3, 4])["p50"], 2.5)
+
+    def test_exp04_published_results(self):
+        root = Path(__file__).resolve().parents[1]
+        for split in ("val", "test"):
+            with (root / f"exp04-{split}-cases.csv").open(encoding="utf-8-sig") as src:
+                cases = list(csv.DictReader(src))
+            with (root / f"exp04-{split}.csv").open(encoding="utf-8-sig") as src:
+                summary = list(csv.DictReader(src))
+            expected = set(WEIGHTS) if split == "val" else {"exp04-Q8"}
+            self.assertEqual({r["label"] for r in summary}, expected)
+            self.assertEqual({r["model"] for r in cases}, expected)
+            ids = None
+            for row in summary:
+                self.assertEqual(row["sha256"], WEIGHTS[row["label"]])
+                batch = [r for r in cases if r["model"] == row["label"]]
+                inputs = [(r["id"], r["input_hash"]) for r in batch]
+                self.assertEqual(len(set(inputs)), 124 if split == "val" else 323)
+                self.assertEqual(inputs, ids or inputs)
+                ids = inputs
+                for status in ("first", "success", "failed", "unknown"):
+                    group = [r for r in batch if r["outcome"] == status]
+                    self.assertEqual(len(group), int(row[status + "_n"]))
+                    self.assertEqual(sum(r["passed"] == "True" for r in group), int(row[status + "_ok"]))
+            if split == "test":
+                test = notebook_cases("exp03", "test")
+                self.assertEqual([k for k, _ in ids[:240]], [r["id"] + "_first" for r in test])
 
     def test_frontier(self):
         a = [dict(x=x, y=y) for x, y in [(1, 1), (1, 2), (1, 2), (2, 4), (3, 2)]]

@@ -151,8 +151,9 @@ class AIEventBridge:
         self.runtime = runtime if runtime is not None else LLMRuntime()
         self.allow_degraded = allow_degraded
         # 기본(report=False, 방법 B): ACK로 확인된 1회차 대사 + Python이 붙인 실제 결과. LLM 추가 호출 없음.
-        # report=True는 실험용: 실행·커밋 뒤 실제 결과로 2차 LLM 호출을 해 보고를 받는다 (llm/report.py).
+        # 보고는 실행·커밋 뒤에만 생성한다. exp04는 조회와 실패·미확인 예시도 학습했다.
         self.report = report
+        self.extended_report = report and getattr(self.runtime, "profile", None) == "exp04"
         self.lock = RLock()
 
     def _connect(self):
@@ -475,13 +476,19 @@ class AIEventBridge:
                     payload["animation_id"] = packet["args"][0]
                     if status == "success" and report is None:
                         report = ""
-            # 결과 보고: 물리 동작이 실제로 성공한 경우에만 만든다 (get_status는 이미 실제 수치 대사).
+            # 선행 깨우기 실패, 실행 전 차단, 표시 동기화 실패는 본 동작 실패와 구분한다.
             brief = short_walk_line(situation) if status == "success" else None
             if brief:
                 report = rec["output_text"] = brief
                 rec["report"] = {"source": "template", "reason": "short_campus_walk"}
             reportable = not brief and status == "success" and actual is not None and actual["name"] != "get_status"
-            defer_report = self.report and reportable
+            unsuccessful_call = (
+                status in ("failed", "unknown") and not rec.get("execution_error")
+                and rec.get("execution_results", {}).get("call") == "failed"
+                and any(p["stage"] == "call" and p["status"] == status for p in transport_results)
+            )
+            lookup = status == "success" and actual is not None and actual["name"] == "get_status"
+            defer_report = (self.report and reportable) or (self.extended_report and (lookup or unsuccessful_call))
             if reportable and not defer_report:
                 # 방법 B: ACK로 확인된 1회차 캐릭터 대사 + Python이 붙인 실제 행동·DB 확정 상태.
                 facts = build_facts(situation, rec, before, after, status)
@@ -524,18 +531,29 @@ class AIEventBridge:
                 else:
                     report = None
         # 2차 호출: DB 반영·STATE 동기화까지 확정된 실제 결과로 보고한다. 실패해도 물리 동작은 다시 보내지 않는다.
-        if defer_report and status == "success":
+        if defer_report and (status == "success" or unsuccessful_call):
             facts = build_facts(situation, rec, before, after, status)
             try:
                 text, info = self.runtime.report(facts, self._model_input(situation), proposed_call(rec))
             except Exception as exc:
                 text, info = None, {"problems": [f"report_error:{type(exc).__name__}"]}
-            note = result_note(facts)
-            # 2차 응답이 검증을 통과하지 못하면 방법 B(1회차 대사 + 실제 결과)로 대신한다.
-            line = text or rec.get("executed_text") or template(facts)
-            source = "llm" if text else ("first_call" if rec.get("executed_text") else "template")
-            report = compose(line, note, facts=facts) or report
-            rec["output_text"] = report
+            if status == "success":
+                note = result_note(facts)
+                line = text or rec.get("executed_text") or template(facts)
+                source = "llm" if text else ("first_call" if rec.get("executed_text") else "template")
+                report = compose(line, note, facts=facts) or report
+                rec["output_text"] = report
+            else:
+                # 1차 대사는 실행 전 추측이다. 실패·유실 시에는 절대로 대체 대사로 쓰지 않는다.
+                note = rec.get("confirmed_note", "")
+                source = "llm" if text else "system"
+                if text:
+                    report = compose(text, f"({note})" if note else "")
+                    rec["output_text"] = report
+                elif not report:
+                    fallback = INTERRUPTED_REPORT if status == "unknown" else "요청을 완료하지 못했습니다."
+                    report = compose(fallback, f"({note})" if note else "")
+                    rec["system_report"] = report
             rec["report"] = {"facts": facts, "source": source, "note": note, **info}
         if deferred:
             with closing(self._connect()) as db, db:

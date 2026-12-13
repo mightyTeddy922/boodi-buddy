@@ -35,9 +35,10 @@ Jetson 웹캠 앞에 음식을 보여 주고 보드에서 밥 주기를 선택�
 
 - `--calls`는 해당 실행에 AI를 켜고 보고 방식을 적용한다. 설정 변경 시 런타임이 재시작되고 BLE가 다시 연결되므로 진행 중인 명령이 끝난 뒤 전환한다. 기존 DB는 교체 전에 백업한다. 로컬 브로커에서는 `start-pi` 대신 `start`를 사용한다.
 - 이 옵션은 가중치나 `.env`를 변경하지 않는다. 다음 기동에도 유지하려면 `jetson/.env`에 `JETSON_AI_ENABLED=1`과 표의 보고 설정을 저장한다. 이미 실행 중이면 `./jetson/nano.sh start-pi --apply`로 설정을 다시 읽는다.
-- 두 모드는 같은 모델을 사용한다. exp03과 입력 형식이 같은 새 가중치는 서버에 새 별칭으로 로드하고, `JETSON_LLM_VERSION=exp03`을 유지하며 `JETSON_LLM_MODEL_ID`에 그 별칭을 지정한다. 기존 배포로 돌아가려면 원래 모델을 다시 실행하고 ID를 비운다.
-- 2회 모드에서 조회, 도구 호출 없는 대화, 실행 실패 및 ACK 미확인에는 추가 보고를 요청하지 않는다. 보고 중 함수 재호출, 시간 초과, 대사 검증 실패가 발생하면 이미 실행된 행동을 반복하지 않고 1차 방식으로 표시한다. 기본 대사는 검증된 1차 대사가 없을 때만 쓴다.
-- 상태 명령은 설정을 보여 준다. 실제로 사용한 대사는 이벤트의 `input_json.ai_result.report.source`로 확인한다. `llm`은 2차, `first_call`은 검증된 1차, `template`은 기본 대사다. 추가 보고가 거부되면 `report.problems`에 사유가 남는다.
+- `JETSON_LLM_VERSION=exp04`, `JETSON_AI_REPORT=1`을 함께 사용한다. `JETSON_LLM_MODEL_ID`는 표준 별칭을 쓸 때 비워 둔다. 기존 exp03은 실행 파일과 설정을 보존하고 복구 시 모델과 프로필을 함께 되돌린다.
+- exp04는 일반 대화에 한 번, 도구 결과를 사용자에게 보고할 때 두 번 호출한다. 조회 결과는 DB에서 읽고, 장치 동작은 성공·실패·응답 미확인을 구분한다. 선행 단계 또는 표시 동기화가 실패하면 확인된 단계만 안내한다. 2차 응답은 장치로 보내지 않는다.
+- 보고 오류 시 성공한 동작에는 검증된 1차 대사 또는 기본 문구를, 실패와 미확인에는 시스템 안내를 쓴다. 복구용 exp03의 2회 모드는 성공한 물리 동작만 보고한다.
+- 상태 명령은 설정을 보여 준다. 실제로 사용한 대사는 이벤트의 `input_json.ai_result.report.source`로 확인한다. `llm`은 2차, `first_call`은 검증된 1차, `template`은 기본 대사, `system`은 오류 안내다. 추가 보고가 거부되면 `report.problems`에 사유가 남는다.
 
 ## 1. 연결 구조 및 적용 범위
 
@@ -62,7 +63,7 @@ Nano 메뉴(FEED) → GameSession → VisionClient → Jetson 호스트의 visio
 
 기존 팀의 개발 SQLite/웹/브로커 초기화는 유지한다. 실행 중이면 `./jetson/nano.sh stop` 후 수정 코드를 반영한다. 실제 `.env`, DB, 명령 ID 파일, 펌웨어는 덮어쓰지 않는다.
 
-1. `llm/models.json`에 명시된 exp03 Q8_0 GGUF를 `models/qwen3_0.6b_exp03-Q8_0.gguf`에 준비한다. exp01도 복구용으로 보존한다.
+1. `llm/models.json`에 명시된 [exp04 모델](../jetson/analysis/README.md#exp04)을 `models/boodi-exp04-epoch4-Q8_0.gguf`에 준비한다. 파일의 SHA-256을 프로필 값과 대조한다. exp03은 복구용으로 보존한다.
 2. 기존 JetPack GPU Python 환경에서 `python3 jetson/yolo/env_check.py`를 실행한다. 기존 YOLO 엔진이 없다면 `python3 jetson/yolo/export_engines.py FP16`으로 우선 생성한다. FP16/INT8 비교 및 최종 선택은 기존 YOLO README를 따른다. 이미 다른 엔진을 실제로 검증했다면 그 파일을 사용한다.
 3. Docker 컨테이너에서 호스트 서비스에 접근할 주소를 확인한다. `172.17.0.1` 같은 값을 고정해서 쓰지 말고 실제 설정을 확인한다. 아래 명령은 기본 Docker bridge gateway를 읽는다. `/etc/docker/daemon.json`의 `host-gateway-ip` 등으로 `host-gateway`가 다른 주소로 지정되어 있다면 그 주소를 사용한다. 런타임 시작 후 컨테이너 안에서 `getent hosts host.docker.internal` 결과가 아래 `AI_HOST_IP`와 같은지 확인한다.
 
@@ -82,8 +83,8 @@ llama.cpp를 이전 실행 가이드대로 `~/llama.cpp-b13209/`에 빌드했다
 LLAMA_SERVER=~/llama.cpp-b13209/build/bin/llama-server   # ~/llama.cpp에 빌드했다면 ~/llama.cpp/build/bin/llama-server
 "$LLAMA_SERVER" --version
 "$LLAMA_SERVER" \
-  -m ~/boodi-buddy/models/qwen3_0.6b_exp03-Q8_0.gguf \
-  --alias boodi-exp03 --jinja -c 4096 --host "$AI_HOST_IP" --port 8081 \
+  -m ~/boodi-buddy/models/boodi-exp04-epoch4-Q8_0.gguf \
+  --alias boodi-exp04 --jinja -c 4096 --host "$AI_HOST_IP" --port 8081 \
   -ngl 99 --chat-template-kwargs '{"enable_thinking": false}'
 ```
 
@@ -117,21 +118,21 @@ JETSON_AI_ENABLED=1
 JETSON_AI_EXTRA_EVENTS=1
 JETSON_AI_ALLOW_DEGRADED=0
 JETSON_AI_ENV_COOLDOWN_SECONDS=60
-JETSON_LLM_VERSION=exp03
+JETSON_LLM_VERSION=exp04
 JETSON_LLM_URL=http://host.docker.internal:8081
 JETSON_LLM_TIMEOUT_SECONDS=30
 JETSON_VISION_HOST=host.docker.internal
 JETSON_VISION_PORT=8080
 JETSON_VISION_BUDGET_SECONDS=3
 JETSON_GUARD_MODE=validate
-JETSON_AI_REPORT=0
+JETSON_AI_REPORT=1
 JETSON_LLM_REPORT_TIMEOUT_SECONDS=8
 JETSON_ENV_MAX_AGE_SECONDS=15
 JETSON_PENDING_TTL_SECONDS=0
 ```
 
 - `JETSON_GUARD_MODE=validate`: 실행 가능한 Qwen3 판단은 규칙 정답과 달라도 유지하고, 실행할 수 없는 호출(형식·허용 함수, 인식 음식과 다른 feed, 미검출·복수·저신뢰, 배부름·비선호·더위 먹기, 수면 중 반응, 상태 모순)만 막는다. `strict`는 기존 규칙 보정 방식이며 92.7% 시스템 평가는 strict 결과다. 시연 중 문제가 있으면 `strict`로 바꾸고 재시작한다.
-- `JETSON_AI_REPORT`의 예시 기본값은 0이다. [이전 비교 실험](../llm/results/report_variants/README.md)과 현재 2차 출력 제약은 조건이 다르다. 2차 보고의 품질과 대체 비율은 실제 배포 모델로 다시 확인한다.
+- `JETSON_AI_REPORT`의 예시 기본값은 1이다. [이전 비교 실험](../llm/results/report_variants/README.md)과 현재 2차 출력 제약은 조건이 다르다. 2차 보고의 품질과 대체 비율은 실제 배포 모델로 다시 확인한다.
 - `JETSON_ENV_MAX_AGE_SECONDS`: 마지막 DHT11 수신 뒤 이 시간이 지나면 온습도를 AI 입력에서 뺀다(먹기 판단은 입력 오류로 실행되지 않음, 로그 `env_stale`). 재연결 직후 첫 ENV 전에도 같다. `0`이면 검사하지 않는다.
 - `JETSON_PENDING_TTL_SECONDS`: 기본 0이면 pending 웹 요청은 재연결·재시작 뒤에도 실행한다(명세). 양수면 그 시간보다 오래 기다린 요청은 실행하지 않고 `failed`로 닫는다. 런타임 시작 시 이전 실행에서 `processing`으로 남은 행은 `unknown`으로 닫고 다시 실행하지 않는다.
 - AI가 켜져 있으면 런타임이 웹 명령 접수 서버(`command-intake:8100`, 전용 내부망)를 함께 띄운다. 로그 `command_intake`에서 기동 여부를 확인한다.

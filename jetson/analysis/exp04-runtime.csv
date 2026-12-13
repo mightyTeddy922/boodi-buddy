@@ -1,0 +1,2 @@
+﻿origin,event,status,action,report,total_ms,commands,confirmed,vision_ms,first_ms,guard_ms,ble_ms,state_ms,second_ms,other_ms,ram_mb_max,board_mw_mean,samples
+nano,tick,success,react,first_call,2948.3,1,1,0,1233.732,1.737,848.617,0,831.068,33.146,5993.0,9724.133,15

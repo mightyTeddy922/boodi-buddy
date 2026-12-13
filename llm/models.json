@@ -1,6 +1,6 @@
 {
  "active": "exp01",
- "note": "active를 exp03으로 바꾸면 프롬프트·힌트·모델 파일이 함께 바뀐다. 모델 파일은 Jetson ~/boodi-buddy/models/ 아래 gguf 이름으로 둔다.",
+ "note": "Jetson은 JETSON_LLM_VERSION으로 프로필을 선택한다. exp04는 exp03의 프롬프트와 힌트를 유지하고 실행 결과 보고를 추가 학습했다.",
  "exp01": {
   "gguf": "qwen3_0.6b_exp01-Q8_0.gguf",
   "drive_source": "MyDrive/boodi_llm/qwen3_0.6b/v3_final_exp01/gguf/qwen3_0.6b-Q8_0.gguf",
@@ -14,5 +14,13 @@
   "alias": "boodi-exp03",
   "system_prompt": "system_prompt_exp03.txt",
   "use_hints": true
+ },
+ "exp04": {
+  "gguf": "boodi-exp04-epoch4-Q8_0.gguf",
+  "drive_source": "four_epochs/boodi-exp04-epoch4-Q8_0.gguf",
+  "alias": "boodi-exp04",
+  "system_prompt": "system_prompt_exp03.txt",
+  "use_hints": true,
+  "sha256": "8fe4d09ffa9b5d119b1e0821183742c50056710c73702e4b0afe30ed8319b1b9"
  }
 }

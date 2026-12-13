@@ -194,7 +194,7 @@ def main() -> None:
             from jetson.ai_bridge import AIEventBridge
             from llm.runtime import LLMRuntime
             guard_mode = os.environ.get("JETSON_GUARD_MODE", "validate")
-            report = os.environ.get("JETSON_AI_REPORT", "0") == "1"  # 1: 2차 호출 보고(실험용)
+            report = os.environ.get("JETSON_AI_REPORT", "0") == "1"  # 실행 후 도구 결과로 2차 보고
             runtime = LLMRuntime(version=os.environ.get("JETSON_LLM_VERSION") or None,
                                  model_id=os.environ.get("JETSON_LLM_MODEL_ID") or None,
                                  url=os.environ.get("JETSON_LLM_URL", "http://host.docker.internal:8081"),
