@@ -10,10 +10,10 @@
 | 2 | 모델과 양자화 형식 선정 | 일치율, 응답 p95, 용량, 파레토 후보 | [GGUF 6개 비교](results/selection-603c719991e3daee.png), [정확도와 지연](results/report/pareto.png) |
 | 3 | 선정 모델의 일반화와 함수 유지 | 독립 시험 240건, 이벤트별 누락·과잉 호출 | [Colab 전후](results/colab-test.csv), [Jetson 오류](results/report/error-types.csv). 2차 학습 후 같은 시험을 반복한다. |
 | 4 | 실제 실행 결과를 설명하는 능력 | 행동·이유·말투 일치, 재호출, 거짓 성공 보고 | 평가 코드 준비. 2차 학습본 미도착 |
-| 5 | YOLO26n 추론 최적화 | mAP50, mAP50–95, AP50, 지연, FPS | [PyTorch FP32와 TensorRT FP16](results/yolo/20261214-034912-precision-114116/metrics.csv). TRT FP32·INT8 미측정 |
+| 5 | YOLO26n 추론 최적화 | mAP50, mAP50–95, AP50, 지연, FPS | [4개 구성 비교](results/yolo/20261214-043021-precision-556679/metrics.csv) 및 [TensorRT FP16 선정](results/yolo/20261214-043021-precision-556679/decision.csv) |
 | 6 | 보드 자원 사용량 | RAM 최대, 평균 입력 전력, GPU 사용률과 온도 | [선정 모델 자원](results/llm/20261214-035511-exp03-q8-first-test-638504/resources.json) |
 | 7 | 센서 입력부터 보고까지 | 단계별 평균·p50·p95, 장치 확인 비율 | [기존 처리 기록의 일부 단계](results/trace/20261214-034937-audit-579973/partial.csv). 전체 응답 실물 반복 시험은 남았다. |
-| 8 | 병목과 Roofline | 생성 시간 비중, 레이어 시간, 연산 집약도, GFLOP/s | [FP16 레이어 분석](results/roofline/20261214-034829-yolo26n_fp16-787284/layers.png). DRAM 카운터 미측정 |
+| 8 | 병목과 Roofline | 생성 시간 비중, 레이어 시간, 연산 집약도, GFLOP/s | [TensorRT FP16 레이어 분석](results/roofline/20261214-043322-yolo26n_fp16-448353/layers.png). DRAM 카운터 미측정 |
 
 ## 1. 데이터와 1차 학습
 
@@ -97,24 +97,44 @@ train2에는 각 행의 원본 학습 문항을 source_id 또는 id로 기록한
 
 ## 6. 음식 인식과 보드 자원
 
-팀의 jetson/yolo/README.md에 따라 준비한 work/의 원본 가중치와 음식 사진을 사용한다. ./run.sh yolo 는 분석용 vision/에 복사한 뒤 보정 100장과 평가 210장의 해시 중복을 검사한다. 엔진 변환은 이 Jetson에서 한다. 생성 파일은 vision/에만 둔다.
+Jetson Orin Nano Super의 MAXN_SUPER 모드에서 YOLO26n 사전학습 가중치 한 벌을 비교했다. 음식 5종은 바나나·사과·오렌지·브로콜리·당근이다. 추가 학습은 하지 않았다. 팀의 jetson/yolo/README.md에 따라 Jetson의 work/에 yolo26n.pt와 정적 FP32 yolo26n.onnx, 음식 사진·라벨과 YAML을 준비한다. 세 엔진은 같은 ONNX에서 출발한다. INT8 변환에는 ONNX Runtime 1.23.2도 사용했다.
 
 ~~~bash
-./run.sh resources idle --seconds 30
 ./run.sh yolo
-./run.sh yolo --measure FP16 PT
-# 별도 측정 시간에 엔진을 다시 만들고 네 구성을 비교
-./run.sh yolo --build FP32 FP16 INT8 --measure PT FP32 FP16 INT8
+./run.sh vision-build FP32 && ./run.sh vision-build FP16 && ./run.sh vision-build INT8 && \
+    ./run.sh yolo --measure PT FP32 FP16 INT8
+# 바로 위 명령으로 생성된 결과 디렉터리를 사용한다.
+RUN=$(ls -dt results/yolo/*-precision-* | head -1)
+./run.sh vision-compare "$RUN"
+./run.sh vision-game "$RUN"
+# 이전 배포본은 별도 프로세스로 비교한다. PR 체크아웃에서 실행하는 예시다.
+./run.sh vision-game "$RUN" --before ../yolo/work/yolo26n_fp16.engine
+PYTHONPATH=scripts python3 -c 'from figures import yolo; import sys; yolo(sys.argv[1])' "$(basename "$RUN")"
 ~~~
 
-이번에는 기존 FP16 엔진을 사용했다. 새로 만들 때는 TF32를 끈다. 설정이 다른 엔진을 혼합하지 않는다. 정밀도 이름은 빌드 옵션이며 모든 레이어의 자료형을 보장하지 않는다. 배치 1, 입력 640×640으로 100회 예열 후 200회씩 세 번 잰다. p50과 p95는 전체 600회에서 계산한다.
+- 분석용 vision/에서만 엔진을 만든다. 독립 폴더에서 실행할 때는 --before 뒤에 보관한 기존 엔진 경로를 지정한다. 이전 엔진을 확인하지 않을 때는 --before가 붙은 줄을 생략한다. 새로 측정한 결과를 확인하기 전에는 실행 중인 서버의 모델을 바꾸지 않는다.
+- TensorRT 10.3에서 TF32를 끄고 작업 공간을 512MiB로 설정했다. TensorRT 10.3의 내장 보정 중 그래프 최적화 오류가 발생했다. INT8은 ONNX Runtime에서 사진 100장을 RGB, 0~1 범위로 변환해 MinMax 방식으로 보정했다. 합성곱 입력과 채널별 가중치에 대칭 INT8 양자화·역양자화 연산을 명시했다. 평가용 210장과 해시가 겹치지 않는다. 정밀도 이름은 빌드 옵션이며 각 레이어의 실제 자료형에는 차이가 있을 수 있다.
+- 정확도는 평가용 210장 전체를 대상으로 했다. 시간은 파일명순 앞 200장을 3회 반복해 600회 측정했다. 각 구성에 100회 예열을 먼저 수행했다. 입력은 640×640, 배치는 1이다. 장당 시간은 파일 읽기, 전처리, 추론, 후처리와 동기화를 포함하며 웹캠 촬영, 투표, LLM, BLE는 제외한다.
+- 서비스 실행을 유지했고 클럭은 고정하지 않았다. RAM과 전력은 보드 전체 수치다. [엔진과 데이터 해시](results/yolo/20261214-043021-precision-556679/config.json), [반복별 시간](results/yolo/20261214-043021-precision-556679/trials.csv), [음식별 AP50](results/yolo/20261214-043021-precision-556679/classes.csv), [단일 프레임 시험](results/yolo/20261214-043021-precision-556679/game-frames.csv)에서 원자료를 볼 수 있다.
 
-| 구성 | mAP50 | mAP50–95 | 추론 평균 | 장당 평균 / p95 | FPS | 보드 평균 전력 |
-|---|---:|---:|---:|---:|---:|---:|
-| PyTorch FP32 | 0.3714 | 0.2518 | 29.82ms | 39.94 / 43.69ms | 25.03 | 10.09W |
-| TensorRT FP16 | 0.3719 | 0.2521 | 12.59ms | 29.15 / 35.23ms | 34.30 | 6.50W |
+| 구성 | mAP50 | mAP50–95 | 추론 평균 | 장당 평균 / p95 | FPS | 최대 RAM | 평균 전력 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| PyTorch FP32 | 0.3714 | 0.2518 | 28.91ms | 38.99 / 42.59ms | 25.65 | 6,050MB | 10.15W |
+| TensorRT FP32 | 0.3714 | 0.2518 | 25.39ms | 44.76 / 53.74ms | 22.34 | 6,168MB | 7.29W |
+| TensorRT FP16 | 0.3711 | 0.2518 | 12.61ms | 29.12 / 35.42ms | 34.34 | 6,184MB | 6.47W |
+| TensorRT INT8 | 0.3474 | 0.2308 | 15.20ms | 32.53 / 39.73ms | 30.74 | 6,222MB | 6.32W |
 
-[장당 처리 시간](results/report/vision.png)은 파일 읽기와 전후 처리를 포함한다. 평균 추론 시간은 57.8%, 장당 시간은 27.0% 감소했다. FP16의 추론 외 구간은 16.57ms다. 실행 환경과 정밀도가 함께 달라졌으므로 정밀도만의 효과는 TensorRT FP32를 추가해야 구분된다. yolo.csv는 이전 20회 예열 실험의 기록이다.
+[파레토 후보](results/report/vision-pareto.png)는 PyTorch FP32, TensorRT FP32, TensorRT FP16이다. mAP50–95가 최고점에서 0.005 이내인 후보 중 장당 시간 p95가 가장 짧은 **TensorRT FP16**을 택했다. 이 허용 폭은 이번 배포의 판단 기준이다. 통계적 동등성을 뜻하지 않는다. [장당 처리 시간](results/report/vision.png)에서 PyTorch FP32 대비 추론 평균은 56.4%, 장당 평균은 25.3% 줄었다.
+
+실제 게임의 FoodVision.detect로 평가 사진 210장을 한 장씩 입력했다. 정답에 여러 음식 종류가 있으면 multiple로 비교했다. TensorRT FP16의 분류 결과는 115건이 일치했다. 이 수치는 단일 프레임의 종류 일치이며 검출 상자의 mAP 및 실제 5프레임 투표 성공률과 다르다. [이전 두 구성 측정](results/yolo/20261214-034912-precision-114116/metrics.csv)과 yolo.csv는 기존 엔진으로 진행했던 별도 실험이다.
+
+### 선정과 설치
+
+PyTorch FP32를 변환 전 기준으로 사용했다. TensorRT FP32는 추론 평균이 3.52ms 짧았으나 추론 외 구간이 10.08ms에서 19.37ms로 늘어 장당 시간은 5.77ms 길어졌다. 같은 TensorRT에서 FP32를 FP16으로 변경하면 추론 평균은 25.39ms에서 12.61ms로, 장당 시간은 44.76ms에서 29.12ms로 줄었다. FP16은 최고 mAP50–95인 TensorRT FP32와 0.000067 차이였고 세 번 모두 p95가 가장 짧았다. INT8은 용량이 4.72MiB로 가장 작았지만 FP16에 비해 mAP50–95가 0.0210 낮고 p95는 4.31ms 길었다. FP16 대비 INT8의 AP50 하락 폭은 오렌지가 0.0473으로 가장 컸다.
+
+이전 FP16 엔진의 [단일 프레임 검사](results/yolo/20261214-043021-precision-556679/previous-frames.csv)는 116/210, 새 FP16은 115/210이었다. 실제 게임에서 지정한 음식 종류를 맞히는지 보는 보조 검사로, 이전 배포본보다 정확도가 개선됐다는 근거는 없다. 새로 비교한 네 구성은 같은 조건에서 선정했고, 이전 배포본은 TF32 설정이 달라 파레토 비교에 포함하지 않았다.
+
+측정한 Jetson에서 `./run.sh vision-install "$RUN"`으로 엔진을 설치한다. 네 구성의 측정을 다시 검증하고, 선정된 파일의 SHA-256이 일치할 때만 로컬 `jetson/yolo/work/yolo26n_selected.engine`을 교체한다. 원래 `yolo26n_fp16.engine`은 남겨 둔다. 새로 기동한 Vision 서비스에서 선택 파일에 맞춰 TF32를 비활성화한다. 게임·시뮬레이터가 선택 파일을 읽으며 기존 서비스 전환 방법은 팀 저장소의 jetson/yolo/README.md에 정리했다. 이 장치에서는 게임 컨테이너의 VisionClient가 웹캠의 JPEG와 검출 결과를 수신했다. 해당 요청은 음식 미검출로 응답했으며 게임 상태를 갱신하지 않았다.
 
 ## 7. 실물 통합 시간
 
@@ -141,7 +161,7 @@ train2에는 각 행의 원본 학습 문항을 source_id 또는 id로 기록한
 ./run.sh roofline --engine vision/yolo26n_fp16.engine --ncu --skip 0 --count 3
 ~~~
 
-trtexec으로 전송을 제외한 GPU 실행을 746회 측정했다. 중앙값 4.024ms와 p95 4.040ms다. 레이어별 별도 측정에서 첫 합성곱의 입력 형식 변환이 평균 0.172ms(3.6%)로 가장 길었다. 일반 추론 지연과 프로파일러가 켜진 시간을 합산하지 않는다.
+trtexec으로 전송을 제외한 GPU 실행을 739회 측정했다. 중앙값은 4.055ms, p95는 4.070ms다. [별도 레이어 계측 결과](results/roofline/20261214-043322-yolo26n_fp16-448353/layers.csv)와 일반 추론 지연은 합산하지 않는다.
 
 [Roofline](https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html#roofline)은 같은 정밀도·전력 조건의 연산 상한과 DRAM 대역폭을 사용한다. counters-template.csv의 열에 같은 커널의 실측치를 넣는다. FLOP 수는 연산 종류와 Tensor Core 사용 여부에 따라 검토한다. INT8 TOPS를 FP16 GFLOP/s로 대입하지 않는다.
 

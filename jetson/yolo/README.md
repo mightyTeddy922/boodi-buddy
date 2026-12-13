@@ -6,6 +6,12 @@
 2. 정확도와 속도를 비교한다 (기획안 5.1, 채점 항목 E1·E2).
 3. 게임 엔진이 쓸 **`vision.py`**(5프레임 중 3프레임 투표)를 넘긴다.
 
+## 측정한 엔진으로 게임 실행
+
+[네 구성 비교와 재현 절차](../analysis/README.md#6-음식-인식과-보드-자원)에 따라 같은 Jetson에서 만든 엔진을 검사한다. 원본 FP16 엔진은 그대로 둔다. `vision-install`은 결과 해시를 확인하고 `work/yolo26n_selected.engine`만 교체한다. 시작할 때 선택 파일이 없으면 `work/yolo26n_fp16.engine`을 사용한다. 수동 실행에서 지정한 `--engine` 경로가 우선이다.
+
+기존 Vision 서버에는 재기동 후 적용된다. 자동 실행 중이면 진행 중인 밥 주기가 끝난 후 호스트의 `boodi-ai-vision.service`를 중지하고 [Nano 실행 절차](../../docs/NANO_AI_RUNBOOK.md)에서 사용하던 모드로 다시 시작한다. 원복할 때는 선택 파일의 이름을 바꿔 보관한 뒤 기존 FP16 경로로 재기동한다. 자동 실행은 이미 응답하는 다른 서버를 강제로 바꾸지 않는다.
+
 ## 파일
 
 | 파일 | 어디서 실행 | 하는 일 |
@@ -94,7 +100,7 @@ python3 jetson/yolo/benchmark_yolo.py
 ```python
 from jetson.yolo.vision import FoodVision, open_source
 
-vision = FoodVision("jetson/yolo/work/yolo26n_fp16.engine")   # 5단계에서 고른 엔진
+vision = FoodVision()   # 선정해 설치한 엔진 우선
 cam = open_source(0)                                           # Jetson 웹캠 (/dev/video0)
 
 # 게임기에서 '밥 주기'를 확정한 뒤

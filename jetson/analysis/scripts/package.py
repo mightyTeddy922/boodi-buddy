@@ -11,6 +11,7 @@ ALLOWED = {
     "resources.json",
     "engine.json",
     "summary.json",
+    "selection.json",
     "scores.json",
     "complete.json",
     "gpu.json",

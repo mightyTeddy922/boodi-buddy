@@ -11,6 +11,8 @@ from ipaddress import IPv4Address
 from pathlib import Path
 from typing import Callable
 
+from jetson.yolo.common import game_engine
+
 ROOT = Path(__file__).resolve().parents[1]
 LOCAL = "127.0.0.1"
 
@@ -106,7 +108,7 @@ def prepare(env: dict[str, str], start: bool) -> None:
     print("LLM 모델 확인 완료", flush=True)
     python = ROOT / ".venv/bin/python"
     work = ROOT / "jetson/yolo/work"
-    engine = work / "yolo26n_fp16.engine"
+    engine = Path(game_engine(str(work)))
     command = []
     if os.access(python, os.X_OK) and engine.is_file():
         command = ["--collect", "--setenv=YOLO_OFFLINE=true", f"--setenv=YOLO_CONFIG_DIR={work / 'config'}",

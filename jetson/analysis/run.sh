@@ -29,7 +29,11 @@ case "$cmd" in
     done
     python3 scripts/compare.py; python3 scripts/first.py ;;
   first-test) python3 scripts/verify.py; python3 scripts/evaluate.py --protocol notebook --task function --stage ft1 --profile exp03 --split test --file models/qwen3_0.6b_exp03-Q8_0.gguf --label exp03-q8-first-test "$@"; python3 scripts/compare.py; python3 scripts/first.py ;;
+  vision-compare) exec python3 scripts/vision_compare.py "$@" ;;
+  vision-game) exec "$BOODI_TEAM/.venv/bin/python" scripts/vision_game.py "$@" ;;
+  vision-install) exec python3 scripts/vision_install.py "$@" ;;
+  vision-build) exec "$BOODI_TEAM/.venv/bin/python" scripts/vision_build.py "$@" ;;
   yolo) exec "$BOODI_TEAM/.venv/bin/python" scripts/yolo.py "$@" ;;
   test) exec python3 -m unittest discover -s tests -v ;;
-  *) echo 'summary | verify | models | selection | first-test | evaluate | compare | resources | history | yolo | audit | trace | roofline | final | package | test'; exit 2 ;;
+  *) echo 'summary | verify | models | selection | first-test | evaluate | compare | resources | history | vision-install | vision-game | vision-compare | vision-build | yolo | audit | trace | roofline | final | package | test'; exit 2 ;;
 esac

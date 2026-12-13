@@ -97,12 +97,12 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    from jetson.yolo.common import ENGINES
+    from jetson.yolo.common import game_engine
     from jetson.yolo.vision import FoodVision, open_source
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bind", default="127.0.0.1", help="Docker 호스트 게이트웨이 IP 권장")
     parser.add_argument("--port", type=int, default=8080)
-    parser.add_argument("--engine", default=ENGINES["FP16"])
+    parser.add_argument("--engine", default=game_engine())
     parser.add_argument("--source", default="0")
     parser.add_argument("--timeout", type=float, default=3.0)
     args = parser.parse_args()

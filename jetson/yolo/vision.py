@@ -6,7 +6,7 @@
 
 게임 엔진에서 쓰는 법:
     from jetson.yolo.vision import FoodVision, open_source
-    vision = FoodVision("jetson/yolo/work/yolo26n_fp16.engine")
+    vision = FoodVision()
     cam = open_source(0)                         # Jetson 웹캠
     v = vision.wait_for_food(cam, timeout=3.0)   # 밥 주기 메뉴를 확정한 뒤 호출
     situation["vision"] = {"food": v["food"], "conf": v["conf"], "person": v["person"]}
@@ -32,9 +32,9 @@ import cv2
 import numpy as np
 
 try:
-    from .common import DEVICE, ENGINES, FOODS, IMGSZ, PERSON
+    from .common import DEVICE, FOODS, IMGSZ, PERSON, game_engine
 except ImportError:
-    from common import DEVICE, ENGINES, FOODS, IMGSZ, PERSON
+    from common import DEVICE, FOODS, IMGSZ, PERSON, game_engine
 
 CAMERA_SETTLE_SECONDS = 0.6
 CAMERA_ANALYSIS_RESERVE = 0.75
@@ -115,7 +115,11 @@ def open_source(src):
 
 # ---------------- 인식 ----------------
 class FoodVision:
-    def __init__(self, engine=ENGINES["FP16"], det_conf=0.25, window=5, need=3):
+    def __init__(self, engine=None, det_conf=0.25, window=5, need=3):
+        engine = game_engine() if engine is None else engine
+        # 분석에서 선택한 엔진은 TF32가 꺼진 상태로 빌드했다. CUDA 초기화 전에 맞춘다.
+        if Path(engine).name == "yolo26n_selected.engine":
+            os.environ["NVIDIA_TF32_OVERRIDE"] = "0"
         from ultralytics import YOLO
         self.model = YOLO(engine, task="detect")
         names = self.model.names
@@ -298,7 +302,7 @@ def main(args):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", default="0")
-    ap.add_argument("--engine", default=ENGINES["FP16"])
+    ap.add_argument("--engine", default=game_engine())
     ap.add_argument("--det-conf", type=float, default=0.25)
     ap.add_argument("--once", action="store_true", help="밥 주기 1회처럼 timeout 안에 확정 결과 하나만")
     ap.add_argument("--timeout", type=float, default=3.0)

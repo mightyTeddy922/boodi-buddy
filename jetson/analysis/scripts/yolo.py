@@ -47,9 +47,7 @@ def prepare():
     print("보정·평가 사진", list(map(len, groups)), flush=True)
     write(
         WORK / "inputs.json",
-        dict(
-            model_sha256=digest(WORK / "yolo26n.pt"), calib=sorted(groups[0]), evaluation=sorted(groups[1])
-        ),
+        dict(model_sha256=digest(WORK / "yolo26n.pt"), calib=sorted(groups[0]), evaluation=sorted(groups[1])),
     )
 
 
@@ -78,7 +76,7 @@ def configure_tf32(mode):
         os.environ.pop("NVIDIA_TF32_OVERRIDE", None)
 
 
-def engine_times(path, a):
+def engine_times(path, a, directory):
     import cv2
     import tensorrt as trt
     import torch
@@ -89,6 +87,20 @@ def engine_times(path, a):
     engine = runtime.deserialize_cuda_engine(bare_engine(path))
     if not engine:
         raise ValueError("엔진 로드 실패")
+    if engine.profiling_verbosity == trt.ProfilingVerbosity.DETAILED:
+        inspector = engine.create_engine_inspector()
+        layers = json.loads(inspector.get_engine_information(trt.LayerInformationFormat.JSON))
+        # Tensor formats shown by the inspector are not operation or FLOP counts.
+        formats = []
+        for i, layer in enumerate(layers.get("Layers", [])):
+            if not isinstance(layer, dict):
+                continue
+            for output in layer.get("Outputs", []):
+                if isinstance(output, dict):
+                    formats.append(
+                        dict(layer=i, type=layer.get("LayerType"), output=output.get("Format/Datatype"))
+                    )
+        table(directory / "tensor-formats.csv", formats)
     ctx = engine.create_execution_context()
     tensors = {}
     stream = torch.cuda.current_stream()
@@ -166,6 +178,8 @@ def measure(prec, path, a, root):
     )
     for i, c in enumerate(metrics.box.ap_class_index):
         result["AP50_" + model.names[int(c)]] = float(metrics.box.ap50[i])
+    if len([k for k in result if k.startswith("AP50_")]) != 5:
+        raise ValueError("음식 5종의 검출 지표가 필요합니다.")
     del model, metrics
     gc.collect()
     torch.cuda.empty_cache()
@@ -201,13 +215,11 @@ def measure(prec, path, a, root):
     for key in ("image_ms", "infer_ms"):
         result.update({key + "_" + k: v for k, v in stats(r[key] for r in times).items()})
     if prec != "PT":
-        events = engine_times(path, a)
+        events = engine_times(path, a, d)
         table(d / "cuda.csv", events)
         result.update({"cuda_ms_" + k: v for k, v in stats(r["gpu_ms"] for r in events).items()})
     resources = read(d / "resources.json")
-    result.update(
-        ram_peak_mb=resources["ram_mb"].get("max"), power_mean_mw=resources["board_mw"].get("mean")
-    )
+    result.update(ram_peak_mb=resources["ram_mb"].get("max"), power_mean_mw=resources["board_mw"].get("mean"))
     write(d / "summary.json", result)
     return result
 
@@ -253,12 +265,24 @@ def main():
     for path in paths.values():
         if not path.is_file():
             raise FileNotFoundError(path)
+    builds = {}
+    for k, path in paths.items():
+        manifest = WORK / "build4" / (k + ".json")
+        if k != "PT" and manifest.exists():
+            info = read(manifest)
+            if info["engine_sha256"] == digest(path):
+                builds[k] = info
     root = start("yolo", "precision")
     write(
         root / "config.json",
         dict(
             **vars(a),
             tf32_override=mode,
+            builds=builds,
+            torch_tf32=False,
+            imgsz=640,
+            batch=1,
+            rect=False,
             torch=torch.__version__,
             trt=tensorrt.__version__,
             ultralytics=ultralytics.__version__,
@@ -269,6 +293,7 @@ def main():
     for name, path in paths.items():
         runs.append(measure(name, path, a, root))
         table(root / "metrics.csv", runs)
+        print(name, runs[-1]["map50_95"], runs[-1]["image_ms_p95"], flush=True)
     for result, win in zip(runs, frontier(runs, "image_ms_p95", "map50_95")):
         result["pareto"] = win
     table(root / "metrics.csv", runs)

@@ -89,7 +89,7 @@ Jetson에서 저장소 루트를 기준으로 실행한다. CUDA를 지원하는
 3. 최근 5프레임 중 같은 종류가 3회 이상 검출되면 평균 신뢰도를 표시한다. 규칙 모드는 80% 이상인 단일 음식에 기존 선호도·온도·포만감 조건을 적용한다. 먹기 성공 ACK를 받으면 포만감이 50이 된다. 별도로 활성화한 LLM 모드는 인식 결과를 반올림 없이 기존 판단 모듈에 넘긴다.
 4. 인식 대기 시간은 3초다. 장치 열기나 프레임 읽기로 실제 소요 시간이 길어질 수 있다. 미검출·복수 감지 시 이전 음식값을 사용하지 않는다. 카메라는 요청을 처리한 뒤 해제한다. 영상은 저장하지 않는다.
 
-기본 모델은 사전학습 YOLO26n에서 변환한 `jetson/yolo/work/yolo26n_fp16.engine`이다. 다른 신뢰할 수 있는 Ultralytics 검출 모델로 교체할 때는 서버를 종료하고 다음처럼 파일을 지정해 다시 시작한다. 모델에 `banana`, `apple`, `orange`, `broccoli`, `carrot` 클래스가 필요하며 번호 순서는 자유다. `person`이 없으면 사람 감지 여부는 `null`이다. 지정한 파일이 없으면 시작을 중단한다.
+기본 모델은 `jetson/yolo/work/yolo26n_selected.engine`이다. 선정한 엔진을 설치하기 전에는 기존 `jetson/yolo/work/yolo26n_fp16.engine`을 사용한다. `SIM_YOLO_ENGINE`을 직접 지정하면 해당 경로를 우선한다. 다른 신뢰할 수 있는 Ultralytics 검출 모델로 교체할 때는 서버를 종료하고 다음처럼 파일을 지정해 다시 시작한다. 모델에 `banana`, `apple`, `orange`, `broccoli`, `carrot` 클래스가 필요하며 번호 순서는 자유다. `person`이 없으면 사람 감지 여부는 `null`이다. 지정한 파일이 없으면 시작을 중단한다.
 
 ```bash
 SIM_YOLO_ENGINE=/path/to/best.pt ./simulator/run_yolo.sh

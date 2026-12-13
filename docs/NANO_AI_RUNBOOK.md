@@ -15,7 +15,7 @@ Jetson 웹캠 앞에 음식을 보여 주고 보드에서 밥 주기를 선택�
 
 `play 1`도 같은 절차로 실행한다. Docker 기본 브리지에서 모델과 Vision 응답을 확인하고, 없을 때만 사용자 systemd로 호스트 서비스를 준비한 뒤 `start-pi --calls`를 호출한다. 실행 중인 다른 모델은 교체하지 않는다. `stop`은 게임 런타임을 중지하며 호스트 모델과 Vision은 종료하지 않는다. 별도 서버를 쓰면 아래 수동 실행 절차를 따른다.
 
-자동 기동에는 `~/llama.cpp-b13209/build/bin/llama-server` 또는 `LLAMA_SERVER`, 저장소 또는 `~/boodi-buddy`의 `models/`에 있는 GGUF, 저장소의 `.venv/bin/python`과 `jetson/yolo/work/yolo26n_fp16.engine`이 필요하다. 별도 `JETSON_LLM_MODEL_ID`를 사용해 새 서버를 시작할 때는 `BOODI_GGUF`에 해당 가중치의 절대 경로를 지정한다. 시작 실패 시 `systemctl --user status boodi-ai-llm.service boodi-ai-bridge.socket boodi-ai-vision.service`에서 해당 서비스를 확인한다. 수동으로 실행한 서버에는 해당 유닛이 없을 수 있다.
+자동 기동에는 `~/llama.cpp-b13209/build/bin/llama-server` 또는 `LLAMA_SERVER`, 저장소 또는 `~/boodi-buddy`의 `models/`에 있는 GGUF, 저장소의 `.venv/bin/python`과 YOLO26n 엔진이 필요하다. [선정 절차](../jetson/analysis/README.md#6-음식-인식과-보드-자원)로 설치한 `jetson/yolo/work/yolo26n_selected.engine`을 우선 사용한다. 없으면 기존 `yolo26n_fp16.engine`을 사용한다. 별도 `JETSON_LLM_MODEL_ID`를 사용해 새 서버를 시작할 때는 `BOODI_GGUF`에 해당 가중치의 절대 경로를 지정한다. 시작 실패 시 `systemctl --user status boodi-ai-llm.service boodi-ai-bridge.socket boodi-ai-vision.service`에서 해당 서비스를 확인한다. 수동으로 실행한 서버에는 해당 유닛이 없을 수 있다.
 
 ## 포만감과 tick 확인
 
@@ -96,7 +96,7 @@ Jetson GPU Python 환경을 활성화하고 저장소 루트에서 실행한다.
 ```bash
 python3 -m jetson.yolo.vision_server \
   --bind "$AI_HOST_IP" --port 8080 \
-  --engine jetson/yolo/work/yolo26n_fp16.engine --source 0 --timeout 3
+  --source 0 --timeout 3
 ```
 
 카메라를 단독으로 사용하는 다른 추론 프로그램을 먼저 종료한다. 준비한 식품을 비추고 별도 터미널에서 확인한다.
