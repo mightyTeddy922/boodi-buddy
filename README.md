@@ -29,7 +29,7 @@
 | 개발 요소 | 기술 및 실행 환경 |
 | --- | --- |
 | Jetson | Jetson Orin Nano, Python, SQLite, Bleak, Paho MQTT |
-| Arduino | Arduino Nano 33 BLE, MicroPython 우선 검토 |
+| Arduino | Arduino Nano 33 BLE Rev2, Arduino C++ · ArduinoBLE |
 | Raspberry Pi | Raspberry Pi 4, Mosquitto |
 | Web | Flask, HTML, CSS, JavaScript(fetch 기반 공통 AJAX), Paho JS, CSR |
 | Vision | YOLO26n, ONNX, TensorRT |
@@ -37,7 +37,7 @@
 | Simulator | Python |
 | 개발 환경 | Docker Compose 기반; 별도 인프라 설정 파일 및 환경별 호스트 로컬 데이터 bind mount |
 
-Python을 주 개발 언어로 사용한다. 웹 프론트엔드에는 별도의 프레임워크를 도입하지 않는 것을 원칙으로 한다. Arduino의 MicroPython은 기존 기획안의 ArduinoBLE 기반 구현을 대체하기 위한 합의 방향이며, BLE와 센서·LCD 지원 및 메모리 실물 검증 후 확정한다.
+Jetson은 Python과 Bleak로 Nano에 연결한다. 실물 게임기는 Arduino C++로 구동하며 MicroPython 코어도 가상 검증에 사용한다. 웹 프론트엔드는 별도 프레임워크 없이 구성한다.
 
 ## 저장소 구조
 
@@ -86,11 +86,17 @@ boodi-buddy/
 
 초기 단계에서는 서버와 가상 Arduino·Jetson 및 AI 응답을 이용하여 인터페이스를 검증하고, 이후 실제 장비 및 모델로 교체하면서 통합한다. 가상 구현은 회귀 검증을 위해 유지한다.
 
-MQTT 브로커는 [Raspberry Pi 운영 구성](raspberry-pi/README.md) 또는 [Simulator 로컬 구성](simulator/README.md)으로 시작한다. 같은 실행 문서에서 로컬 가상 장치 제어판을 기동하는 방법을 확인할 수 있다. Flask는 [Web 실행 절차](web/README.md), 환경별 SQLite는 [Jetson 실행 절차](jetson/README.md)를 따른다. 게임 애플리케이션과 펌웨어 소스, 장비 접속 정보, 모델 파일 및 실행 설정은 확정 후 추가한다. 실제 실행 절차와 의존성, JetPack 버전, BLE 연결 및 포트, 부품 배선, 모델 배포, 검증·성능 측정 방법은 구현 및 검증에 맞추어 이 문서 또는 관련 명세에 기록한다.
+MQTT 브로커는 [Raspberry Pi 운영 구성](raspberry-pi/README.md) 또는 [Simulator 로컬 구성](simulator/README.md)으로 시작한다. Flask는 [Web 실행 절차](web/README.md), 환경별 SQLite는 [Jetson 실행 절차](jetson/README.md)를 따른다.
+
+### Nano 33 BLE 게임기
+
+[펌웨어 빌드와 게임 실행 절차](arduino/nano-game/README.md)에 따라 설정한다. 개발용 Jetson에서 게임 런타임을 시작하려면 `./jetson/nano.sh start`, 연결과 센서 상태를 보려면 `./jetson/nano.sh status`를 사용한다. `./arduino/verification/mock_walk.sh`는 보드 없이 GPS 산책과 보상을 임시 DB로 검사한다.
+
+현재 배선은 [Nano 실물 연동 가이드](hardware/ble-diagnostics/README.md)를 따른다. Nano가 센서를 읽고 Jetson과 BLE로 통신하며 Uno는 GPS에 전원만 공급한다. 진단 펌웨어를 올리면 게임이 중단된다.
 
 ### Uno·USB 시리얼 기반 초기 구현
 
-현재 하드웨어 구성은 [Nano 33 BLE 실물 연동 가이드](hardware/ble-diagnostics/README.md)를 따른다. Nano가 센서를 읽고 Jetson과 BLE로 통신하며 Uno는 GPS에 전원만 공급한다. 현재 구성의 Uno에는 아래 초안의 펌웨어를 올리지 않는다.
+아래의 초기 배선용 스케치는 현재 GPS 전원을 공급하는 Uno에 올리지 않는다.
 
 초기 구현은 별도로 실행할 수 있다. `edge/`는 인식·판단·게임 로직과 시리얼 통신을 담당하고, `firmware/`는 센서와 출력을 Uno에 연결한 초기 배선용이다. `dashboard/`는 초기 MQTT 규격을 사용하는 로컬 대시보드다. `training/`과 `evaluation/`에는 학습 데이터 초안과 평가 스크립트가 있다.
 

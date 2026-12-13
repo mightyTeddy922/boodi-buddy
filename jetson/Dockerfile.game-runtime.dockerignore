@@ -1,0 +1,13 @@
+**
+!jetson/
+!jetson/requirements-runtime.txt
+!jetson/ble_transport.py
+!jetson/game_runtime.py
+!jetson/runtime_session.py
+!jetson/runtime_status.py
+!jetson/runtime_store.py
+!jetson/vision_result.py
+!simulator/
+!simulator/ble_codec.py
+!simulator/jetson/
+!simulator/jetson/mqtt_output.py

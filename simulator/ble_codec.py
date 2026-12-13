@@ -24,6 +24,12 @@ class MenuId(IntEnum):
     STATUS = 3
     SLEEP = 4
     WAKE = 5
+    SELECT_BOOGI = 6
+    SELECT_NYANGI = 7
+    SELECT_SANGJJI = 8
+
+
+CHARACTER_MENU = {MenuId.SELECT_BOOGI: 1, MenuId.SELECT_NYANGI: 2, MenuId.SELECT_SANGJJI: 3}
 
 
 class CommandCode(IntEnum):
@@ -67,7 +73,7 @@ EVENT_FORMATS: Final[dict[EventCode, str]] = {
 EVENT_LIMITS: Final[dict[EventCode, tuple[tuple[int, int], ...]]] = {
     EventCode.ENV: ((-32768, 32767), (0, 1000)),
     EventCode.SHAKE: (),
-    EventCode.MENU_SELECT: ((MenuId.FEED, MenuId.WAKE),),
+    EventCode.MENU_SELECT: ((MenuId.FEED, MenuId.SELECT_SANGJJI),),
     EventCode.EXEC_ACK: ((0, 2**32 - 1), (0, 1)),
 }
 
@@ -141,3 +147,42 @@ def parse_walk(data: bytes) -> WalkFragment:
     if 0 in places or len(set(places)) != len(places):
         raise ValueError("중복되거나 유효하지 않은 방문 지점이 있습니다.")
     return WalkFragment(session_id, index, count, minutes, places)
+
+
+@dataclass(frozen=True)
+class WalkSummary:
+    session_id: int
+    minutes: int
+    places: tuple[int, ...]
+
+
+class WalkAssembler:
+    def __init__(self, place_codes: frozenset[int]) -> None:
+        self.place_codes: frozenset[int] = place_codes
+        self._fragments: dict[int, WalkFragment] = {}
+
+    def clear(self) -> None:
+        self._fragments.clear()
+
+    def receive(self, data: bytes) -> WalkSummary | None:
+        part = parse_walk(data)
+        if not set(part.places) <= self.place_codes:
+            raise ValueError("등록되지 않은 방문 지점입니다.")
+        if self._fragments:
+            first = next(iter(self._fragments.values()))
+            if (part.session_id, part.count, part.minutes) != (
+                first.session_id, first.count, first.minutes
+            ):
+                raise ValueError("산책 분할의 식별자 또는 요약이 충돌합니다.")
+        previous = self._fragments.get(part.index)
+        if previous is not None and previous != part:
+            raise ValueError("같은 분할 번호에 다른 내용이 도착했습니다.")
+        self._fragments[part.index] = part
+        if len(self._fragments) != part.count:
+            return None
+        places = tuple(place for index in range(part.count)
+                       for place in self._fragments[index].places)
+        self._fragments.clear()
+        if len(places) != len(set(places)):
+            raise ValueError("산책 분할에 중복 방문 지점이 있습니다.")
+        return WalkSummary(part.session_id, part.minutes, places)

@@ -1,4 +1,5 @@
 import json
+from collections.abc import Mapping
 from pathlib import Path
 from threading import Lock
 from uuid import uuid4
@@ -17,24 +18,27 @@ OFFLINE = {"online": False, "arduino_connected": False}
 
 
 class MqttOutput:
-    def __init__(self, password_file: Path, state: dict, log) -> None:
+    def __init__(self, password_file: Path, state: Mapping[str, object], log, *,
+                 host: str = "mosquitto", client_prefix: str = "boodi-sim",
+                 system: Mapping[str, object] | None = None) -> None:
         self._lock = Lock()
         self._latest = {
-            "boodi/system/status": {"online": True, "arduino_connected": False, "walking": False},
+            "boodi/system/status": ({"online": True, "arduino_connected": False, "walking": False}
+                                    if system is None else system),
             "boodi/pet/state": state,
         }
         self._log = log
         self._connected = False
         self._closed = False
         self._client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,
-                                   client_id=f"boodi-sim-{uuid4().hex}", protocol=mqtt.MQTTv311)
+                                   client_id=f"{client_prefix}-{uuid4().hex}", protocol=mqtt.MQTTv311)
         self._client.username_pw_set("boodi_jetson", password_file.read_text(encoding="utf-8").rstrip("\r\n"))
         self._client.will_set("boodi/system/status", json.dumps(OFFLINE), qos=1, retain=True)
         self._client.max_queued_messages_set(16)
         self._client.reconnect_delay_set(1, 10)
         self._client.on_connect = self._on_connect
         self._client.on_disconnect = self._on_disconnect
-        self._client.connect_async("mosquitto", 1883, 30)
+        self._client.connect_async(host, 1883, 30)
         self._client.loop_start()
 
     def _on_connect(self, client, _userdata, _flags, reason, _properties) -> None:
@@ -56,15 +60,15 @@ class MqttOutput:
             self._connected = False
             self._log("mqtt_disconnect", "success" if self._closed else "failure", reason=str(reason))
 
-    def _send(self, topic: str, payload: dict) -> mqtt.MQTTMessageInfo:
+    def _send(self, topic: str, payload: Mapping[str, object]) -> mqtt.MQTTMessageInfo:
         qos, retain = TOPICS[topic]
-        result = self._client.publish(topic, json.dumps(payload, ensure_ascii=False),
+        result = self._client.publish(topic, json.dumps(dict(payload), ensure_ascii=False),
                                       qos=qos, retain=retain)
         self._log("mqtt_publish", "queued" if result.rc == mqtt.MQTT_ERR_SUCCESS else "failure",
                   topic=topic, qos=qos, retain=retain)
         return result
 
-    def publish(self, topic: str, payload: dict) -> None:
+    def publish(self, topic: str, payload: Mapping[str, object]) -> None:
         with self._lock:
             if topic in self._latest:
                 self._latest[topic] = payload

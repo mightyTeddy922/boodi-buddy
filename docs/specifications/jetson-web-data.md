@@ -10,4 +10,4 @@
 
 개발 Web은 별도의 내부 네트워크와 서버 전용 키로 Simulator의 `POST /internal/active-pet`에 캐릭터 선택을 전달한다. Simulator가 산책 제약을 확인하고 DB에 저장한다. 브라우저에는 키를 전달하지 않는다.
 
-데이터 구조와 정렬은 [REST API](restful-api.md)를 따른다. SQLite나 활성 펫이 준비되지 않으면 503을 반환한다. 환경 센서와 Vision 데이터는 null로 표시한다. 게임 실행 루프가 아직 연결되지 않은 동안에는 `system.online=false`, `arduino_connected=false`로 보고한다. 채팅 신규 접수는 요청 형식을 검증한 다음 503을 반환하며 대기 행을 쓰지 않는다. Web이 브라우저 세션과 CSRF를 검증하고, 브라우저는 내부 서비스에 직접 접근하지 않는다.
+데이터 구조와 정렬은 [REST API](restful-api.md)를 따른다. SQLite나 활성 펫이 준비되지 않으면 503을 반환한다. `game-data`는 Jetson 데이터 디렉터리의 `runtime-status.json`에서 게임 런타임 상태, Arduino 연결 상태, 온습도와 선택적 Vision 결과를 읽는다. 런타임은 5초마다 파일을 교체한다. 15초 동안 갱신이 없거나 파일을 읽을 수 없으면 `system.online=false`, `arduino_connected=false`, `env=null`, `vision=null`을 반환한다. 현재 연결의 마지막 밥 주기 요청에서 음식이 확정됐으면 `vision`에 담고, 새 요청이 진행 중이거나 미확정이면 `null`을 사용한다. 채팅 신규 접수는 요청 형식을 검증한 다음 503을 반환하며 대기 행을 쓰지 않는다. Web이 브라우저 세션과 CSRF를 검증하고, 브라우저는 내부 서비스에 직접 접근하지 않는다.

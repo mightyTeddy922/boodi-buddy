@@ -6,7 +6,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app.py ble_codec.py control.py index.html ./
-COPY arduino/device.py ./arduino/
+COPY arduino/__init__.py arduino/device.py ./arduino/
 COPY jetson/ ./jetson/
 COPY static/ ./static/
 

@@ -1,0 +1,41 @@
+services:
+  game-runtime:
+    build:
+      context: ..
+      dockerfile: jetson/Dockerfile.game-runtime
+    user: "${JETSON_UID:-10001}:${JETSON_GID:-10001}"
+    init: true
+    restart: unless-stopped
+    environment:
+      APP_ENV: "${APP_ENV:?Set deployment environment}"
+      DBUS_SYSTEM_BUS_ADDRESS: "unix:path=/run/dbus/system_bus_socket"
+      JETSON_BLE_ADDRESS: "${JETSON_BLE_ADDRESS:?Set approved Arduino identity address}"
+      JETSON_BLE_ADAPTER: "${JETSON_BLE_ADAPTER:-hci0}"
+      JETSON_BLE_MODE: "${JETSON_BLE_MODE:-secure}"
+      JETSON_BLE_CONNECT_SECONDS: "${JETSON_BLE_CONNECT_SECONDS:?Set BLE scan and connect timeout}"
+      JETSON_BLE_ACK_SECONDS: "${JETSON_BLE_ACK_SECONDS:?Set BLE Write and execution ACK timeout}"
+      JETSON_MQTT_HOST: "${JETSON_MQTT_HOST:?Set Raspberry Pi MQTT host}"
+      JETSON_PLACE_CODES: "${JETSON_PLACE_CODES:-}"
+    volumes:
+      - type: bind
+        source: ./data/${APP_ENV:?Set deployment environment}/sqlite
+        target: /app/data/sqlite
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /run/dbus/system_bus_socket
+        target: /run/dbus/system_bus_socket
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./secrets/${APP_ENV:?Set deployment environment}/mqtt-password
+        target: /run/secrets/jetson_mqtt_password
+        read_only: true
+        bind:
+          create_host_path: false
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

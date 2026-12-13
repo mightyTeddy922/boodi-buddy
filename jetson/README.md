@@ -10,4 +10,51 @@ mkdir -p data/development/sqlite
 JETSON_UID="$(id -u)" JETSON_GID="$(id -g)" docker compose run --rm --build sqlite-init
 ```
 
-`APP_ENV`에 맞는 데이터 디렉터리를 준비합니다. 개발·테스트에서는 `seed-dev.sql`을 적용하고, 운영에서는 현재 비어 있는 `seed-prod.sql`을 적용합니다. 초기화가 끝나면 `data/<환경>/sqlite/boodi.db`가 남습니다. 기존 DB에 초기화를 다시 요청하면 오류가 반환됩니다.
+`APP_ENV`에 맞는 데이터 디렉터리를 준비합니다. 개발·테스트에서는 `seed-dev.sql`을 적용하고, 운영에서는 `seed-prod.sql`로 기본 펫 세 마리와 최초 활성 펫을 등록합니다. 운영용 캠퍼스 지점은 현장에서 좌표와 판정 반경을 확인한 뒤 등록합니다. 초기화가 끝나면 `data/<환경>/sqlite/boodi.db`가 남습니다. 기존 DB에 초기화를 다시 요청하면 오류가 반환됩니다.
+
+## Arduino 연결과 게임 런타임
+
+현재 개발용 Jetson에는 [실물 Nano 실행 절차](../arduino/nano-game/README.md)를 적용한다. 저장소 루트에서 `./jetson/nano.sh start`로 시작하고 `./jetson/nano.sh status`로 확인한다.
+
+Jetson에서 호스트 BlueZ와 시스템 D-Bus 소켓을 확인합니다. 과제 시연은 Nano와 Jetson을 모두 `demo`로 설정하고 Nano 주소로 연결합니다. 보호 모드는 Arduino를 페어링하고 신뢰 장치로 등록한 뒤 등록되지 않은 장치의 접속 거절과 링크 암호화를 확인합니다. 두 모드 모두 [BLE 명세](../docs/specifications/ble-protocol.md)의 게임용 GATT를 사용합니다.
+
+보드가 없는 환경에서는 [Web Compose](../web/README.md)로 Web과 SQLite 조회 서비스를 검증할 수 있습니다. 무선 BLE 배포에는 게임용 Arduino 펌웨어가 필요합니다. [Arduino 센서 진단 스케치](../hardware/ble-diagnostics/README.md)는 일부 UUID를 공유하며 게임용 `walk` 특성과 명령 형식이 빠져 있습니다.
+
+`jetson/.env`에 실제 환경에 맞는 값을 설정합니다.
+
+| 항목 | 값 |
+| --- | --- |
+| `JETSON_UID`, `JETSON_GID` | 호스트에 등록된 서비스 계정의 UID/GID. 호스트 D-Bus 접근과 SQLite·MQTT 파일에 필요한 권한을 부여합니다. |
+| `JETSON_BLE_MODE` | 과제 시연은 `demo`, 기본값은 `secure` |
+| `JETSON_BLE_ADDRESS`, `JETSON_BLE_ADAPTER` | 연결할 Arduino의 주소와 BlueZ 어댑터 이름 |
+| `JETSON_BLE_CONNECT_SECONDS` | BLE 검색·연결·구독 단계에 각각 사용할 제한 시간(초). 검색은 BlueZ 스캔 시작 대기를 포함합니다. |
+| `JETSON_BLE_ACK_SECONDS` | GATT Write와 실행 ACK 각각의 제한 시간(초). 실제 TFT·LED·부저 실행을 측정한 값 |
+| `JETSON_MQTT_HOST` | Raspberry Pi 브로커의 팀 전용망 주소 |
+| `JETSON_PLACE_CODES` | 검증된 Arduino 방문 코드와 DB 장소 ID를 `1=statue` 형식으로 매핑. 여러 항목은 쉼표로 구분 |
+
+`secrets/<환경>/mqtt-password`에는 `boodi_jetson` 발행 계정의 비밀번호를 서비스 계정만 읽을 수 있게 설정합니다. Jetson과 Web은 같은 `APP_ENV`의 로컬 DB를 사용합니다. `jetson/`에서 다음 명령으로 런타임을 실행합니다. Web은 [별도 실행 절차](../web/README.md)를 따릅니다.
+
+```bash
+docker compose -f compose.runtime.yaml -p boodi-jetson-runtime config --quiet
+docker compose -f compose.runtime.yaml -p boodi-jetson-runtime up -d --build
+docker compose -f compose.runtime.yaml -p boodi-jetson-runtime logs --tail=100 game-runtime
+```
+
+게임 런타임은 현재 상태 동기화, 온습도, 흔들기, 캐릭터 선택, 재우기·깨우기와 산책 정산을 처리합니다. Nano는 산책 중이나 정산 대기 중에 캐릭터 변경과 재우기를 제한합니다. 실물 게임 시연의 밥 주기는 거절 동작으로 처리합니다. 기존 [AI 시뮬레이터](../docs/AI_INTEGRATION_STATUS.md)와 [YOLO](yolo/README.md)는 각각의 실행 절차를 따릅니다.
+
+런타임은 SQLite 디렉터리에 명령 ID와 상태 파일을 보관합니다. 이미 사용한 ID를 기억하는 Arduino에 재연결할 때는 `ble-command-id`의 보존 여부를 확인합니다. 이전 스냅샷으로 복원하면 Arduino의 중복 거절 상태와 일치하는지 확인한 뒤 연결합니다.
+
+## 로컬 검증
+
+저장소 루트에서 런타임 의존성이 설치된 Python 3.10 환경으로 실행합니다. 가상 Arduino와 가상 BlueZ 경계로 동일한 게임 코어를 검증합니다.
+
+```bash
+PYTHONPATH="$PWD:$PWD/simulator" python -m unittest discover -s jetson/verification -v
+```
+
+Linux ARM64 검증 환경에 `dbus-run-session`이 있으면, 별도 D-Bus에서 실제 Bleak 백엔드와 Arduino 게임 코어의 연동을 검사할 수 있습니다. 가상 서비스가 가리키는 주소는 테스트 전용입니다.
+
+```bash
+PYTHONPATH="$PWD:$PWD/arduino" dbus-run-session -- sh -c \
+  'DBUS_SYSTEM_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" python jetson/verification/verify_bluez_dbus.py -v'
+```

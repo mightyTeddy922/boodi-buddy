@@ -78,7 +78,7 @@ def summary(rows):
     gps = last[1] & 3
     result["GPS 통신"] = "정상" if gps>=2 else GPS[gps]
     if gps == 0:
-        result["GPS 통신"] += " (전원·공통 GND·TX → D0 확인)"
+        result["GPS 통신"] += " (전원·공통 GND·GPS TX → Nano RX 확인)"
     result["GPS 위치"] = ("판정 보류 (통신 먼저 확인)" if gps < 2 else
                         "좌표 확정" if gps == 3 else "미확정 (실외에서 재검사)")
     return result
@@ -182,7 +182,7 @@ async def gps_test(read, outputs, result):
             print(GPS[gps], *(f"{k} {v}" for k,v in info.items()), sep=" | ", flush=True)
         previous = info
         result["GPS 통신"] = ("정상 (유효 GGA/RMC 수신)" if gps >= 2 else
-                            GPS[gps] if gps else "수신 없음 (전원·공통 GND·TX → D0 확인)")
+                            GPS[gps] if gps else "수신 없음 (전원·공통 GND·GPS TX → Nano RX 확인)")
         if gps < 2 and max(states) >= 2:
             result["GPS 통신"] += " — 유효 데이터 수신 후 끊김"
         result["GPS 위치"] = GPS[gps] if gps >= 2 else "판정 보류"

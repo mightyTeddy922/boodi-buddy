@@ -5,6 +5,7 @@
 !control.py
 !index.html
 !arduino/
+!arduino/__init__.py
 !arduino/device.py
 !jetson/
 !jetson/peer.py

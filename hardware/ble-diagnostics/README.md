@@ -2,7 +2,7 @@
 
 2026-12-13 · Jetson Orin Nano / Arduino Nano 33 BLE · 시뮬레이터에서 실물로 전환할 때 참고할 문서
 
-> 이 폴더는 독립 실행용 하드웨어 진단 도구다. 게임 엔진에서 직접 호출하지 않는다. 아래에서 언급하는 게임용 명세는 [PR #4의 설계 초안](https://github.com/mightyTeddy922/boodi-buddy/pull/4)을 가리킨다. 진단 실행에는 해당 PR을 병합할 필요가 없다.
+> 이 폴더는 독립 실행용 하드웨어 진단 도구다. [게임용 BLE 명세](../../docs/specifications/ble-protocol.md)와 구분해서 사용한다. 실물 시연 중에는 [게임용 C++ 펌웨어](../../arduino/nano-game/README.md)를 사용한다. 진단 펌웨어를 다시 올리면 게임이 중단된다.
 
 저장소 루트에서 `cd hardware/ble-diagnostics`로 이동한 후 [6절의 검사 명령](#6-재현-절차와-인수-체크리스트)을 실행한다. 진단 펌웨어가 이미 설치되어 있으면 USB 업로드를 생략한다.
 
@@ -14,22 +14,22 @@
 DHT11 · IMU · 버튼 → Nano ── event Notify ──→ Jetson 게임 엔진
 TFT · RGB · 부저   ← Nano ←─ command Write ── Jetson
                      Nano ── EXEC_ACK ──────→ Jetson (event Notify)
-GPS ── UART D0 ───→ Nano ── walk Notify ───→ Jetson (산책 종료·재연결 후)
+GPS ── UART RX ───→ Nano ── walk Notify ───→ Jetson (산책 종료·재연결 후)
 웹캠 ── USB 영상 ────────────────────────────→ Jetson
 ```
 
 - **USB**는 Nano 펌웨어 업로드와 전원 공급에 쓴다. 센서 수신이나 액션 제어에 `pyserial`, `/dev/ttyACM*`, `Serial.read()`를 사용하지 않는다. BLE 연결 실패 시 연결 끊김을 표시하고 재검색한다. USB 또는 가상 데이터로 자동 전환하지 않는다.
-- **UART**는 게임기 내부의 GPS → Nano 경로다. `Serial1.begin(9600)`과 D0(RX)는 유지한다. Uno는 GPS 전원만 공급한다.
+- **UART**는 게임기 내부의 GPS → Nano 경로다. 진단 스케치는 `Serial1.begin(9600)`을 사용한다. 연결은 실물 보드의 RX 단자를 기준으로 한다. Uno는 GPS 전원만 공급한다.
 - **웹캠**은 Jetson이 직접 읽는다. 웹 화면에는 Jetson이 확정한 상태를 Flask와 MQTT로 전달한다. Pi 브로커가 중단돼도 Nano와 Jetson의 BLE 제어는 유지한다.
 
-### 구현에 들어가기 전 결정할 두 가지
+### 실물 진단과 게임 연결
 
-1. **펌웨어 언어** — PR #4는 MicroPython 우선 검토, 실물 진단은 Arduino C++·ArduinoBLE로 성공했다. MicroPython을 채택하면 해당 보드의 IMU, BLE Peripheral, SPI, UART, 부저, DHT11 타이밍을 먼저 검증한다. C++ 유지 여부는 담당자끼리 합의한다.
+1. **펌웨어 언어** — 실물 게임기와 진단 도구는 Arduino C++ 및 ArduinoBLE를 사용한다. MicroPython 코어는 가상 검증용으로 유지한다.
 2. **통신 규격** — 진단 스케치와 게임용 펌웨어는 광고명과 일부 UUID를 공유하지만 데이터 형식은 다르다. 게임 연동은 저장소의 `docs/specifications/ble-protocol.md` 초안을 기준으로 양쪽에서 같은 패킷을 구현한다. **진단 스케치를 그대로 연결해도 게임 명령은 동작하지 않는다.**
 
 ## 2. 회로와 실물 확인 결과
 
-핀 번호는 Nano 기판 표기다. 기획안 §6.1~6.2와 실물 진단을 함께 반영했다. 아래 수치는 이전 실측 사례이며 게임 임계값으로 확정한 값이 아니다.
+배선과 리비전별 RX 표기는 [Arduino 배선표](../../docs/components/arduino.md#3-하드웨어-및-배선)를 따른다. 아래 표는 진단 스케치로 확인한 결과를 기록한다. 아래 수치는 이전 실측 사례이며 게임 임계값으로 확정한 값이 아니다.
 
 | 장치 | 배선·설정 | 확인한 동작과 구현 시 주의점 |
 |---|---|---|
@@ -38,9 +38,9 @@ GPS ── UART D0 ───→ Nano ── walk Notify ───→ Jetson (산
 | PS2 조이스틱 | VRx A0, VRy A1, 전원 3V3, GND, SW 미연결 | 10비트 ADC에서 중심 X≈500, Y≈537. 양축 끝값 약 0~1020. 각 축의 중심을 따로 보정 |
 | 택트 스위치 | D5 ↔ 스위치 ↔ GND | 내부 풀업, 누르면 LOW. 30ms 디바운스 후 눌림 전환당 한 번 확정. 조이스틱 SW와 구분 |
 | ST7735 TFT | SPI SCK D13, MOSI D11, RST D8, DC D9, CS D10 | 128×160 삼색 화면 확인. SCL/SDA 표기라도 여기선 SPI 사용. BLK 구동 조건 별도 확인. 캐릭터 애니메이션은 미검증 |
-| RGB LED | R D6, G D7, B A3, 공통 양극 V는 3V3 | HIGH로 끄고 LOW로 한 색씩 점등 확인. 기획안의 메카솔루션 모듈은 기판 220Ω × 3. 저장소의 개별 LED 330Ω 예시와 부품이 다름 |
+| RGB LED | R D6, G D7, B A3, 공통 양극 V는 3V3 | HIGH로 끄고 LOW로 한 색씩 점등 확인. 메카솔루션 모듈의 기판 내 채널별 220 Ω 저항 사용 |
 | 수동형 피에조 | 제어 D3, 공통 GND | 1·2·3kHz 상승음 청취. 주파수와 지속시간을 지정하고 끝나면 출력 정지. 아래 핀 구분 확인 |
-| GY-NEO6MV2 | TX → Nano D0(RX), GPS RX 미연결, VCC → USB로 켠 Uno 5V, Uno·Nano·GPS 공통 GND | 9,600bps. 시야 내 위성 6개, 위치 계산 5개로 좌표 확정. 캠퍼스 방문 판정은 별도 검증 필요 |
+| GY-NEO6MV2 | TX → Nano UART RX, GPS RX 미연결, VCC → USB로 켠 Uno 5V, Uno·Nano·GPS 공통 GND | 9,600bps. 시야 내 위성 6개, 위치 계산 5개로 좌표 확정. 캠퍼스 방문 판정은 별도 검증 필요 |
 | 웹캠 | Jetson USB, 실측 당시 `/dev/video0` | 3프레임 수신 확인. 음식 검출 및 모델 정확도는 별도 검증 |
 
 ### 확정 배선 — Uno로 GPS 전원 공급
@@ -52,7 +52,7 @@ GPS ── UART D0 ───→ Nano ── walk Notify ───→ Jetson (산
 | USB 전원 → Uno USB 포트 → Uno 5V 핀 → GPS VCC | GPS에 전원 공급 |
 | USB 전원 → Nano USB 포트 | 센서 처리와 BLE 통신을 담당하는 Nano에 전원 공급 |
 | Uno GND ↔ GPS GND ↔ Nano GND | 세 장치의 기준 전위 공유 |
-| GPS TX → Nano D0(RX) | 3.3V UART 신호로 위치 데이터 수신. GPS RX는 비워 둔다 |
+| GPS TX → Nano UART RX | 3.3V UART 신호로 위치 데이터 수신. GPS RX는 비워 둔다 |
 
 전원을 끈 상태에서 배선한다. Uno 5V 레일과 Nano 3V3 레일은 분리한다. Nano GPIO에는 3.3V 신호만 연결하고, 모듈 정격과 합산 전류를 확인한다. 산책 중에는 보조배터리로 두 보드의 USB 전원을 모두 유지한다. BLE 연결이 살아 있어도 Uno의 전원이 끊기면 GPS 데이터가 멈추므로 두 상태를 따로 확인한다.
 
@@ -66,7 +66,7 @@ GPS ── UART D0 ───→ Nano ── walk Notify ───→ Jetson (산
 |---|---|---|
 | 온습도 전송 | D2 새 측정이 체크섬·범위 검사 통과 | `ENV` 1건. 실패한 읽기는 제외하고 마지막 유효값의 시각을 별도 유지 |
 | 흔들기 | Nano가 가속도 변화와 재감지 간격을 판단 | `SHAKE` 1건. 원시 XYZ는 진단 전용 |
-| 메뉴 선택 | 조이스틱으로 TFT 메뉴 이동 후 D5로 확정 | `MENU_SELECT` 1=밥 주기, 2=산책, 3=상태 확인 |
+| 메뉴 선택 | 조이스틱으로 TFT 메뉴 이동 후 D5로 확정 | [게임용 메뉴 코드](../../docs/specifications/ble-protocol.md#42-이벤트-코드와-payload) 사용 |
 | LED·소리·화면 명령 | Nano가 `ACTION` 또는 `STATE`를 실행 | 같은 `cmd_id`로 `EXEC_ACK` 반환. 성공·실패·응답 없음 구분 |
 | 산책 종료·재전송 | GPS 기반 기록을 Nano에 보관 후 재연결 | `walk` 요약 전송. 재전송 시 같은 `session_id`와 내용 유지 |
 | 가상 음식 인식 | Jetson 카메라 → YOLO 결과 | 기획안의 최근 5프레임 중 같은 음식 3회 이상 조건 확인 후 판단 |
@@ -88,7 +88,7 @@ GPS ── UART D0 ───→ Nano ── walk Notify ───→ Jetson (산
 | `f3d23002` | command | Jetson → Nano Write with response |
 | `f3d23003` | walk | Nano → Jetson Notify. 산책 요약 전용 |
 
-**진단판과 게임판의 차이** — 이 폴더의 진단판은 20바이트 `0xD3` 상태, `0xD4` GPS 조각, 4바이트 명령과 `DONE`을 사용한다. `walk`가 없고 명령 길이도 4바이트로 제한된다. 게임판에서는 명령 특성을 최대 10바이트 이상 수용하도록 변경하고, 명령별 정확한 길이를 검증한다. 게임용 `event`의 순번은 16비트다. 진단판의 8비트 순번이나 `DONE`을 그대로 쓰지 않는다.
+**진단판과 게임판의 차이** — 이 폴더의 진단판은 20바이트 `0xD3` 상태, `0xD4` GPS 조각, 4바이트 명령과 `DONE`을 사용한다. `walk`가 없고 명령 길이도 4바이트로 제한된다. 게임판은 [BLE 명세](../../docs/specifications/ble-protocol.md)의 최대 특성 값 20바이트와 각 명령 길이(`ACTION` 8, `STATE` 10, `WALK_ACK` 13바이트)를 적용한다. 게임용 `event`는 16비트 순번과 `EXEC_ACK`를 사용한다.
 
 **첫 통합 시험** — 아래는 BLE 명세 §7의 개발용 예시다. 모든 정수는 리틀엔디언이고 한 패킷은 최대 20바이트다. 실제 센서 기록과 구분한다.
 
@@ -107,7 +107,7 @@ GPS ── UART D0 ───→ Nano ── walk Notify ───→ Jetson (산
 
 | 관측 결과 | 판정과 다음 동작 |
 |---|---|
-| UART 바이트 없음 | GPS VCC 실측, 공통 GND, TX → D0, 9,600bps 확인 |
+| UART 바이트 없음 | GPS VCC 실측, 공통 GND, GPS TX → Nano RX 및 9600 bps 확인 |
 | 바이트는 있으나 유효한 GGA/RMC 없음 | NMEA 체크섬·문장 종류·수신 누락 확인 |
 | 유효한 문장, 좌표 미확정 | 통신은 정상. 안테나와 하늘 시야 확인. 유효 시간 누적 중단 |
 | 좌표 확정 | 최신 좌표와 캠퍼스 경계를 대조. 위치가 오래되거나 무효인 구간 제외 |
