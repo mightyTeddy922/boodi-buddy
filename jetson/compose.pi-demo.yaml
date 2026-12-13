@@ -1,6 +1,10 @@
 # 팀 전용망 시연 전용. 운영 비밀번호를 컨테이너에 전달하지 않는다.
 services:
   game-runtime:
+    networks:
+      default:
+      chat:
+        aliases: [command-intake]
     environment:
       PI_DEMO_MQTT_HOST: "${JETSON_MQTT_HOST:?Set the team Raspberry Pi IP}"
     volumes:
@@ -10,3 +14,7 @@ services:
         read_only: true
         bind:
           create_host_path: false
+networks:
+  chat:
+    external: true
+    name: boodi-web-dev_chat

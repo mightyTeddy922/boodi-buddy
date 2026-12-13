@@ -1,5 +1,9 @@
 # Web 브라우저 검증
 
+저장소 루트에서 Web 의존성을 설치한 환경으로 `PYTHONPATH=web:. python3 -m unittest discover -s web/verification`을 실행합니다. [채팅 검사](test_chat.py)는 Flask 테스트 클라이언트와 루프백 내부 서버 2개, 임시 SQLite를 사용합니다. 최종 결과는 테스트가 DB에 기록하며 실제 장치 동작과 MQTT 발행은 검증하지 않습니다.
+
+[chat-result.js](chat-result.js)는 Playwright에서 가상 MQTT 결과가 POST 응답보다 먼저 도착했을 때 같은 요청 ID로 조회한 최종 상태가 유지되는지 확인합니다.
+
 [llm-display.js](llm-display.js)는 5000번 포트의 웹 자원과 가상 HTTP 응답으로 포만감 29·30, 산책·수면 우선순위, 임의의 대사를 가진 웹 명령, 동작 ID가 없는 대화, 실패·미확인·중복 이벤트 처리를 검사한다. 진행 중인 동작의 남은 시간, 같은 명령의 중복 표시 방지, ACK 후 포만감 반영, 연속된 깨우기와 먹기도 검사한다.
 
 저장소 루트에서 `./web/run.sh start`로 웹을 기동한 뒤 Playwright MCP에서 [dashboard.js](dashboard.js)를 실행합니다. 스크립트는 로컬 5000번 포트의 실제 웹 자원을 사용하고, 현재 브라우저에서 보내는 REST 요청만 가상 응답으로 대체합니다.

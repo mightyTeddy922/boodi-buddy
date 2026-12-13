@@ -1,108 +1,163 @@
-"""웹 자연어 명령 처리기.
-
-웹 `POST /chat {request_id, text}` 접수를 받아 LLM 판단 파이프라인
-(`jetson/ai_bridge.py`의 `run_event("user_command")`)으로 처리한다. 결과는 기존 폴링 계약
-(`GET /chat/<request_id>`, `jetson/game_data.py`)과 `boodi/chat/out` 발행으로 돌려준다.
-
-- 전송(`send`)·발행(`publish`)·LLM 런타임(`bridge`)은 주입한다. 실물 BLE 세션과 `send`의 결합은
-  런타임(`jetson/runtime_session.py`) 담당이며 본 모듈 범위 밖이다.
-- MQTT로 명령을 받지 않는다. `boodi/say` 등 신규 토픽을 만들지 않는다
-  (docs/specifications/mqtt-protocol.md: 모든 토픽은 Jetson 발행·Web 구독, 새 토픽 금지).
-- 중복/동시 접수는 `run_event`가 request_id로 차단한다. 처리기는 단일 처리를 보장하기 위해 직렬화한다.
-"""
+"""웹 명령을 저장하고 기존 게임 세션에 새 대기 행을 알린다."""
 
 import json
+import logging
+import os
 import re
+import sqlite3
+from collections.abc import Callable
+from contextlib import closing
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from threading import RLock
-from urllib.parse import urlsplit
+from pathlib import Path
+from typing import Final
 from uuid import uuid4
 
-REQUEST_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
-MAX_TEXT = 500
-MAX_BODY_BYTES = 8192
+REQUEST_ID: Final = re.compile(r"[A-Za-z0-9_-]{1,64}")
+MAX_TEXT: Final = 500
+MAX_BODY_BYTES: Final = 8192
+MAX_PENDING: Final = 20
+LOGGER: Final = logging.getLogger(__name__)
+KST: Final = timezone(timedelta(hours=9))
+Reply = tuple[int, dict[str, object]]
 
 
-def _error(code, message):
-    return {"error": {"code": code, "message": message}}
+def _error(status: int, code: str, message: str) -> Reply:
+    return status, {"error": {"code": code, "message": message}}
 
 
-_INVALID = _error("invalid_request", "요청 형식이 올바르지 않습니다.")
-_NOT_FOUND = _error("not_found", "요청을 찾을 수 없습니다.")
+_INVALID: Final = _error(400, "invalid_request", "요청 형식이 올바르지 않습니다.")
+_CONFLICT: Final = _error(409, "request_conflict", "이미 사용된 요청 ID입니다.")
+_UNAVAILABLE: Final = _error(503, "unavailable", "명령을 접수할 수 없습니다.")
 
 
-class FakeTransport:
-    """모델·실물 없이 명령 경로를 검증할 때 쓰는 성공 ACK 전송기(데모·테스트 전용).
-
-    `run_event`의 `send(code, args)` 계약을 따른다: 성공 ACK와 증가하는 cmd_id를 반환한다.
-    실물 전송이 아니므로 운영에서 사용하지 않는다.
-    """
-
-    def __init__(self):
-        self.sent = []
-        self._cmd_id = 0
-
-    def __call__(self, code, args):
-        self._cmd_id += 1
-        self.sent.append((int(code), tuple(args)))
-        return {"status": "success", "cmd_id": self._cmd_id}
+def _log(event: str, outcome: str, message: str, request_id: str, event_id: str | None = None) -> None:
+    level: int = logging.INFO if outcome in {"success", "pending"} else logging.WARNING
+    entry: dict[str, str] = {
+        "timestamp": datetime.now(KST).isoformat(timespec="milliseconds"),
+        "level": logging.getLevelName(level), "component": "jetson", "module": "command_processor",
+        "environment": os.environ.get("APP_ENV", "development"), "event": event,
+        "message": message, "outcome": outcome, "request_id": request_id,
+    }
+    if event_id:
+        entry["event_id"] = event_id
+    LOGGER.log(level, json.dumps(entry, ensure_ascii=False))
 
 
 class CommandProcessor:
-    """`(request_id, text)` 명령을 검증·직렬화해 `run_event("user_command")`로 처리한다."""
+    """HTTP 스레드마다 DB 연결을 열고 신규 커밋 후에만 notify를 호출한다."""
 
-    def __init__(self, bridge, send, publish=None):
-        self._bridge = bridge
-        self._send = send
-        self._publish = publish
-        self._lock = RLock()
+    def __init__(self, db_path: Path, notify: Callable[[str], None]) -> None:
+        self._database: str = db_path.resolve().as_uri() + "?mode=rw"
+        self._notify: Callable[[str], None] = notify
 
-    def submit(self, request_id, text):
-        """반환 `(http_status, body)`. 웹 `/chat` POST와 동일한 입력 규칙으로 검증한다.
-
-        접수에 성공하면 202와 `{"request_id", "execution_status"}`를 돌려주고, 상세 결과는
-        `GET /chat/<request_id>` 폴링으로 확인한다. 중복 request_id는 기존 접수를 그대로 알린다.
-        """
+    def submit(self, request_id: object, text: object) -> Reply:
         if not isinstance(request_id, str) or not REQUEST_ID.fullmatch(request_id):
-            return 400, _INVALID
+            return _INVALID
         if not isinstance(text, str) or not 1 <= len(text.strip()) <= MAX_TEXT:
-            return 400, _INVALID
-        with self._lock:
-            rec = self._bridge.run_event(
-                uuid4().hex, "user_command", self._send,
-                user=text, request_id=request_id, publish=self._publish,
-            )
-        status = rec.get("db_status") or "processing"
-        return 202, {"request_id": request_id, "execution_status": status}
+            return _INVALID
+        normalized: str = text.strip()
+        try:
+            normalized.encode("utf-8")
+        except UnicodeEncodeError:
+            return _INVALID
+
+        accepted: Reply = 202, {"request_id": request_id}
+        try:
+            with closing(sqlite3.connect(self._database, uri=True, timeout=2)) as db, db:
+                db.row_factory = sqlite3.Row
+                db.execute("BEGIN IMMEDIATE;")
+                pet: sqlite3.Row | None = db.execute(
+                    """SELECT p.pet_id FROM active_pet AS a JOIN pets AS p ON p.pet_id = a.pet_id
+                       WHERE a.selection_id = 1 AND a.delete_yn = 'N' AND p.delete_yn = 'N';"""
+                ).fetchone()
+                if pet is None:
+                    _log("chat_unavailable", "rejected", "활성 펫이 없습니다.", request_id)
+                    return _UNAVAILABLE
+
+                previous: sqlite3.Row | None = db.execute(
+                    """SELECT event_id, pet_id, event_type, input_json, delete_yn
+                       FROM game_events WHERE request_id = ?;""", (request_id,),
+                ).fetchone()
+                if previous is not None:
+                    if (previous["delete_yn"] != "N" or previous["pet_id"] != pet["pet_id"]
+                            or previous["event_type"] != "user_command"
+                            or not self._matches(previous["input_json"], normalized)):
+                        _log("chat_conflict", "rejected", "요청 ID 재사용을 거절했습니다.", request_id)
+                        return _CONFLICT
+                    _log("chat_duplicate", "success", "기존 접수를 확인했습니다.", request_id, previous["event_id"])
+                    return accepted
+
+                waiting: int = db.execute(
+                    """SELECT COUNT(*) FROM game_events
+                       WHERE event_type = 'user_command' AND request_id IS NOT NULL
+                         AND execution_status = 'pending' AND delete_yn = 'N';"""
+                ).fetchone()[0]
+                if waiting >= MAX_PENDING:
+                    _log("chat_queue_full", "rejected", "명령 대기열이 가득 찼습니다.", request_id)
+                    return _UNAVAILABLE
+                event_id: str = uuid4().hex
+                db.execute(
+                    """INSERT INTO game_events
+                           (event_id, request_id, pet_id, event_type, input_json, execution_status)
+                       VALUES (?, ?, ?, 'user_command', ?, 'pending');""",
+                    (event_id, request_id, pet["pet_id"], json.dumps({"text": normalized}, ensure_ascii=False)),
+                )
+        except sqlite3.Error:
+            _log("chat_write_failed", "failure", "명령을 저장할 수 없습니다.", request_id)
+            return _UNAVAILABLE
+
+        _log("chat_accepted", "pending", "명령을 접수했습니다.", request_id, event_id)
+        try:
+            self._notify(event_id)
+        except Exception:
+            # 커밋은 끝났다. 알림 유실 시 세션은 DB의 pending 행을 다시 확인한다.
+            _log("chat_notify_failed", "failure", "세션에 대기 알림을 보내지 못했습니다.", request_id, event_id)
+        return accepted
+
+    @staticmethod
+    def _matches(input_json: str, text: str) -> bool:
+        try:
+            payload: object = json.loads(input_json)
+        except (ValueError, RecursionError):
+            return False
+        if not isinstance(payload, dict):
+            return False
+        # 이전 AIEventBridge가 저장한 모델 입력에는 user만 있다.
+        original: object = payload.get("text", payload.get("user"))
+        return isinstance(original, str) and original.strip() == text
 
 
-def build_intake_handler(processor, *, max_body_bytes=MAX_BODY_BYTES):
-    """`processor`로 `POST /chat`을 받는 HTTP 핸들러 클래스를 만든다.
-
-    인증·CSRF는 앞단 웹 서버가 책임진다. 이 핸들러는 신뢰망 내부 접수 전용이다.
-    """
+def build_intake_handler(processor: CommandProcessor, *,
+                         max_body_bytes: int = MAX_BODY_BYTES) -> type[BaseHTTPRequestHandler]:
+    """세션 인증·CSRF 검증을 거친 Flask의 내부 요청만 전용망에서 받는다."""
 
     class CommandIntakeHandler(BaseHTTPRequestHandler):
-        def do_POST(self):
-            if urlsplit(self.path).path != "/chat":
-                return self._reply(404, _NOT_FOUND)
+        def do_POST(self) -> None:
+            if self.path != "/chat":
+                self._reply(*_error(404, "not_found", "요청을 찾을 수 없습니다."))
+                return
+            if self.headers.get_content_type() != "application/json":
+                self._reply(*_error(415, "unsupported_media_type", "JSON 요청이 필요합니다."))
+                return
             try:
-                length = int(self.headers.get("Content-Length", "0") or "0")
-            except ValueError:
-                return self._reply(400, _INVALID)
-            if not 0 < length <= max_body_bytes:
-                return self._reply(400, _INVALID)
-            try:
-                payload = json.loads(self.rfile.read(length))
-            except (ValueError, OSError):
-                return self._reply(400, _INVALID)
-            if not isinstance(payload, dict):
-                return self._reply(400, _INVALID)
-            status, body = processor.submit(payload.get("request_id"), payload.get("text"))
-            self._reply(status, body)
+                length: int = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= max_body_bytes:
+                    raise ValueError
+                data: bytes = self.rfile.read(length)
+                if len(data) != length:
+                    raise ValueError
+                payload: object = json.loads(data.decode("utf-8"))
+            except (ValueError, OSError, RecursionError):
+                self._reply(*_INVALID)
+                return
+            if not isinstance(payload, dict) or set(payload) != {"request_id", "text"}:
+                self._reply(*_INVALID)
+                return
+            self._reply(*processor.submit(payload["request_id"], payload["text"]))
 
-        def _reply(self, status, body):
-            data = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        def _reply(self, status: int, body: dict[str, object]) -> None:
+            data: bytes = json.dumps(body, ensure_ascii=False).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
@@ -110,12 +165,13 @@ def build_intake_handler(processor, *, max_body_bytes=MAX_BODY_BYTES):
             self.end_headers()
             self.wfile.write(data)
 
-        def log_message(self, format, *args):
+        def log_message(self, format: str, *args: object) -> None:
             return
 
     return CommandIntakeHandler
 
 
-def make_server(processor, host="0.0.0.0", port=8100):
-    """신뢰망 내부 명령 접수 서버. 실물 배선 시 `send`/`publish`를 주입한 processor로 생성한다."""
+def make_server(processor: CommandProcessor, host: str = "command-intake",
+                port: int = 8100) -> ThreadingHTTPServer:
+    """런타임 담당이 기존 세션과 함께 시작·종료할 내부 접수 서버를 생성한다."""
     return ThreadingHTTPServer((host, port), build_intake_handler(processor))

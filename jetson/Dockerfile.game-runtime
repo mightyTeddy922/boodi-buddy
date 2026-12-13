@@ -6,6 +6,7 @@ COPY jetson/requirements-runtime.txt ./
 RUN pip install --no-cache-dir -r requirements-runtime.txt
 
 COPY jetson/ble_transport.py jetson/game_runtime.py jetson/runtime_session.py jetson/runtime_status.py jetson/runtime_store.py jetson/vision_result.py jetson/ai_bridge.py ./jetson/
+COPY jetson/command_processor.py ./jetson/
 COPY llm/runtime.py llm/guard.py llm/hints.py llm/thresholds.py llm/models.json llm/llm_tools.json llm/fallback_lines.json llm/system_prompt_exp01.txt llm/system_prompt_exp03.txt ./llm/
 COPY llm/data_gen/rules.py ./llm/data_gen/
 COPY simulator/ble_codec.py ./simulator/

@@ -13,6 +13,7 @@
 !simulator/jetson/mqtt_output.py
 
 !jetson/ai_bridge.py
+!jetson/command_processor.py
 !llm/
 !llm/runtime.py
 !llm/guard.py

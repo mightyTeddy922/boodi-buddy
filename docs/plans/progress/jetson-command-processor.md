@@ -1,5 +1,11 @@
 # jetson-command-processor
 
+## 웹 접수 분리
+
+후속 [웹 명령 접수와 결과 조회](web-command-intake.md)에서 접수와 실행을 분리했다. 현재 처리기는 [내부 계약](../../specifications/jetson-web-data.md)에 따라 저장과 알림을 담당한다. 기존 세션의 실행·복구와 실물 검증은 [게임 런타임](jetson-game-runtime.md)에서 진행한다.
+
+아래는 PR #12의 가상 구현과 검증 이력이다. 당시의 동기 실행 및 `FakeTransport`는 현재 접수 경로에서 제거했다.
+
 ## 컴포넌트
 Jetson ([jetson.md](../../components/jetson.md))
 
@@ -31,7 +37,7 @@ Jetson ([jetson.md](../../components/jetson.md))
 - [x] `docs/통신규격.md` 규격 통일: 장치=BLE 표준, MQTT=mqtt-protocol.md 참조, 시리얼·`boodi/say` 구버전 표기(코드 보존)
 - [x] `jetson/command_processor.py` 구현(`CommandProcessor`, `FakeTransport`, HTTP 접수 핸들러)
 - [x] `jetson/verification/test_command_processor.py` 작성
-- [ ] 웹 `/chat` 스텁 → 처리기 연결(팀 협의 필요, 본 계획 범위 밖)
+- [x] 웹 `/chat` 스텁을 별도 계획에서 내부 처리기에 연결
 
 ## 검증 방법 및 결과
 - 명령: `python -m unittest jetson.verification.test_command_processor -v`
@@ -43,7 +49,5 @@ Jetson ([jetson.md](../../components/jetson.md))
 - 위 검증이 모두 통과한다.
 - 실물/모델이 필요한 항목(실제 BLE send 결합, 모델 응답 정확도)은 가상 검증으로 대체했음을 명시한다.
 
-## 미해결 사항
-- 실물 BLE 세션(`runtime_session.py`, async)과 동기 `send` 결합 방식은 런타임 설계 결정이 필요하다
-  (예: 세션 큐에 내부 명령 투입). 본 모듈은 `send`를 주입받아 이 지점을 분리한다.
-- 웹 `/chat` 스텁을 실제 처리기로 연결하는 변경은 팀 협의 후 적용한다.
+## 후속 검증
+- 런타임이 기존 세션에서 대기 행을 한 번만 실행하는지 통합 확인이 필요하다.
