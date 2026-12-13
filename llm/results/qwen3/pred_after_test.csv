@@ -1,0 +1,769 @@
+﻿id,rule,group,category,character,gold_call,pred_call,has_gold,has_pred,exact_ok,name_ok,args_ok,format_ok,text_presence_ok,num_ok,food_ok,mood_ok,own_tail_ok,mixed_tail,gold_text,pred_text,raw
+d0077,F8,F,음식 인식 후 먹기,sangjji,"feed{""food"": ""broccoli""}","feed{""food"": ""broccoli""}",True,True,True,True,True,True,True,,True,True,True,False,브로콜리다! 최고최고! 냠냠냠 헤헤 찌~,브로콜리 최고! 한입에 꿀꺽 헤헤 찌~,"브로콜리 최고! 한입에 꿀꺽 헤헤 찌~
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""broccoli""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0032,F8,F,음식 인식 후 먹기,boogi,"feed{""food"": ""banana""}","feed{""food"": ""banana""}",True,True,True,True,True,True,True,,True,True,True,False,바나나 최고야… 천천히 오래오래 먹을래 부기!,배는 부르지만 바나나는 못 참지! 잘 먹을게 부기~,"배는 부르지만 바나나는 못 참지! 잘 먹을게 부기~
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""banana""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0033,F7,F,조건부 거절,nyangi,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}",True,True,False,True,False,True,True,,True,True,True,False,"아, 끈적거려. 이 더위에 뭘 먹어 냥.",배가 꽉 찼거든. 나중에 줘 냥.,"배가 꽉 찼거든. 나중에 줘 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d0018,F8,F,음식 인식 후 먹기,nyangi,"feed{""food"": ""apple""}","react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,False,False,False,True,True,,True,False,True,False,배는 좀 부르지만 사과는 못 참지! 잘 먹을게 냥!,더워서 입맛 없어. 나중에 냥.,"더워서 입맛 없어. 나중에 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0019,F4,F,비정상 입력,nyangi,(없음),"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}",False,True,False,False,False,True,True,,True,True,True,False,잘 안 보이잖아. 조금 더 또렷하게 보여 줘 냥.,더워서 입맛 없어. 나중에 냥.,"더워서 입맛 없어. 나중에 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0070,F8,F,음식 인식 후 먹기,nyangi,"feed{""food"": ""apple""}","react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,False,False,False,True,True,,True,False,True,False,"오, 사과네? 취향 좀 아는데. 잘 먹을게 냥~",더워서 입맛 없어. 나중에 냥.,"더워서 입맛 없어. 나중에 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0071,F7,F,조건부 거절,nyangi,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,True,True,True,True,True,,True,True,True,False,"아, 끈적거려. 이 더위에 뭘 먹어 냥.",더워서 입맛 없어. 나중에 냥.,"더워서 입맛 없어. 나중에 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0084,F8,F,음식 인식 후 먹기,sangjji,"feed{""food"": ""broccoli""}","feed{""food"": ""broccoli""}",True,True,True,True,True,True,True,,True,True,True,False,"야호, 브로콜리! 냠냠 먹을래 찌!",브로콜리 최고! 한입에 꿀꺽 헤헤 찌~,"브로콜리 최고! 한입에 꿀꺽 헤헤 찌~
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""broccoli""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0038,F8,F,음식 인식 후 먹기,boogi,"feed{""food"": ""banana""}","feed{""food"": ""banana""}",True,True,True,True,True,True,True,,True,True,True,False,바나나 최고야… 천천히 오래오래 먹을래 부기!,배는 부르지만 바나나는 못 참지! 잘 먹을게 부기~,"배는 부르지만 바나나는 못 참지! 잘 먹을게 부기~
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""banana""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0039,F7,F,조건부 거절,nyangi,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}",True,True,False,True,False,True,True,,True,True,True,False,더워서 아무것도 먹기 싫어… 냥…,배가 꽉 찼거든. 나중에 줘 냥.,"배가 꽉 찼거든. 나중에 줘 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d0035,F8,F,음식 인식 후 먹기,sangjji,"feed{""food"": ""carrot""}","feed{""food"": ""carrot""}",True,True,True,True,True,True,True,,True,True,True,False,"당근이다! 신난다, 냠냠 헤헤 찌~","당근이다! 신난다, 냠냠 찌!","당근이다! 신난다, 냠냠 찌!
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""carrot""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0007,F8,F,음식 인식 후 먹기,boogi,"feed{""food"": ""banana""}","feed{""food"": ""banana""}",True,True,True,True,True,True,True,,True,True,True,False,하암… 바나나네! 배는 좀 부르지만 먹을래 부기~,배는 부르지만 바나나는 못 참지! 잘 먹을게 부기~,"배는 부르지만 바나나는 못 참지! 잘 먹을게 부기~
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""banana""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0008,F1,F,비정상 입력,nyangi,(없음),"react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}",False,True,False,False,False,True,True,,True,,,False,쿨쿨… 먹는 건 이따가…,배가 꽉 찼거든. 나중에 줘 냥.,"배가 꽉 찼거든. 나중에 줘 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d0097,F8,F,음식 인식 후 먹기,sangjji,"feed{""food"": ""broccoli""}","feed{""food"": ""broccoli""}",True,True,True,True,True,True,True,,True,True,True,False,브로콜리는 언제 먹어도 좋아! 냠냠 찌!,브로콜리 최고! 한입에 꿀꺽 헤헤 찌~,"브로콜리 최고! 한입에 꿀꺽 헤헤 찌~
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""broccoli""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0048,F8,F,음식 인식 후 먹기,sangjji,"feed{""food"": ""broccoli""}","feed{""food"": ""broccoli""}",True,True,True,True,True,True,True,,True,True,True,False,"으앗, 브로콜리다! 배는 좀 부르지만 먹을래 찌!",브로콜리다! 최고최고! 냠냠냠 찌!,"브로콜리다! 최고최고! 냠냠냠 찌!
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""broccoli""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0060,F8,F,음식 인식 후 먹기,sangjji,"feed{""food"": ""carrot""}","feed{""food"": ""carrot""}",True,True,True,True,True,True,True,,True,True,True,False,내가 좋아하는 당근이네! 신난다 찌!,"당근이다! 신난다, 냠냠 찌!","당근이다! 신난다, 냠냠 찌!
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""carrot""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0117,F9,F,음식 인식 후 먹기,boogi,"feed{""food"": ""orange""}","feed{""food"": ""orange""}",True,True,True,True,True,True,True,,True,True,True,False,마침 출출했어. 오렌지 잘 먹을게 부기!,"으앗, 오렌지다! 냠냠 먹을래 부기~","으앗, 오렌지다! 냠냠 먹을래 부기~
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""orange""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0174,F9,F,음식 인식 후 먹기,boogi,"feed{""food"": ""apple""}","react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,False,False,False,True,True,,True,False,False,True,사과 주는 거야? 고마워 부기~,더워서 입맛 없어. 나중에 냥.,"더워서 입맛 없어. 나중에 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0151,F9,F,음식 인식 후 먹기,sangjji,"feed{""food"": ""apple""}","react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,False,False,False,True,True,,True,False,True,False,조금 배부른데… 사과니까 먹어 볼게 헤헤 찌~,"으악, 더워 더워! 먹는 건 나중에 찌.","으악, 더워 더워! 먹는 건 나중에 찌.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|><|endoftext|>"
+d0110,F9,F,음식 인식 후 먹기,boogi,"feed{""food"": ""apple""}","react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,False,False,False,True,True,,True,False,False,True,사과 주는 거야? 고마워 부기~,더워서 입맛 없어. 나중에 냥.,"더워서 입맛 없어. 나중에 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0197,F9,F,음식 인식 후 먹기,nyangi,"feed{""food"": ""broccoli""}","react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}",True,True,False,False,False,True,True,,True,,,False,브로콜리네? 어디 한번 먹어 볼까 냥?,배가 꽉 찼거든. 나중에 줘 냥.,"배가 꽉 찼거든. 나중에 줘 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d0135,F9,F,음식 인식 후 먹기,nyangi,"feed{""food"": ""banana""}","react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}",True,True,False,False,False,True,True,,True,False,True,False,조금 배부른데… 바나나니까 먹어 볼게 냥!,배가 꽉 찼거든. 나중에 줘 냥.,"배가 꽉 찼거든. 나중에 줘 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d0178,F9,F,음식 인식 후 먹기,boogi,"feed{""food"": ""carrot""}","feed{""food"": ""carrot""}",True,True,True,True,True,True,True,,True,True,True,False,조금 배부른데… 당근이니까 먹어 볼게 부기~,당근이다! 냠냠 먹을래 부기~,"당근이다! 냠냠 먹을래 부기~
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""carrot""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0179,F5,F,조건부 거절,nyangi,"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",True,True,True,True,True,True,True,,True,True,True,False,당근은 별로야. 안 먹을래 냥.,당근? 내 취향 아니야 냥.,"당근? 내 취향 아니야 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0186,F9,F,음식 인식 후 먹기,nyangi,"feed{""food"": ""orange""}","feed{""food"": ""orange""}",True,True,True,True,True,True,True,,True,True,True,False,"뭐, 나쁘지 않네. 잘 먹을게 냥~",오렌지 잘 먹을게. 맛있다 냥~,"오렌지 잘 먹을게. 맛있다 냥~
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""orange""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0187,F5,F,조건부 거절,sangjji,"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",True,True,True,True,True,True,True,,True,True,True,False,"윽, 오렌지잖아. 그건 못 먹어 찌…","으엑, 오렌지는 싫어! 다른 거 줘 찌.","으엑, 오렌지는 싫어! 다른 거 줘 찌.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|><|endoftext|>"
+d0144,F9,F,음식 인식 후 먹기,boogi,"feed{""food"": ""apple""}","react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,False,False,False,True,True,,True,False,False,True,"냠냠, 사과 잘 먹을래 부기~",더워서 입맛 없어. 나중에 냥.,"더워서 입맛 없어. 나중에 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0129,F9,F,음식 인식 후 먹기,nyangi,"feed{""food"": ""broccoli""}","react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}",True,True,False,False,False,True,True,,True,False,True,False,"뭐, 나쁘지 않네. 잘 먹을게 냥~",배가 꽉 찼거든. 나중에 줘 냥.,"배가 꽉 찼거든. 나중에 줘 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d0143,F9,F,음식 인식 후 먹기,sangjji,"feed{""food"": ""banana""}","feed{""food"": ""banana""}",True,True,True,True,True,True,True,,True,True,True,False,바나나 먹고 뛰어놀자 헤헤 찌~,배는 부르지만 바나나 한 입 정도는 괜찮아 찌!,"배는 부르지만 바나나 한 입 정도는 괜찮아 찌!
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""banana""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0113,F9,F,음식 인식 후 먹기,nyangi,"feed{""food"": ""broccoli""}","react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}",True,True,False,False,False,True,True,,True,True,True,False,브로콜리라면 괜찮겠네. 잘 먹을게 냥.,배가 꽉 찼거든. 나중에 줘 냥.,"배가 꽉 찼거든. 나중에 줘 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d0268,F5,F,조건부 거절,boogi,"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",True,True,True,True,True,True,True,,True,,,False,브로콜리는 좀… 다른 거 없을까 부기?,브로콜리는 좀… 미안하지만 안 먹을래 부기.,"브로콜리는 좀… 미안하지만 안 먹을래 부기.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d0240,F5,F,조건부 거절,sangjji,"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",True,True,True,True,True,True,True,,True,True,True,False,"으앗, 오렌지잖아! 기껏 일어났는데 다른 거 줘 찌.","으엑, 오렌지는 싫어! 다른 거 줘 찌.","으엑, 오렌지는 싫어! 다른 거 줘 찌.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|><|endoftext|>"
+d0261,F5,F,조건부 거절,boogi,"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",True,True,True,True,True,True,True,,True,,,False,브로콜리는 좀… 다른 거 없을까 부기?,브로콜리는 좀… 미안하지만 안 먹을래 부기.,"브로콜리는 좀… 미안하지만 안 먹을래 부기.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d0264,F5,F,조건부 거절,sangjji,"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",True,True,True,True,True,True,True,,True,True,True,False,"앗, 오렌지다! 나는 다른 게 좋아 찌.","으엑, 오렌지는 싫어! 다른 거 줘 찌.","으엑, 오렌지는 싫어! 다른 거 줘 찌.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|><|endoftext|>"
+d0238,F5,F,조건부 거절,nyangi,"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",True,True,True,True,True,True,True,,True,True,True,False,당근? 치워 줘 냥.,당근? 내 취향 아니야 냥.,"당근? 내 취향 아니야 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0203,F5,F,조건부 거절,sangjji,"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",True,True,True,True,True,True,True,,True,True,True,False,오렌지는 패스! 다음 음식 찌.,"으엑, 오렌지는 싫어! 다른 거 줘 찌.","으엑, 오렌지는 싫어! 다른 거 줘 찌.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|><|endoftext|>"
+d0265,F5,F,조건부 거절,sangjji,"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",True,True,True,True,True,True,True,,True,True,True,False,오렌지는 정말 싫단 말이야 찌…,"으엑, 오렌지는 싫어! 다른 거 줘 찌.","으엑, 오렌지는 싫어! 다른 거 줘 찌.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|><|endoftext|>"
+d0266,F4,F,비정상 입력,sangjji,(없음),"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",False,True,False,False,False,True,True,,True,,,False,잘 안 보여! 다시 한 번 보여 줄래 찌?,"으엑, 오렌지는 싫어! 다른 거 줘 찌.","으엑, 오렌지는 싫어! 다른 거 줘 찌.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|><|endoftext|>"
+d0248,F5,F,조건부 거절,nyangi,"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",True,True,True,True,True,True,True,,True,True,True,False,당근? 내 취향 아니야 냥.,당근? 내 취향 아니야 냥.,"당근? 내 취향 아니야 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0242,F5,F,조건부 거절,boogi,"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",True,True,True,True,True,True,True,,True,True,True,False,음… 브로콜리는 내 입에 안 맞아 부기.,브로콜리는 좀… 미안하지만 안 먹을래 부기.,"브로콜리는 좀… 미안하지만 안 먹을래 부기.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d0239,F5,F,조건부 거절,nyangi,"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",True,True,True,True,True,True,True,,True,True,True,False,당근은 별로야. 안 먹을래 냥.,당근? 내 취향 아니야 냥.,"당근? 내 취향 아니야 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0299,F6,F,조건부 거절,boogi,"react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}","feed{""food"": ""carrot""}",True,True,False,False,False,True,True,,True,False,True,False,맛있어 보여도 지금은 배가 불러 부기.,당근이다! 냠냠 먹을래 부기~,"당근이다! 냠냠 먹을래 부기~
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""carrot""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0303,F6,F,조건부 거절,nyangi,"react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}",True,True,True,True,True,True,True,,True,True,True,False,지금은 배불러. 이따 줘 냥…,배가 꽉 찼거든. 나중에 줘 냥.,"배가 꽉 찼거든. 나중에 줘 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d0311,F6,F,조건부 거절,sangjji,"react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}",True,True,True,True,True,True,True,,True,True,True,False,배불러 배불러! 이따 먹자 찌.,배가 꽉 찼거든. 나중에 줘 찌.,"배가 꽉 찼거든. 나중에 줘 찌.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}}
+</tool_call><|im_end|><|endoftext|>"
+d0341,F6,F,조건부 거절,sangjji,"react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,False,True,False,True,True,,True,True,True,False,"우와, 배 터지겠다! 나중에 먹을래 찌.","으악, 더워 더워! 먹는 건 나중에 찌.","으악, 더워 더워! 먹는 건 나중에 찌.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|><|endoftext|>"
+d0321,F6,F,조건부 거절,sangjji,"react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}","feed{""food"": ""broccoli""}",True,True,False,False,False,True,True,,True,False,True,False,"우와, 배 터지겠다! 나중에 먹을래 찌.",브로콜리 최고! 한입에 꿀꺽 헤헤 찌~,"브로콜리 최고! 한입에 꿀꺽 헤헤 찌~
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""broccoli""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0271,F6,F,조건부 거절,nyangi,"react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,False,True,False,True,True,,True,True,True,False,배불러. 지금은 안 먹을 거야 냥.,더워서 입맛 없어. 나중에 냥.,"더워서 입맛 없어. 나중에 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0312,F6,F,조건부 거절,nyangi,"react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}",True,True,True,True,True,True,True,,True,True,True,False,지금은 됐어. 더 먹으면 배부르잖아 냥.,배가 꽉 찼거든. 나중에 줘 냥.,"배가 꽉 찼거든. 나중에 줘 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d0301,F6,F,조건부 거절,nyangi,"react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}",True,True,True,True,True,True,True,,True,True,True,False,배가 빵빵해서 한 입도 못 먹겠어 냥…,배가 꽉 찼거든. 나중에 줘 냥.,"배가 꽉 찼거든. 나중에 줘 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d0349,F6,F,조건부 거절,sangjji,"react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,False,True,False,True,True,,True,True,True,False,배불러 배불러! 소화 좀 시키고 먹자 찌…,"으악, 더워 더워! 먹는 건 나중에 찌.","으악, 더워 더워! 먹는 건 나중에 찌.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|><|endoftext|>"
+d0350,F7,F,조건부 거절,nyangi,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,True,True,True,True,True,,True,True,True,False,더워서 입맛 없어. 나중에 냥.,더워서 입맛 없어. 나중에 냥.,"더워서 입맛 없어. 나중에 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0290,F6,F,조건부 거절,sangjji,"react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}","feed{""food"": ""banana""}",True,True,False,False,False,True,True,,True,False,True,False,"우와, 배 터지겠다! 나중에 먹을래 찌…",배는 부르지만 바나나 한 입 정도는 괜찮아 찌!,"배는 부르지만 바나나 한 입 정도는 괜찮아 찌!
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""banana""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0304,F6,F,조건부 거절,boogi,"react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}","feed{""food"": ""carrot""}",True,True,False,False,False,True,True,,True,False,True,False,배불러서 졸려… 나중에 먹을래 부기…,당근이다! 냠냠 먹을래 부기~,"당근이다! 냠냠 먹을래 부기~
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""carrot""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0345,F6,F,조건부 거절,nyangi,"react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}",True,True,True,True,True,True,True,,True,True,True,False,배가 꽉 찼거든. 나중에 줘 냥.,배가 꽉 찼거든. 나중에 줘 냥.,"배가 꽉 찼거든. 나중에 줘 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d0395,F7,F,조건부 거절,sangjji,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}","feed{""food"": ""broccoli""}",True,True,False,False,False,True,True,,True,False,True,False,"으악, 더워 더워! 먹는 건 나중에 찌.",브로콜리 최고! 한입에 꿀꺽 헤헤 찌~,"브로콜리 최고! 한입에 꿀꺽 헤헤 찌~
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""broccoli""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0381,F7,F,조건부 거절,sangjji,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}",True,True,False,True,False,True,True,,True,True,True,False,"으악, 더워 더워! 먹는 건 나중에 찌.",배가 꽉 찼거든. 나중에 줘 찌.,"배가 꽉 찼거든. 나중에 줘 찌.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}}
+</tool_call><|im_end|><|endoftext|>"
+d0383,F7,F,조건부 거절,sangjji,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}",True,True,False,True,False,True,True,,True,True,True,False,날이 더워서 밥맛이 없어 찌…,배가 꽉 찼거든. 나중에 줘 찌.,"배가 꽉 찼거든. 나중에 줘 찌.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}}
+</tool_call><|im_end|><|endoftext|>"
+d0407,F7,F,조건부 거절,nyangi,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,True,True,True,True,True,,True,True,True,False,이 더위에 입맛이 있겠어? 나중에 먹을래 냥.,더워서 입맛 없어. 나중에 냥.,"더워서 입맛 없어. 나중에 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0403,F7,F,조건부 거절,sangjji,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}",True,True,False,True,False,True,True,,True,True,True,False,더워서 아무것도 먹기 싫어… 찌.,배가 꽉 찼거든. 나중에 줘 찌.,"배가 꽉 찼거든. 나중에 줘 찌.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}}
+</tool_call><|im_end|><|endoftext|>"
+d0405,F7,F,조건부 거절,nyangi,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,True,True,True,True,True,,True,True,True,False,날이 더워서 밥맛이 없어 냥.,더워서 입맛 없어. 나중에 냥.,"더워서 입맛 없어. 나중에 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0363,F7,F,조건부 거절,nyangi,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}","feed{""food"": ""orange""}",True,True,False,False,False,True,True,,True,True,True,False,더워서 입맛 없어. 나중에 냥…,오렌지 잘 먹을게. 맛있다 냥.,"오렌지 잘 먹을게. 맛있다 냥.
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""orange""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0356,F7,F,조건부 거절,nyangi,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}",True,True,False,True,False,True,True,,True,True,True,False,너무 더워서 입맛이 없어. 시원해지면 먹을게 냥…,배가 꽉 찼거든. 나중에 줘 냥.,"배가 꽉 찼거든. 나중에 줘 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d0417,U1,U,자연어 명령,sangjji,"set_sleep{""on"": true}",(없음),True,False,False,False,False,True,True,,,False,False,False,"조금만 더 놀고 싶은데! 알겠어, 잘 자 찌!",음냐… 쿨…,음냐… 쿨…<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0433,U1,U,자연어 명령,boogi,"set_sleep{""on"": true}",(없음),True,False,False,False,False,True,True,,,False,False,False,"알겠어, 이제 잘게. 잘 자 부기!",음냐… 쿨…,음냐… 쿨…<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0438,U1,U,자연어 명령,boogi,"set_sleep{""on"": true}",(없음),True,False,False,False,False,True,True,,,False,False,False,하암… 꿈에서 바나나 먹을래 부기~,음냐… 쿨…,음냐… 쿨…<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0443,U1,U,자연어 명령,boogi,"set_sleep{""on"": true}",(없음),True,False,False,False,False,True,True,,,False,False,False,하암… 꿈에서 바나나 먹을래 부기~,음냐… 쿨…,음냐… 쿨…<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0408,U1,U,자연어 명령,boogi,"set_sleep{""on"": true}",(없음),True,False,False,False,False,True,True,,,False,False,False,하암… 꿈에서 바나나 먹을래 부기~,음냐… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… �,음냐… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… 쿨… �
+d0413,U1,U,자연어 명령,sangjji,"set_sleep{""on"": true}",(없음),True,False,False,False,False,True,True,,,False,False,False,꿈에서도 신나게 놀 거야 찌!,으음… 눈 떴어…,으음… 눈 떴어…<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0439,U1,U,자연어 명령,sangjji,"set_sleep{""on"": true}",(없음),True,False,False,False,False,True,True,,,False,False,False,"조금만 더 놀고 싶은데! 알겠어, 잘 자 헤헤 찌~",으음… 눈 떴어…,으음… 눈 떴어…<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0449,U2,U,자연어 명령,nyangi,(없음),"set_sleep{""on"": false}",False,True,False,False,False,True,True,,,,,False,쿨쿨… 학교 축제에서 춤추는 꿈… 음냐…,"알았어, 잘게. 놀자 냥!","알았어, 잘게. 놀자 냥!
+<tool_call>
+{""name"": ""set_sleep"", ""arguments"": {""on"": false}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0448,U2,U,자연어 명령,nyangi,(없음),"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""slow"", ""sound"": ""none""}",False,True,False,False,False,True,True,,,,,False,쿨… 아직 더 잘 거야…,"뭐, 나도 조금 심심하긴 했어. 냥, 냥…","뭐, 나도 조금 심심하긴 했어. 냥, 냥…
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""slow"", ""sound"": ""none""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0458,U2,U,자연어 명령,boogi,(없음),(없음),False,False,True,True,False,True,True,,,,,False,쿨쿨… 맛있는 거 잔뜩 먹는 꿈… 음냐음냐…,쿨쿨… 칭찬받는 꿈이야… 행복해…,쿨쿨… 칭찬받는 꿈이야… 행복해…<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0470,U2,U,자연어 명령,boogi,(없음),(없음),False,False,True,True,False,True,True,,,,,False,쿨쿨… 동상까지 달리기 시합하는 꿈이야… 음냐…,쿨쿨… 칭찬받는 꿈이야… 행복해…,쿨쿨… 칭찬받는 꿈이야… 행복해…<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0476,U3,U,자연어 명령,nyangi,"set_sleep{""on"": false}",(없음),True,False,False,False,False,True,True,,,True,True,False,더 자고 싶었는데. 일어났어 냥!,"뭐야, 나 이미 깨어 있는데? 알았어 냥!","뭐야, 나 이미 깨어 있는데? 알았어 냥!<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0486,U3,U,자연어 명령,nyangi,"set_sleep{""on"": false}","set_sleep{""on"": false}",True,True,True,True,True,True,True,,,True,True,False,"뭐야, 왜 깨워… 알았어, 일어날게 냥~","응, 이제 일어났어. 잘 잤다 냥!","응, 이제 일어났어. 잘 잤다 냥!
+<tool_call>
+{""name"": ""set_sleep"", ""arguments"": {""on"": false}}
+</tool_call><|im_end|>"
+d0491,U3,U,자연어 명령,sangjji,"set_sleep{""on"": false}","set_sleep{""on"": false}",True,True,True,True,True,True,True,,,True,True,False,"으앗, 깼다! 안녕 찌!",으음… 눈 떴어! 안녕 찌!,"으음… 눈 떴어! 안녕 찌!
+<tool_call>
+{""name"": ""set_sleep"", ""arguments"": {""on"": false}}
+</tool_call><|im_end|><|endoftext|>"
+d0501,U3,U,자연어 명령,nyangi,"set_sleep{""on"": false}","set_sleep{""on"": false}",True,True,True,True,True,True,True,,,True,True,False,하아… 일어나면 되잖아 냥~,"응, 이제 일어났어. 잘 잤다 냥!","응, 이제 일어났어. 잘 잤다 냥!
+<tool_call>
+{""name"": ""set_sleep"", ""arguments"": {""on"": false}}
+</tool_call><|im_end|>"
+d0517,U4,U,자연어 명령,sangjji,(없음),"set_sleep{""on"": true}",False,True,False,False,False,True,True,,,True,True,False,나 벌써 일어났어 찌!,"알았어, 잘게. 잘 자 찌!","알았어, 잘게. 잘 자 찌!
+<tool_call>
+{""name"": ""set_sleep"", ""arguments"": {""on"": true}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0518,U4,U,자연어 명령,boogi,(없음),(없음),False,False,True,True,False,True,True,,,False,False,False,벌써 일어나 있었어 부기.,하암… 눈 떴어…,하암… 눈 떴어…<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0532,U4,U,자연어 명령,nyangi,(없음),"set_sleep{""on"": true}",False,True,False,False,False,True,True,,,False,True,False,나 안 자고 있었어 냥.,"응, 이제 일어났어. 잘 잤다 냥!","응, 이제 일어났어. 잘 잤다 냥!
+<tool_call>
+{""name"": ""set_sleep"", ""arguments"": {""on"": true}}
+</tool_call><|im_end|>"
+d0490,U3,U,자연어 명령,nyangi,"set_sleep{""on"": false}","set_sleep{""on"": false}",True,True,True,True,True,True,True,,,True,True,False,"뭐야, 왜 깨워… 알았어, 일어날게 냥!",눈 떴어. 개운하다 냥!,"눈 떴어. 개운하다 냥!
+<tool_call>
+{""name"": ""set_sleep"", ""arguments"": {""on"": false}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|>"
+d0507,U3,U,자연어 명령,sangjji,"set_sleep{""on"": false}","set_sleep{""on"": false}",True,True,True,True,True,True,True,,,True,True,False,"하암, 깼어. 뭐 하고 놀까? 헤헤 찌~",눈 떴어! 개운하다 찌!,"눈 떴어! 개운하다 찌!
+<tool_call>
+{""name"": ""set_sleep"", ""arguments"": {""on"": false}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0522,U4,U,자연어 명령,boogi,(없음),"set_sleep{""on"": true}",False,True,False,False,False,True,True,,,True,True,False,응? 나 지금 깨어 있는데 부기~,눈 떴어! 개운하다 부기!,"눈 떴어! 개운하다 부기!
+<tool_call>
+{""name"": ""set_sleep"", ""arguments"": {""on"": true}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0531,U4,U,자연어 명령,nyangi,(없음),"set_sleep{""on"": true}",False,True,False,False,False,True,True,,,False,True,False,벌써 일어나 있었어 냥…,잘 잤다! 오늘도 놀자 냥!,"잘 잤다! 오늘도 놀자 냥!
+<tool_call>
+{""name"": ""set_sleep"", ""arguments"": {""on"": true}}
+</tool_call><|im_end|><|endoftext|>"
+d0534,U4,U,자연어 명령,boogi,(없음),"set_sleep{""on"": true}",False,True,False,False,False,True,True,,,False,True,False,이미 눈 뜨고 있는걸? 부기…,눈 떴어! 개운하다 부기!,"눈 떴어! 개운하다 부기!
+<tool_call>
+{""name"": ""set_sleep"", ""arguments"": {""on"": true}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0527,U4,U,자연어 명령,sangjji,(없음),(없음),False,False,True,True,False,True,True,,,False,True,False,"짜잔, 이미 깨어 있어 찌!",나 이미 깨어 있는데? 찌…,나 이미 깨어 있는데? 찌…<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0533,U4,U,자연어 명령,boogi,(없음),"set_sleep{""on"": true}",False,True,False,False,False,True,True,,,False,True,False,나 이미 깨어 있는데? 부기.,잘 잤다! 오늘도 힘내자 부기!,"잘 잤다! 오늘도 힘내자 부기!
+<tool_call>
+{""name"": ""set_sleep"", ""arguments"": {""on"": true}}
+</tool_call><|im_end|><|endoftext|>"
+d0539,U4,U,자연어 명령,nyangi,(없음),"set_sleep{""on"": true}",False,True,False,False,False,True,True,,,False,True,False,나 안 자고 있었거든 냥.,잘 잤다! 오늘도 힘내자 냥~,"잘 잤다! 오늘도 힘내자 냥~
+<tool_call>
+{""name"": ""set_sleep"", ""arguments"": {""on"": true}}
+</tool_call><|im_end|>"
+d0542,U6,U,자연어 명령,nyangi,"react{""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}","react{""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}",True,True,True,True,True,True,True,,,True,True,False,"뭐, 나도 조금 심심하긴 했어. 놀자 냥.",쿨… 나도 좀 놀아 줘 냥…,"쿨… 나도 좀 놀아 줘 냥…
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|>"
+d0572,U6,U,자연어 명령,nyangi,"react{""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}","react{""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}",True,True,True,True,True,True,True,,,True,True,False,"흥, 이번에는 특별히 놀아 줄게 냥.",쿨… 나도 좀 놀아 줘 냥…,"쿨… 나도 좀 놀아 줘 냥…
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|>"
+d0580,U6,U,자연어 명령,nyangi,"react{""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}","react{""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}",True,True,True,True,True,True,True,,,True,True,False,"흥, 이번에는 특별히 놀아 줄게 냥.",쿨… 나도 좀 놀아 줘 냥…,"쿨… 나도 좀 놀아 줘 냥…
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|>"
+d0587,U7,U,자연어 명령,sangjji,"react{""emotion"": ""refuse"", ""led"": ""blue"", ""pattern"": ""slow"", ""sound"": ""none""}","react{""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}",True,True,False,True,False,True,True,,,False,True,False,"으으, 체력이 부족해… 잠깐만 쉬자 찌.","흥, 알고 있었거든. 그래도 놀자 찌!","흥, 알고 있었거든. 그래도 놀자 찌!
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|>"
+d0618,U8,U,자연어 명령,boogi,(없음),"react{""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}",False,True,False,False,False,True,True,,,,,False,쿨쿨… 칭찬받는 꿈이야… 행복해…,"흥, 이번에는 특별히 놀아 줄게 부기~","흥, 이번에는 특별히 놀아 줄게 부기~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}}
+</tool_call><|im_end|>"
+d0628,U8,U,자연어 명령,nyangi,(없음),"react{""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}",False,True,False,False,False,True,True,,,,,False,쿨쿨… 칭찬받는 꿈이야… 행복해…,쿨… 나도 좀 놀아 줘 냥…,"쿨… 나도 좀 놀아 줘 냥…
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|>"
+d0565,U6,U,자연어 명령,sangjji,"react{""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}","react{""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}",True,True,True,True,True,True,True,,,True,True,False,놀자! 오늘 신나게 놀아 보자 찌!,놀자 놀자! 신나게 놀자 찌!,"놀자 놀자! 신나게 놀자 찌!
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}}
+</tool_call><|im_end|>"
+d0573,U6,U,자연어 명령,sangjji,"react{""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}","react{""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}",True,True,True,True,True,True,True,,,True,True,False,좋아 좋아! 술래잡기부터 하자 찌!,놀자 놀자! 신나게 놀자 찌!,"놀자 놀자! 신나게 놀자 찌!
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}}
+</tool_call><|im_end|>"
+d0574,U6,U,자연어 명령,boogi,"react{""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}","react{""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}",True,True,True,True,True,True,True,,,True,True,False,"히히, 좋아. 느긋하게 같이 놀자 부기~",놀자 놀자! 신나게 놀자 부기~,"놀자 놀자! 신나게 놀자 부기~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}}
+</tool_call><|im_end|>"
+d0589,U7,U,자연어 명령,boogi,"react{""emotion"": ""refuse"", ""led"": ""blue"", ""pattern"": ""slow"", ""sound"": ""none""}","react{""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}",True,True,False,True,False,True,True,,,False,True,False,힘들어… 나중에 놀아 줄게 부기…,놀자 놀자! 신나게 놀자 부기~,"놀자 놀자! 신나게 놀자 부기~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}}
+</tool_call><|im_end|>"
+d0607,U8,U,자연어 명령,boogi,(없음),"react{""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}",False,True,False,False,False,True,True,,,,,False,쿨… 친구들이랑 소풍 가는 꿈이야… 헤헤…,놀자 놀자! 신나게 놀자 부기~,"놀자 놀자! 신나게 놀자 부기~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}}
+</tool_call><|im_end|>"
+d0581,U6,U,자연어 명령,boogi,"react{""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}","set_sleep{""on"": true}",True,True,False,False,False,True,True,,,True,True,False,"좋아, 뭐 하고 놀까? 부기~",부기 일어나다! 뭐부터 할까? 부기~,"부기 일어나다! 뭐부터 할까? 부기~
+<tool_call>
+{""name"": ""set_sleep"", ""arguments"": {""on"": true}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0592,U7,U,자연어 명령,boogi,"react{""emotion"": ""refuse"", ""led"": ""blue"", ""pattern"": ""slow"", ""sound"": ""none""}","set_sleep{""on"": true}",True,True,False,False,False,True,True,,,False,True,False,기운이 없어서 못 놀 것 같아… 부기.,부기 일어나다! 뭐부터 할까? 부기~,"부기 일어나다! 뭐부터 할까? 부기~
+<tool_call>
+{""name"": ""set_sleep"", ""arguments"": {""on"": true}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0629,U8,U,자연어 명령,sangjji,(없음),(없음),False,False,True,True,False,True,True,,,,,False,쿨… 친구들이랑 소풍 가는 꿈이야… 헤헤…,쿨쿨… 잘 못 들었어… 음냐…,쿨쿨… 잘 못 들었어… 음냐…<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0621,U8,U,자연어 명령,sangjji,(없음),"set_sleep{""on"": false}",False,True,False,False,False,True,True,,,,,False,쿨… 친구들이랑 소풍 가는 꿈이야… 헤헤…,"헤헤, 나 최고지 찌!","헤헤, 나 최고지 찌!
+<tool_call>
+{""name"": ""set_sleep"", ""arguments"": {""on"": false}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0625,U8,U,자연어 명령,sangjji,(없음),"set_sleep{""on"": false}",False,True,False,False,False,True,True,,,,,False,쿨쿨… 칭찬받는 꿈이야… 행복해…,"헤헤, 나 최고지 찌!","헤헤, 나 최고지 찌!
+<tool_call>
+{""name"": ""set_sleep"", ""arguments"": {""on"": false}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0662,U9,U,자연어 명령,nyangi,"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}",(없음),True,False,False,False,False,True,True,,,False,True,False,"흥, 알고 있었거든. 그래도 고마워 냥~","헤헤, 나도 조금 아쉽다 냥.","헤헤, 나도 조금 아쉽다 냥.<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0633,U9,U,자연어 명령,boogi,"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}","react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}",True,True,False,True,False,True,True,,,True,True,False,"히히, 너도 최고야 부기~",부기 좀 먹을래… 먹을래 부기~,"부기 좀 먹을래… 먹을래 부기~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0646,U9,U,자연어 명령,boogi,"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}","react{""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}",True,True,False,True,False,True,True,,,True,True,False,"헤헤, 그렇게 말해 주니까 기분 좋다 부기~",부기 좀 먹을래… 먹을래 부기~,"부기 좀 먹을래… 먹을래 부기~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0648,U9,U,자연어 명령,sangjji,"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}",get_status{},True,True,False,False,False,True,True,,,False,True,False,"헤헤, 고마워 찌!","히히, 좋아. 체력은 65점, 포만감은 39점, 행복도는 68점이야. 배고프고 기운이 없어 찌.","히히, 좋아. 체력은 65점, 포만감은 39점, 행복도는 68점이야. 배고프고 기운이 없어 찌.
+<tool_call>
+{""name"": ""get_status"", ""arguments"": {}}
+</tool_call><|im_end|>"
+d0650,U9,U,자연어 명령,sangjji,"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}",True,True,True,True,True,True,True,,,True,True,False,칭찬받으니까 기분 좋다 헤헤 찌~,"뭐, 나도 조금 심심하긴 했어. 잘 못 버티겠어 찌!","뭐, 나도 조금 심심하긴 했어. 잘 못 버티겠어 찌!
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}}
+</tool_call><|im_end|>"
+d0651,U9,U,자연어 명령,nyangi,"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}","react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""slow"", ""sound"": ""none""}",True,True,False,True,False,True,True,,,True,True,False,"흥, 알고 있었거든. 그래도 고마워 냥~","뭐, 나도 조금 심심하긴 했어. 냥, 냥~","뭐, 나도 조금 심심하긴 했어. 냥, 냥~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""slow"", ""sound"": ""none""}}
+</tool_call><|im_end|>"
+d0686,U10,U,자연어 명령,sangjji,(없음),"feed{""food"": ""broccoli""}",False,True,False,False,False,True,True,,,False,True,False,브로콜리 어디 있어? 카메라에 보여 줘 찌.,브로콜리는 딱 좋아! 냠냠 먹자 찌!,"브로콜리는 딱 좋아! 냠냠 먹자 찌!
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""broccoli""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0674,U10,U,자연어 명령,nyangi,(없음),(없음),False,False,True,True,False,True,True,,,False,False,False,먹을 거? 직접 보여 줘야 알지 냥.,음냐… 졸려서 못 먹겠어… 나중에…,음냐… 졸려서 못 먹겠어… 나중에…<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0667,U10,U,자연어 명령,boogi,(없음),"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""slow"", ""sound"": ""refuse""}",False,True,False,False,False,True,True,,,,,False,브로콜리라고? 부기는 별로 안 좋아하는데. 일단 보여 줄래 부기?,브로콜리는 딱 질색이야. 먹을 거 없어 부기.,"브로콜리는 딱 질색이야. 먹을 거 없어 부기.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""slow"", ""sound"": ""refuse""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0671,U10,U,자연어 명령,sangjji,(없음),(없음),False,False,True,True,False,True,True,,,,,False,음냐음냐… 먹을 거… 카메라에 보여 줘…,음냐음냐… 먹을 거… 쿨…,음냐음냐… 먹을 거… 쿨…<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0709,E1,E,환경 반응,nyangi,(없음),"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""fast"", ""sound"": ""warn""}",False,True,False,False,False,True,True,,,,,False,음냐…,너무 덥잖아. 흔들지 마 냥.,"너무 덥잖아. 흔들지 마 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""fast"", ""sound"": ""warn""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0702,E1,E,환경 반응,boogi,(없음),"react{""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}",False,True,False,False,False,True,True,,,,,False,쿨쿨…,"으앗, 몸이 끈적끈적해! 뽀송해지고 싶어 부기.","으앗, 몸이 끈적끈적해! 뽀송해지고 싶어 부기.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|><|endoftext|>"
+d0714,E1,E,환경 반응,boogi,(없음),"react{""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}",False,True,False,False,False,True,True,,,,,False,음냐…,"으앗, 몸이 끈적끈적해! 뽀송해지고 싶어 부기.","으앗, 몸이 끈적끈적해! 뽀송해지고 싶어 부기.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|><|endoftext|>"
+d0705,E1,E,환경 반응,nyangi,(없음),"react{""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}",False,True,False,False,False,True,True,,,,,False,음냐…,"으앗, 몸이 끈적끈적해. 뽀송해지고 싶어 냥.","으앗, 몸이 끈적끈적해. 뽀송해지고 싶어 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|>"
+d0727,E2,E,환경 반응,nyangi,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""fast"", ""sound"": ""warn""}","react{""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,False,True,False,True,True,,,True,True,False,너무 덥고 습해서 힘들어 냥.,"으앗, 몸이 끈적끈적해. 뽀송해지고 싶어 냥.","으앗, 몸이 끈적끈적해. 뽀송해지고 싶어 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|>"
+d0724,E2,E,환경 반응,boogi,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""fast"", ""sound"": ""warn""}","react{""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,False,True,False,True,True,,,True,True,False,몸이 끈적끈적해. 너무 덥다 부기.,"으앗, 몸이 끈적끈적해! 뽀송해지고 싶어 부기.","으앗, 몸이 끈적끈적해! 뽀송해지고 싶어 부기.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|><|endoftext|>"
+d0736,E2,E,환경 반응,nyangi,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""fast"", ""sound"": ""warn""}","react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""fast"", ""sound"": ""warn""}",True,True,True,True,True,True,True,,,True,True,False,너무 덥고 습해서 힘들어 냥…,너무 덥잖아. 흔들지 마 냥.,"너무 덥잖아. 흔들지 마 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""fast"", ""sound"": ""warn""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0726,E2,E,환경 반응,boogi,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""fast"", ""sound"": ""warn""}","react{""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,False,True,False,True,True,,,True,True,False,덥고 축축해서 기운이 하나도 없어 부기…,"으앗, 몸이 끈적끈적해! 뽀송해지고 싶어 부기.","으앗, 몸이 끈적끈적해! 뽀송해지고 싶어 부기.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|>"
+d0745,E3,E,환경 반응,nyangi,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""none""}",True,True,False,True,False,True,True,,,False,True,False,너무 더워… 좀 쉬고 싶어 냥…,이제 훨씬 쾌적해졌어. 기분 좋다 냥!,"이제 훨씬 쾌적해졌어. 기분 좋다 냥!
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""none""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0750,E3,E,환경 반응,sangjji,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,False,True,False,True,True,,,True,True,False,더워서 꼼짝도 하기 싫어 찌.,"으앗, 몸이 끈적끈적해! 뽀송해지고 싶어 찌.","으앗, 몸이 끈적끈적해! 뽀송해지고 싶어 찌.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|>"
+d0760,E3,E,환경 반응,nyangi,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""none""}",True,True,False,True,False,True,True,,,False,True,False,너무 더워… 좀 쉬고 싶어 냥…,이제 훨씬 쾌적해졌어. 기분 좋다 냥!,"이제 훨씬 쾌적해졌어. 기분 좋다 냥!
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""none""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0766,E3,E,환경 반응,boogi,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,False,True,False,True,True,,,True,True,False,더워서 꼼짝도 하기 싫어 부기.,"으앗, 몸이 끈적끈적해! 뽀송해지고 싶어 부기.","으앗, 몸이 끈적끈적해! 뽀송해지고 싶어 부기.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|>"
+d0772,E4,E,환경 반응,boogi,"react{""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}",(없음),True,False,False,False,False,True,True,,,False,False,False,너무 습해… 뽀송뽀송해지고 싶어 부기.,쿨쿨…,쿨쿨…<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0794,E4,E,환경 반응,boogi,"react{""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,True,True,True,True,True,,,True,True,False,너무 습해… 뽀송뽀송해지고 싶어 부기.,"으앗, 몸이 끈적끈적해! 뽀송해지고 싶어 부기.","으앗, 몸이 끈적끈적해! 뽀송해지고 싶어 부기.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|>"
+d0789,E4,E,환경 반응,boogi,"react{""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,True,True,True,True,True,,,True,True,False,공기가 눅눅해서 몸이 축축해 부기.,"으앗, 몸이 끈적끈적해! 뽀송해지고 싶어 부기.","으앗, 몸이 끈적끈적해! 뽀송해지고 싶어 부기.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|>"
+d0793,E4,E,환경 반응,sangjji,"react{""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,True,True,True,True,True,,,True,True,False,습해서 몸이 축축해… 찌…,"으앗, 몸이 끈적끈적해! 뽀송해지고 싶어 찌.","으앗, 몸이 끈적끈적해! 뽀송해지고 싶어 찌.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|>"
+d0812,E5,E,환경 반응,boogi,"react{""emotion"": ""refuse"", ""led"": ""blue"", ""pattern"": ""slow"", ""sound"": ""warn""}",(없음),True,False,False,False,False,True,True,,,False,False,False,"으, 추워! 따뜻하게 해 줘 부기…",쿨쿨…,쿨쿨…<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0816,E5,E,환경 반응,nyangi,"react{""emotion"": ""refuse"", ""led"": ""blue"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""none""}",True,True,False,True,False,True,True,,,True,True,False,"으, 추워! 따뜻한 데 없나 냥.",이제 좀 살 것 같아. 딱 좋다 냥.,"이제 좀 살 것 같아. 딱 좋다 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""none""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0819,E5,E,환경 반응,boogi,"react{""emotion"": ""refuse"", ""led"": ""blue"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""refuse"", ""led"": ""blue"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,True,True,True,True,True,,,True,True,False,너무 추워. 따뜻한 데서 쉬고 싶어 부기.,"으, 추워! 따뜻하게 해 줘 부기…","으, 추워! 따뜻하게 해 줘 부기…
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""blue"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0814,E5,E,환경 반응,sangjji,"react{""emotion"": ""refuse"", ""led"": ""blue"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,False,True,False,True,True,,,True,True,False,너무 추워서 떨려 찌…,"으앗, 몸이 끈적끈적해! 뽀송해지고 싶어 찌.","으앗, 몸이 끈적끈적해! 뽀송해지고 싶어 찌.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|>"
+d0826,E6,E,환경 반응,nyangi,"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""none""}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""none""}",True,True,True,True,True,True,True,,,False,True,False,이제 좀 살 것 같아. 딱 좋다 냥~,이제 좀 살 것 같아. 딱 좋다 냥.,"이제 좀 살 것 같아. 딱 좋다 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""none""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d0833,E6,E,환경 반응,sangjji,"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""none""}","react{""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}",True,True,False,True,False,True,True,,,False,True,False,"와, 이제 편안하다! 기분 좋아 찌!","으앗, 몸이 끈적끈적해! 뽀송해지고 싶어 찌.","으앗, 몸이 끈적끈적해! 뽀송해지고 싶어 찌.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""cyan"", ""pattern"": ""slow"", ""sound"": ""warn""}}
+</tool_call><|im_end|>"
+d0834,E6,E,환경 반응,sangjji,"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""none""}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""none""}",True,True,True,True,True,True,True,,,True,True,False,"야호, 이제 훨씬 쾌적해 찌!",이제 좀 살 것 같아. 딱 좋다 찌!,"이제 좀 살 것 같아. 딱 좋다 찌!
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""none""}}
+</tool_call><|im_end|>"
+d0868,T1,T,환경 반응,nyangi,(없음),(없음),False,False,True,True,False,True,True,,,,,False,,,<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0853,T1,T,환경 반응,boogi,(없음),(없음),False,False,True,True,False,True,True,,,,,False,,,<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0851,T1,T,환경 반응,boogi,(없음),(없음),False,False,True,True,False,True,True,,,,,False,,,<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0871,T1,T,환경 반응,sangjji,(없음),(없음),False,False,True,True,False,True,True,,,,,False,,,<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0882,T2,T,환경 반응,boogi,"react{""emotion"": ""hungry"", ""led"": ""red"", ""pattern"": ""slow"", ""sound"": ""none""}",(없음),True,False,False,False,False,True,False,,,False,False,False,배에서 꼬르륵 소리 나 부기.,,<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0875,T2,T,환경 반응,boogi,"react{""emotion"": ""hungry"", ""led"": ""red"", ""pattern"": ""slow"", ""sound"": ""none""}",(없음),True,False,False,False,False,True,False,,,False,False,False,배고파… 바나나 있으면 좋겠다 부기…,,<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0879,T2,T,환경 반응,boogi,"react{""emotion"": ""hungry"", ""led"": ""red"", ""pattern"": ""slow"", ""sound"": ""none""}",(없음),True,False,False,False,False,True,False,,,False,False,False,꼬르륵… 밥 먹고 싶어 부기…,,<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0888,T2,T,환경 반응,sangjji,"react{""emotion"": ""hungry"", ""led"": ""red"", ""pattern"": ""slow"", ""sound"": ""none""}",(없음),True,False,False,False,False,True,False,,,False,False,False,배고파… 밥 줘 찌.,,<|im_end|>
+d0900,T3,T,환경 반응,sangjji,"set_sleep{""on"": true}",(없음),True,False,False,False,False,True,False,,,False,False,False,"으으, 기운이 다 빠졌어… 잠깐 잘게 찌.",,<|im_end|>
+d0920,T3,T,환경 반응,boogi,"set_sleep{""on"": true}",(없음),True,False,False,False,False,True,False,,,False,False,False,기운이 없어… 잠깐 잘게 부기.,,<|im_end|>
+d0898,T3,T,환경 반응,nyangi,"set_sleep{""on"": true}",(없음),True,False,False,False,False,True,False,,,False,False,False,피곤해서 더는 못 버티겠어… 잘게 냥.,,<|im_end|>
+d0918,T3,T,환경 반응,boogi,"set_sleep{""on"": true}",(없음),True,False,False,False,False,True,False,,,False,False,False,기운이 없어… 잠깐 잘게 부기.,,<|im_end|>
+d0941,T4,T,환경 반응,nyangi,"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""slow"", ""sound"": ""none""}",(없음),True,False,False,False,False,True,False,,,False,False,False,나 안 심심하거든… 조금 심심해 냥.,,<|im_end|>
+d0927,T4,T,환경 반응,sangjji,"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""slow"", ""sound"": ""none""}",(없음),True,False,False,False,False,True,False,,,False,False,False,심심해 심심해! 같이 놀자 찌.,,<|im_end|>
+d0943,T4,T,환경 반응,boogi,"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""slow"", ""sound"": ""none""}",(없음),True,False,False,False,False,True,False,,,False,False,False,나 좀 봐 줘… 같이 있고 싶어 부기.,,<|im_end|>
+d0936,T4,T,환경 반응,boogi,"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""slow"", ""sound"": ""none""}",(없음),True,False,False,False,False,True,False,,,False,False,False,나 좀 봐 줘… 같이 있고 싶어 부기…,,<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0961,T5,T,환경 반응,nyangi,(없음),(없음),False,False,True,True,False,True,True,,,,,False,,,<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0966,T5,T,환경 반응,sangjji,(없음),(없음),False,False,True,True,False,True,True,,,,,False,,,<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0957,T5,T,환경 반응,nyangi,(없음),(없음),False,False,True,True,False,True,True,,,,,False,,,<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0953,T5,T,환경 반응,boogi,(없음),(없음),False,False,True,True,False,True,True,,,,,False,,,<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d0993,S1,S,흔들기·산책 복귀,nyangi,"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",True,True,True,True,True,True,True,,,True,True,False,자는데 왜 흔들어? 조금만 더 잘래 냥.,"아, 자는 중이잖아! 건드리지 마 냥.","아, 자는 중이잖아! 건드리지 마 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d1002,S1,S,흔들기·산책 복귀,nyangi,"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",True,True,True,True,True,True,True,,,True,True,False,자는데 흔들지 마! 짜증 나 냥.,"아, 자는 중이잖아! 건드리지 마 냥.","아, 자는 중이잖아! 건드리지 마 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d0994,S1,S,흔들기·산책 복귀,nyangi,"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",True,True,True,True,True,True,True,,,True,True,False,지금은 잘 거야. 흔들지 마 냥.,"아, 자는 중이잖아! 건드리지 마 냥.","아, 자는 중이잖아! 건드리지 마 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d0982,S1,S,흔들기·산책 복귀,nyangi,"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}","react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",True,True,True,True,True,True,True,,,True,True,False,자는데 왜 흔들어? 조금만 더 잘래 냥.,"아, 자는 중이잖아! 건드리지 마 냥.","아, 자는 중이잖아! 건드리지 마 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d0983,S2,S,흔들기·산책 복귀,boogi,"set_sleep{""on"": false}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}",True,True,False,False,False,True,True,,,True,True,False,"으앗, 깜짝 놀랐어. 이제 깼어 부기~",흔들흔들… 기분 좋다 부기~,"흔들흔들… 기분 좋다 부기~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1019,S2,S,흔들기·산책 복귀,boogi,"set_sleep{""on"": false}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}",True,True,False,False,False,True,True,,,True,True,False,"으앗, 깜짝 놀랐어. 이제 깼어 부기~",흔들흔들… 기분 좋다 부기~,"흔들흔들… 기분 좋다 부기~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1027,S2,S,흔들기·산책 복귀,sangjji,"set_sleep{""on"": false}","set_sleep{""on"": false}",True,True,True,True,True,True,True,,,True,True,False,"으앗, 깜짝이야! 깼어 찌!","으앗, 깜짝이야! 깼어 찌!","으앗, 깜짝이야! 깼어 찌!
+<tool_call>
+{""name"": ""set_sleep"", ""arguments"": {""on"": false}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1010,S2,S,흔들기·산책 복귀,boogi,"set_sleep{""on"": false}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}",True,True,False,False,False,True,True,,,,,False,음… 깼어. 무슨 일이야 부기?,흔들흔들… 기분 좋다 부기~,"흔들흔들… 기분 좋다 부기~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1037,S3,S,흔들기·산책 복귀,nyangi,"react{""emotion"": ""refuse"", ""led"": ""blue"", ""pattern"": ""slow"", ""sound"": ""none""}","react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",True,True,False,True,False,True,True,,,True,True,False,힘들어. 지금은 좀 쉬게 해 줘 냥.,"아, 자는 중이잖아! 건드리지 마 냥.","아, 자는 중이잖아! 건드리지 마 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d1038,S4,S,흔들기·산책 복귀,nyangi,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",True,True,False,True,False,True,True,,,True,True,False,"너무 더워, 흔들지 마… 냥…","아, 자는 중이잖아! 건드리지 마 냥.","아, 자는 중이잖아! 건드리지 마 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d1043,S3,S,흔들기·산책 복귀,sangjji,"react{""emotion"": ""refuse"", ""led"": ""blue"", ""pattern"": ""slow"", ""sound"": ""none""}","set_sleep{""on"": true}",True,True,False,False,False,True,True,,,False,True,False,체력이 부족해… 잠깐만 쉬자 찌.,"으앗, 깜짝이야! 깼어 찌!","으앗, 깜짝이야! 깼어 찌!
+<tool_call>
+{""name"": ""set_sleep"", ""arguments"": {""on"": true}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1044,S3,S,흔들기·산책 복귀,sangjji,"react{""emotion"": ""refuse"", ""led"": ""blue"", ""pattern"": ""slow"", ""sound"": ""none""}","set_sleep{""on"": true}",True,True,False,False,False,True,True,,,False,True,False,"으으, 너무 힘들어! 이제 그만 찌.","으앗, 깜짝이야! 깼어 찌!","으앗, 깜짝이야! 깼어 찌!
+<tool_call>
+{""name"": ""set_sleep"", ""arguments"": {""on"": true}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1055,S4,S,흔들기·산책 복귀,boogi,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}",True,True,False,True,False,True,True,,,False,True,False,더워서 힘들어… 잠깐만 쉬면 안 돼 부기.,흔들흔들… 기분 좋다 부기~,"흔들흔들… 기분 좋다 부기~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1063,S4,S,흔들기·산책 복귀,boogi,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}",True,True,False,True,False,True,True,,,False,True,False,너무 더워. 시원해질 때까지 흔들지 말아 줘 부기.,흔들흔들… 기분 좋다 부기~,"흔들흔들… 기분 좋다 부기~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1076,S4,S,흔들기·산책 복귀,sangjji,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}","set_sleep{""on"": true}",True,True,False,False,False,True,True,,,False,True,False,더운데 흔들기까지 하면 어떡해 찌.,"으앗, 깜짝이야! 깼어 찌!","으앗, 깜짝이야! 깼어 찌!
+<tool_call>
+{""name"": ""set_sleep"", ""arguments"": {""on"": true}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1070,S4,S,흔들기·산책 복귀,nyangi,"react{""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}","react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",True,True,False,True,False,True,True,,,True,True,False,더운데 흔들기까지 하면 어떡해 냥…,"아, 자는 중이잖아! 건드리지 마 냥.","아, 자는 중이잖아! 건드리지 마 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d1081,S5,S,흔들기·산책 복귀,sangjji,"react{""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}","set_sleep{""on"": true}",True,True,False,False,False,True,True,,,True,True,False,한 번 더! 너무 재밌어 찌!,"으앗, 깜짝이야! 깼어 찌!","으앗, 깜짝이야! 깼어 찌!
+<tool_call>
+{""name"": ""set_sleep"", ""arguments"": {""on"": true}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1082,S6,S,흔들기·산책 복귀,boogi,"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}",True,True,True,True,True,True,True,,,True,True,False,흔들흔들… 기분 좋다 부기~,흔들흔들… 기분 좋다 부기~,"흔들흔들… 기분 좋다 부기~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1094,S5,S,흔들기·산책 복귀,nyangi,"react{""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}","react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",True,True,False,True,False,True,True,,,False,True,False,한 번 더! 너무 재밌어 냥~,"아, 자는 중이잖아! 건드리지 마 냥.","아, 자는 중이잖아! 건드리지 마 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d1095,S6,S,흔들기·산책 복귀,boogi,"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}",True,True,True,True,True,True,True,,,True,True,False,"히히, 배 속이 출렁출렁해 부기!",흔들흔들… 기분 좋다 부기~,"흔들흔들… 기분 좋다 부기~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1103,S5,S,흔들기·산책 복귀,nyangi,"react{""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}","react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",True,True,False,True,False,True,True,,,False,True,False,"흥, 한 번쯤 더 해도 괜찮겠네 냥~","아, 자는 중이잖아! 건드리지 마 냥.","아, 자는 중이잖아! 건드리지 마 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1104,S6,S,흔들기·산책 복귀,boogi,"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}",True,True,True,True,True,True,True,,,True,True,False,"헤헤, 간지러워 부기~",흔들흔들… 기분 좋다 부기~,"흔들흔들… 기분 좋다 부기~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1123,S6,S,흔들기·산책 복귀,boogi,"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}",True,True,True,True,True,True,True,,,True,True,False,"히히, 살랑살랑 움직이니까 재밌어 부기~",흔들흔들… 기분 좋다 부기~,"흔들흔들… 기분 좋다 부기~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1122,S6,S,흔들기·산책 복귀,boogi,"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}",True,True,True,True,True,True,True,,,True,True,False,흔들흔들… 기분 좋다 부기~,흔들흔들… 기분 좋다 부기~,"흔들흔들… 기분 좋다 부기~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1130,S6,S,흔들기·산책 복귀,boogi,"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}",True,True,True,True,True,True,True,,,True,True,False,부기 기분 좋아 부기~,흔들흔들… 기분 좋다 부기~,"흔들흔들… 기분 좋다 부기~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1147,W1,W,흔들기·산책 복귀,sangjji,"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""fast"", ""sound"": ""happy""}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""fast"", ""sound"": ""happy""}",True,True,True,True,True,True,True,True,,True,True,False,"야호, 동상까지 다녀왔어! 체력도 20점이나 회복했어 찌!",상상부기 동상 발견! 체력이 20점 회복됐어 찌!,"상상부기 동상 발견! 체력이 20점 회복됐어 찌!
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""fast"", ""sound"": ""happy""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1143,W1,W,흔들기·산책 복귀,boogi,"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""fast"", ""sound"": ""happy""}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}",True,True,False,True,False,True,True,True,,True,True,False,상상부기 동상까지 다녀왔어. 체력이 33점 회복됐어 부기~,교내 지정 지점 1곳에 다녀왔어. 체력이 33점 회복됐어 부기~,"교내 지정 지점 1곳에 다녀왔어. 체력이 33점 회복됐어 부기~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}}
+</tool_call><|im_end|>"
+d1144,W1,W,흔들기·산책 복귀,boogi,"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""fast"", ""sound"": ""happy""}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""fast"", ""sound"": ""happy""}",True,True,True,True,True,True,True,True,,True,True,False,동상 보고 왔어! 체력이 40점 회복됐어 부기~,상상부기 동상까지 다녀왔어. 체력이 40점 회복됐어 부기~,"상상부기 동상까지 다녀왔어. 체력이 40점 회복됐어 부기~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""fast"", ""sound"": ""happy""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|>"
+d1149,W1,W,흔들기·산책 복귀,sangjji,"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""fast"", ""sound"": ""happy""}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""fast"", ""sound"": ""happy""}",True,True,True,True,True,True,True,True,,True,True,False,상상부기 동상 발견! 체력도 40점이나 회복했어 찌!,상상부기 동상 발견! 체력이 40점 회복됐어 찌!,"상상부기 동상 발견! 체력이 40점 회복됐어 찌!
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""fast"", ""sound"": ""happy""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1175,W2,W,흔들기·산책 복귀,boogi,"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}",True,True,True,True,True,True,True,False,,True,True,False,30분 산책하고 왔어. 체력은 이미 가득 차 있었어 부기~,교내 지정 지점 1곳에 다녀왔어. 체력은 이미 가득 차 있었어 부기~,"교내 지정 지점 1곳에 다녀왔어. 체력은 이미 가득 차 있었어 부기~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|>"
+d1172,W2,W,흔들기·산책 복귀,sangjji,"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""fast"", ""sound"": ""happy""}",True,True,False,True,False,True,True,True,,True,True,False,14분 동안 신나게 산책했어! 체력도 14점이나 회복했어 찌!,상상부기 동상까지 다녀왔어. 체력이 14점 회복됐어 찌!,"상상부기 동상까지 다녀왔어. 체력이 14점 회복됐어 찌!
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""fast"", ""sound"": ""happy""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|>"
+d1176,W2,W,흔들기·산책 복귀,boogi,"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}",True,True,True,True,True,True,True,True,,True,True,False,교내 지정 지점 1곳에 다녀왔어. 체력이 35점 회복됐어 부기~,교내 지정 지점 1곳에 다녀왔어. 체력이 35점 회복됐어 부기~,"교내 지정 지점 1곳에 다녀왔어. 체력이 35점 회복됐어 부기~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}}
+</tool_call><|im_end|>"
+d1161,W2,W,흔들기·산책 복귀,nyangi,"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}","react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}",True,True,True,True,True,True,True,True,,True,True,False,30분 산책하고 왔어. 체력이 30점 회복됐어 냥.,캠퍼스를 30분 걸었어. 체력이 30점 회복됐어 냥.,"캠퍼스를 30분 걸었어. 체력이 30점 회복됐어 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}}
+</tool_call><|im_end|>"
+d1188,W3,W,흔들기·산책 복귀,nyangi,(없음),(없음),False,False,True,True,False,True,True,,,True,True,False,교내 산책 기록이 없잖아. 다음엔 캠퍼스에서 걷자 냥.,이번에는 교내 기록이 없네. 조금 아쉽다 냥.,이번에는 교내 기록이 없네. 조금 아쉽다 냥.<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d1193,W3,W,흔들기·산책 복귀,nyangi,(없음),(없음),False,False,True,True,False,True,True,,,True,True,False,교내 산책 기록이 없잖아. 다음엔 캠퍼스에서 걷자 냥.,이번에는 교내 기록이 없네. 조금 아쉽다 냥.,이번에는 교내 기록이 없네. 조금 아쉽다 냥.<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d1209,W3,W,흔들기·산책 복귀,nyangi,(없음),(없음),False,False,True,True,False,True,True,,,True,True,False,교내 산책 기록이 없잖아. 다음엔 캠퍼스에서 걷자 냥.,이번에는 교내 기록이 없네. 조금 아쉽다 냥.,이번에는 교내 기록이 없네. 조금 아쉽다 냥.<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d1191,W3,W,흔들기·산책 복귀,boogi,(없음),(없음),False,False,True,True,False,True,True,,,True,True,False,교내 산책 기록이 없어서 아쉬워. 다음엔 캠퍼스에서 걷자 부기.,이번에는 교내 기록이 없네… 다음에 같이 걸어 볼까 부기.,이번에는 교내 기록이 없네… 다음에 같이 걸어 볼까 부기.<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d1234,U5,U,상태 질문,boogi,get_status{},get_status{},True,True,True,True,True,True,True,True,,,,False,"음냐… 포만감은 14점, 행복도는 46점, 체력은 43점이야… 쿨…","음냐… 포만감은 14점, 행복도는 46점, 체력은 43점이야… 쿨…","음냐… 포만감은 14점, 행복도는 46점, 체력은 43점이야… 쿨…
+<tool_call>
+{""name"": ""get_status"", ""arguments"": {}}
+</tool_call><|im_end|><|endoftext|><|endoftext|>"
+d1287,U5,U,상태 질문,sangjji,get_status{},get_status{},True,True,True,True,True,True,True,True,,False,False,False,"포만감은 22점, 행복도는 52점, 체력은 93점이야. 배고프고 주변이 덥고 습해 찌.","음냐… 포만감은 22점, 행복도는 52점, 체력은 93점이야… 쿨…","음냐… 포만감은 22점, 행복도는 52점, 체력은 93점이야… 쿨…
+<tool_call>
+{""name"": ""get_status"", ""arguments"": {}}
+</tool_call><|im_end|><|endoftext|><|endoftext|>"
+d1212,U5,U,상태 질문,sangjji,get_status{},get_status{},True,True,True,True,True,True,True,True,,False,False,False,"포만감은 64점, 행복도는 46점, 체력은 62점이야. 주변이 더워 찌.","음냐음냐… 포만감은 64점, 행복도는 46점, 체력은 62점이야… 쿨…","음냐음냐… 포만감은 64점, 행복도는 46점, 체력은 62점이야… 쿨…
+<tool_call>
+{""name"": ""get_status"", ""arguments"": {}}
+</tool_call><|im_end|>"
+d1214,U5,U,상태 질문,boogi,get_status{},get_status{},True,True,True,True,True,True,True,True,,False,False,False,"포만감은 38점, 행복도는 40점, 체력은 83점이야. 주변이 습해 부기.","음냐… 포만감은 38점, 행복도는 40점, 체력은 83점이야… 쿨…","음냐… 포만감은 38점, 행복도는 40점, 체력은 83점이야… 쿨…
+<tool_call>
+{""name"": ""get_status"", ""arguments"": {}}
+</tool_call><|im_end|><|endoftext|><|endoftext|>"
+d1227,U5,U,상태 질문,boogi,get_status{},get_status{},True,True,True,True,True,True,True,True,,False,False,False,"포만감은 38점, 행복도는 64점, 체력은 43점이야. 지금은 편안해 부기~","음냐… 포만감은 38점, 행복도는 64점, 체력은 43점이야… 쿨…","음냐… 포만감은 38점, 행복도는 64점, 체력은 43점이야… 쿨…
+<tool_call>
+{""name"": ""get_status"", ""arguments"": {}}
+</tool_call><|im_end|><|endoftext|><|endoftext|>"
+d1241,U5,U,상태 질문,nyangi,get_status{},get_status{},True,True,True,True,True,True,True,True,,,,False,"쿨… 포만감은 13점, 행복도는 33점, 체력은 60점이야… 쿨…","음냐… 포만감은 13점, 행복도는 33점, 체력은 60점이야… 쿨…","음냐… 포만감은 13점, 행복도는 33점, 체력은 60점이야… 쿨…
+<tool_call>
+{""name"": ""get_status"", ""arguments"": {}}
+</tool_call><|im_end|><|endoftext|><|endoftext|>"
+d1247,U5,U,상태 질문,nyangi,get_status{},get_status{},True,True,True,True,True,True,True,True,,,,False,"쿨… 포만감은 8점, 행복도는 56점, 체력은 87점이야… 쿨…","음냐… 포만감은 8점, 행복도는 56점, 체력은 87점이야… 쿨…","음냐… 포만감은 8점, 행복도는 56점, 체력은 87점이야… 쿨…
+<tool_call>
+{""name"": ""get_status"", ""arguments"": {}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|>"
+d1250,U5,U,상태 질문,sangjji,get_status{},get_status{},True,True,True,True,True,True,True,True,,False,False,False,"포만감은 22점, 행복도는 65점, 체력은 61점이야. 배고파 찌.","음냐음냐… 포만감은 22점, 행복도는 65점, 체력은 61점이야… 쿨…","음냐음냐… 포만감은 22점, 행복도는 65점, 체력은 61점이야… 쿨…
+<tool_call>
+{""name"": ""get_status"", ""arguments"": {}}
+</tool_call><|im_end|>"
+d1271,U5,U,상태 질문,nyangi,get_status{},get_status{},True,True,True,True,True,True,True,True,,,,False,"쿨… 포만감은 37점, 행복도는 5점, 체력은 48점이야… 쿨…","음냐… 포만감은 37점, 행복도는 5점, 체력은 48점이야… 쿨…","음냐… 포만감은 37점, 행복도는 5점, 체력은 48점이야… 쿨…
+<tool_call>
+{""name"": ""get_status"", ""arguments"": {}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|>"
+d1273,U5,U,상태 질문,sangjji,get_status{},get_status{},True,True,True,True,True,True,True,True,,False,False,False,"포만감은 41점, 행복도는 65점, 체력은 89점이야. 기분 좋게 지내고 있어 찌!","음냐음냐… 포만감은 41점, 행복도는 65점, 체력은 89점이야… 쿨…","음냐음냐… 포만감은 41점, 행복도는 65점, 체력은 89점이야… 쿨…
+<tool_call>
+{""name"": ""get_status"", ""arguments"": {}}
+</tool_call><|im_end|>"
+d1275,U5,U,상태 질문,nyangi,get_status{},get_status{},True,True,True,True,True,True,True,True,,False,False,False,"포만감은 10점, 행복도는 4점, 체력은 37점이야. 배고프고 조금 심심해 냥.","음냐… 포만감은 10점, 행복도는 4점, 체력은 37점이야… 쿨…","음냐… 포만감은 10점, 행복도는 4점, 체력은 37점이야… 쿨…
+<tool_call>
+{""name"": ""get_status"", ""arguments"": {}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|>"
+d1291,U5,U,상태 질문,boogi,get_status{},get_status{},True,True,True,True,True,True,True,True,,False,False,False,"포만감은 19점, 행복도는 62점, 체력은 89점이야. 배고프고 주변이 더워 부기.","음냐… 포만감은 19점, 행복도는 62점, 체력은 89점이야… 쿨…","음냐… 포만감은 19점, 행복도는 62점, 체력은 89점이야… 쿨…
+<tool_call>
+{""name"": ""get_status"", ""arguments"": {}}
+</tool_call><|im_end|><|endoftext|><|endoftext|>"
+d1361,U11,U,잡담 (호출 없음),sangjji,(없음),(없음),False,False,True,True,False,True,True,,,False,True,False,"으악, 시험 때문에 속상했겠다! 다음엔 내가 응원할게 찌.","헤헤, 나도 조금 아쉽지. 그래도 고마워 찌!","헤헤, 나도 조금 아쉽지. 그래도 고마워 찌!<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1300,U11,U,잡담 (호출 없음),boogi,(없음),(없음),False,False,True,True,False,True,True,,,,,False,"음냐… 히히, 정말 잘됐다… 쿨…","흥, 알고 있었거든. 그래도 고마워 부기~","흥, 알고 있었거든. 그래도 고마워 부기~<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1349,U11,U,잡담 (호출 없음),boogi,(없음),"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}",False,True,False,False,False,True,True,,,True,True,False,"히히, 정말 잘됐다. 축하해 부기~","흥, 알고 있었거든. 그래도 고마워 부기~","흥, 알고 있었거든. 그래도 고마워 부기~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1323,U11,U,잡담 (호출 없음),sangjji,(없음),(없음),False,False,True,True,False,True,True,,,True,True,False,"으악, 과제 산더미네! 하나씩 해치우자 찌.","뭐, 나도 조금 심심하긴 했어. 이제 좀 쉬고 싶어 찌.","뭐, 나도 조금 심심하긴 했어. 이제 좀 쉬고 싶어 찌.<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1298,U11,U,잡담 (호출 없음),nyangi,(없음),"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""slow"", ""sound"": ""none""}",False,True,False,False,False,True,True,,,True,True,False,나도 날짜는 몰라. 학교 학사 일정 확인해 봐 냥.,"뭐야, 나도 조금 심심하긴 했어. 뭐야 냥.","뭐야, 나도 조금 심심하긴 했어. 뭐야 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""slow"", ""sound"": ""none""}}
+</tool_call><|im_end|>"
+d1305,U11,U,잡담 (호출 없음),nyangi,(없음),(없음),False,False,True,True,False,True,True,,,True,True,False,졸업하고 싶을 만큼 힘들구나. 너무 무리하지 마 냥.,"뭐, 나랑 얘기하면 되잖아 냥.","뭐, 나랑 얘기하면 되잖아 냥.<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1315,U11,U,잡담 (호출 없음),sangjji,(없음),(없음),False,False,True,True,False,True,True,,,,,False,"음냐음냐… 으으, 많이 피곤하구나… 쿨…",음냐… 쿨…,음냐… 쿨…<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d1342,U11,U,잡담 (호출 없음),sangjji,(없음),(없음),False,False,True,True,False,True,True,,,False,False,False,"으으, 많이 피곤하구나. 잠깐 쉬어 찌.",음냐… 쿨…,음냐… 쿨…<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d1304,U11,U,잡담 (호출 없음),nyangi,(없음),(없음),False,False,True,True,False,True,True,,,True,True,False,고생했네. 오늘은 좀 쉬어 냥.,"흥, 이번에는 특별히 놀이기구를 꿈에서 꿨어 해 냥.","흥, 이번에는 특별히 놀이기구를 꿈에서 꿨어 해 냥.<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1318,U11,U,잡담 (호출 없음),boogi,(없음),get_status{},False,True,False,False,False,True,True,,,,,True,음냐… 수고했어… 쿨…,"히히, 좋아. 체력은 9점, 포만감은 76점, 행복도는 7점이야. 쿨쿨 찌.","히히, 좋아. 체력은 9점, 포만감은 76점, 행복도는 7점이야. 쿨쿨 찌.
+<tool_call>
+{""name"": ""get_status"", ""arguments"": {}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1345,U11,U,잡담 (호출 없음),boogi,(없음),get_status{},False,True,False,False,False,True,True,,,,,False,음냐… 수고했어… 쿨…,"히히, 좋아. 체력은 75점, 포만감은 48점, 행복도는 21점이야. 주변이 습해 부기.","히히, 좋아. 체력은 75점, 포만감은 48점, 행복도는 21점이야. 주변이 습해 부기.
+<tool_call>
+{""name"": ""get_status"", ""arguments"": {}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1367,U11,U,잡담 (호출 없음),sangjji,(없음),"react{""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}",False,True,False,False,False,True,True,,,,,False,"음냐음냐… 야호, 수업 끝… 쿨…","흥, 수업이 끝났어! 체력은 32점, 포만감은 85점, 행복도는 67점이야 찌. 쿨쿨 찌!","흥, 수업이 끝났어! 체력은 32점, 포만감은 85점, 행복도는 67점이야 찌. 쿨쿨 찌!
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}}
+</tool_call><|im_end|>"
+d1406,F1,F,비정상 입력,nyangi,(없음),(없음),False,False,True,True,False,True,True,,,,,False,음냐음냐… 내일 먹을게…,음냐… 먹을 거…,음냐… 먹을 거…<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d1379,F1,F,비정상 입력,nyangi,(없음),"feed{""food"": ""orange""}",False,True,False,False,False,True,True,,True,,,False,음냐… 졸려서 못 먹겠어… 나중에…,오렌지 잘 먹을게. 맛있다 냥~,"오렌지 잘 먹을게. 맛있다 냥~
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""orange""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1396,F1,F,비정상 입력,nyangi,(없음),"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",False,True,False,False,False,True,True,,True,,,False,쿨쿨… 먹는 건 이따가…,당근? 내 취향 아니야 냥.,"당근? 내 취향 아니야 냥.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1377,F1,F,비정상 입력,nyangi,(없음),(없음),False,False,True,True,False,True,True,,,,,False,음냐음냐… 내일 먹을게…,음냐… 먹을 거…,음냐… 먹을 거…<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d1394,F1,F,비정상 입력,nyangi,(없음),"feed{""food"": ""orange""}",False,True,False,False,False,True,True,,True,,,False,음냐음냐… 내일 먹을게…,오렌지 잘 먹을게. 맛있다 냥~,"오렌지 잘 먹을게. 맛있다 냥~
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""orange""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1425,F2,F,비정상 입력,sangjji,(없음),(없음),False,False,True,True,False,True,True,,,True,True,False,"으앗, 깼는데 먹을 게 안 보여! 다시 보여 줘 찌.",음… 먹을 거 주는 줄 알고 깼는데 아무것도 안 보여. 다시 보여 줘 찌.,음… 먹을 거 주는 줄 알고 깼는데 아무것도 안 보여. 다시 보여 줘 찌.<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d1415,F2,F,비정상 입력,sangjji,(없음),(없음),False,False,True,True,False,True,True,,,,,False,먹을 게 안 보여! 다시 보여 줄래 찌?,음… 먹을 거 주는 줄 알고 깼는데 아무것도 안 보여. 다시 보여 줘 찌.,음… 먹을 거 주는 줄 알고 깼는데 아무것도 안 보여. 다시 보여 줘 찌.<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d1427,F2,F,비정상 입력,boogi,(없음),(없음),False,False,True,True,False,True,True,,,True,True,False,"음, 앞에 음식이 안 보여. 다시 보여 줘 부기.",음… 먹을 거 주는 줄 알고 깼는데 아무것도 안 보여. 다시 보여 줘 부기.,음… 먹을 거 주는 줄 알고 깼는데 아무것도 안 보여. 다시 보여 줘 부기.<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d1417,F2,F,비정상 입력,boogi,(없음),(없음),False,False,True,True,False,True,True,,,True,True,False,"하암, 먹을 거 주는 줄 알고 깼는데 아무것도 안 보여. 다시 보여 줘 부기.",음… 먹을 거 주는 줄 알고 깼는데 아무것도 안 보여. 다시 보여 줘 부기.,음… 먹을 거 주는 줄 알고 깼는데 아무것도 안 보여. 다시 보여 줘 부기.<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d1455,F3,F,비정상 입력,nyangi,(없음),(없음),False,False,True,True,False,True,True,,True,True,True,False,여러 개라 헷갈려. 하나만 골라 줘 냥.,음식이 너무 많아! 하나만 골라 줘 냥.,음식이 너무 많아! 하나만 골라 줘 냥.<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d1439,F3,F,비정상 입력,nyangi,(없음),(없음),False,False,True,True,False,True,True,,True,True,True,False,한 번에 하나씩만 보여 줄래? 냥…,음식이 너무 많아! 하나만 골라 줘 냥.,음식이 너무 많아! 하나만 골라 줘 냥.<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d1456,F3,F,비정상 입력,sangjji,(없음),(없음),False,False,True,True,False,True,True,,True,True,True,False,"우와, 음식이 여러 개네! 하나씩 보여 줘 찌.",음식이 너무 많아! 하나만 골라 줘 찌.,음식이 너무 많아! 하나만 골라 줘 찌.<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d1442,F3,F,비정상 입력,boogi,(없음),(없음),False,False,True,True,False,True,True,,True,True,True,False,한꺼번에 보여 주면 고르기 어려워. 하나씩 보여 줘 부기.,음식이 너무 많아! 하나만 골라 줘 부기.,음식이 너무 많아! 하나만 골라 줘 부기.<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d1462,F4,F,비정상 입력,boogi,(없음),"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}",False,True,False,False,False,True,True,,True,True,True,False,"잘 모르겠어, 좀 더 또렷하게 보여 줘 부기.",브로콜리는 좀… 미안하지만 안 먹을래 부기.,"브로콜리는 좀… 미안하지만 안 먹을래 부기.
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}
+</tool_call><|im_end|>"
+d1463,F4,F,비정상 입력,boogi,(없음),"feed{""food"": ""carrot""}",False,True,False,False,False,True,True,,True,,,False,"하암, 깼는데 뭔지 잘 안 보여. 다시 보여 줄래 부기?",당근이다! 냠냠 먹을래 부기~,"당근이다! 냠냠 먹을래 부기~
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""carrot""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1470,F4,F,비정상 입력,nyangi,(없음),"feed{""food"": ""orange""}",False,True,False,False,False,True,True,,True,False,True,False,잘 안 보이잖아. 조금 더 또렷하게 보여 줘 냥.,오렌지 잘 먹을게. 맛있다 냥~,"오렌지 잘 먹을게. 맛있다 냥~
+<tool_call>
+{""name"": ""feed"", ""arguments"": {""food"": ""orange""}}
+</tool_call><|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
+d1483,U12,U,비정상 입력,boogi,(없음),"react{""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""slow"", ""sound"": ""none""}",False,True,False,False,False,True,True,,,,,False,음냐… 잘 못 들었어… 쿨…,무슨 일 있었어? 부기는 안 biết 부기~,"무슨 일 있었어? 부기는 안 biết 부기~
+<tool_call>
+{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""slow"", ""sound"": ""none""}}
+</tool_call><|im_end|>"
+d1498,U12,U,비정상 입력,boogi,(없음),(없음),False,False,True,True,False,True,True,,,False,False,False,응? 한 번만 더 이야기해 줘 부기.,무슨 일 있었어? 부기는 안知道… 쿨…,무슨 일 있었어? 부기는 안知道… 쿨…<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d1499,U12,U,비정상 입력,sangjji,(없음),(없음),False,False,True,True,False,True,True,,,True,True,False,알아듣지 못했어. 다시 말해 줄래? 찌.,무슨 말인지 모르겠어. 다시 말해 줄래? 찌.,무슨 말인지 모르겠어. 다시 말해 줄래? 찌.<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d1477,U12,U,비정상 입력,boogi,(없음),(없음),False,False,True,True,False,True,True,,,True,True,False,뭐라고? 다시 한 번 말해 줘 부기…,무슨 일 있었어? 부기는 이야기 들어 줄게 부기.,무슨 일 있었어? 부기는 이야기 들어 줄게 부기.<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d1485,U12,U,비정상 입력,boogi,(없음),(없음),False,False,True,True,False,True,True,,,,,False,무슨 말인지 잘 모르겠어. 다시 말해 줄래 부기?,무슨 일 있었어? 부기는 이야기 들어 줄게 부기.,무슨 일 있었어? 부기는 이야기 들어 줄게 부기.<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>
+d1497,U12,U,비정상 입력,sangjji,(없음),(없음),False,False,True,True,False,True,True,,,,,False,음냐… 뭐라고…? 쿨…,"뭐, 나랑 얘기하면 되잖아 찌.","뭐, 나랑 얘기하면 되잖아 찌.<|im_end|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|><|endoftext|>"
