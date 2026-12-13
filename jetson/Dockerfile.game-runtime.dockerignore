@@ -11,3 +11,17 @@
 !simulator/ble_codec.py
 !simulator/jetson/
 !simulator/jetson/mqtt_output.py
+
+!jetson/ai_bridge.py
+!llm/
+!llm/runtime.py
+!llm/guard.py
+!llm/hints.py
+!llm/thresholds.py
+!llm/models.json
+!llm/llm_tools.json
+!llm/fallback_lines.json
+!llm/system_prompt_exp01.txt
+!llm/system_prompt_exp03.txt
+!llm/data_gen/
+!llm/data_gen/rules.py

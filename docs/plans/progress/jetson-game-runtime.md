@@ -44,3 +44,12 @@ Jetson Orin Nano에서 Arduino 이벤트를 처리하고 SQLite에 게임 상태
 - Arduino 게임 코어의 재우기 제한을 확인해 Jetson의 재우기 처리와 수면 시작 기록을 연결했다. 중복 입력에서는 시작 기록과 깨우기 보상을 각각 한 번만 반영한다.
 - 별도 D-Bus에서 실제 Bleak 1.1.1 Linux 백엔드와 Arduino의 `Device`를 연결했다. 미등록 장치 거절, 검색, 연결, 두 Notify 특성 구독, 응답 있는 Write, STATE·재우기·깨우기, 산책 정산, ACTION의 실행 ACK 유실, 재연결 후 같은 ACTION의 재실행 방지, 산책 재전송의 중복 정산 방지가 통과했다.
 - 이 검증은 실제 제품의 무선·암호화·지연과 Arduino의 보드 부팅·TFT·GPIO를 측정하지 않는다. 실물 펌웨어의 부팅 진입점, GATT peripheral과 연결 보안은 [Arduino 계획](arduino-device-firmware.md)에 남아 있다.
+
+## Nano AI 연결 후속 패치 (실기 검증 전)
+
+- [x] 선택형 FEED→Vision HTTP→LLMRuntime/Guard→기존 BLE ACK 및 DB/MQTT 연동 코드 작성. 환경·흔들기·산책 복귀는 별도 플래그로 추가.
+- [x] 가상 Nano/HTTP를 이용한 신규 20건, 기존 pytest 39건, AI bridge 17건, Vision 입력 4건 및 Guard 자체 검증 통과.
+- [ ] 실제 Jetson 이미지 빌드 및 GPU 추론, 카메라, BLE 장치/효과 매핑과 지연 검증. 기존 런타임 검증은 현재 제작 환경의 bleak 미설치로 전체 실행 불가.
+- [ ] 웹 자연어 명령 큐 및 정기 점검 연동.
+
+실행 및 검증 절차: [Nano AI 실행 가이드](../../NANO_AI_RUNBOOK.md).

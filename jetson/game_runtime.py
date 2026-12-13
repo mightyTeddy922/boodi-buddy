@@ -64,7 +64,8 @@ def timeout_setting(name: str) -> float:
 
 
 async def run(store: RuntimeStore, ids: CommandIds, transport: BluezTransport, mqtt: MqttOutput,
-              places: dict[int, str], ack_timeout: float, vision: VisionClient | None = None) -> None:
+              places: dict[int, str], ack_timeout: float, vision: VisionClient | None = None,
+              ai=None, ai_extra_events: bool = False, env_cooldown: float = 60.0) -> None:
     loop = asyncio.get_running_loop()
     stop = asyncio.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
@@ -89,7 +90,8 @@ async def run(store: RuntimeStore, ids: CommandIds, transport: BluezTransport, m
 
     try:
         while not stop.is_set():
-            session = GameSession(store, ids, places, ack_timeout, mqtt.publish, log, detect if vision else None)
+            session = GameSession(store, ids, places, ack_timeout, mqtt.publish, log, detect if vision else None,
+                                  ai, ai_extra_events, env_cooldown)
 
             def ready() -> None:
                 status["arduino_connected"] = True
@@ -138,7 +140,8 @@ def main() -> None:
     try:
         if os.environ.get("APP_ENV") not in {"development", "test", "production"}:
             raise ValueError("APP_ENV 값은 development, test, production 중 하나여야 합니다.")
-        store = RuntimeStore(Path("/app/data/sqlite/boodi.db"))
+        database = Path("/app/data/sqlite/boodi.db")
+        store = RuntimeStore(database)
         transport = BluezTransport(os.environ["JETSON_BLE_ADDRESS"].upper(),
                                    os.environ.get("JETSON_BLE_ADAPTER", "hci0"),
                                    timeout_setting("JETSON_BLE_CONNECT_SECONDS"),
@@ -146,7 +149,26 @@ def main() -> None:
         ack_timeout: float = timeout_setting("JETSON_BLE_ACK_SECONDS")
         vision: VisionClient | None = None
         if os.environ.get("JETSON_VISION_BUDGET_SECONDS"):
-            vision = VisionClient(timeout_setting("JETSON_VISION_BUDGET_SECONDS") + 1)
+            vision = VisionClient(timeout_setting("JETSON_VISION_BUDGET_SECONDS") + 1,
+                                  os.environ.get("JETSON_VISION_HOST", "vision"),
+                                  int(os.environ.get("JETSON_VISION_PORT", "8080")))
+        ai = None
+        ai_extra_events = os.environ.get("JETSON_AI_EXTRA_EVENTS", "0") == "1"
+        env_cooldown = 60.0
+        if os.environ.get("JETSON_AI_ENABLED", "0") == "1":
+            if vision is None:
+                raise ValueError("AI 모드에는 JETSON_VISION_BUDGET_SECONDS 설정이 필요합니다.")
+            from jetson.ai_bridge import AIEventBridge
+            from llm.runtime import LLMRuntime
+            runtime = LLMRuntime(version=os.environ.get("JETSON_LLM_VERSION") or None,
+                                 url=os.environ.get("JETSON_LLM_URL", "http://host.docker.internal:8081"),
+                                 timeout=timeout_setting("JETSON_LLM_TIMEOUT_SECONDS"))
+            ai = AIEventBridge(database, runtime,
+                               allow_degraded=os.environ.get("JETSON_AI_ALLOW_DEGRADED", "0") == "1")
+            if ai_extra_events:
+                env_cooldown = timeout_setting("JETSON_AI_ENV_COOLDOWN_SECONDS")
+            log("ai_enabled", "success", "AI 런타임 활성화", model=runtime.version,
+                extra_events=ai_extra_events, allow_degraded=ai.allow_degraded)
         places: dict[int, str] = place_mapping(os.environ.get("JETSON_PLACE_CODES", ""))
         broker: str = os.environ["JETSON_MQTT_HOST"]
         if not broker:
@@ -158,7 +180,7 @@ def main() -> None:
                               host=broker, client_prefix="boodi-jetson",
                               system={"online": True, "arduino_connected": False})
             try:
-                asyncio.run(run(store, ids, transport, mqtt, places, ack_timeout, vision))
+                asyncio.run(run(store, ids, transport, mqtt, places, ack_timeout, vision, ai, ai_extra_events, env_cooldown))
             finally:
                 mqtt.close()
     except (KeyError, OSError, OverflowError, ValueError, sqlite3.Error) as error:

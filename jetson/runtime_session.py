@@ -2,6 +2,8 @@
 
 import asyncio
 import sqlite3
+from time import monotonic
+from uuid import uuid4
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Literal
 
@@ -21,7 +23,8 @@ Outcome = Literal["success", "failed", "unknown"]
 class GameSession:
     def __init__(self, store: RuntimeStore, ids: CommandIds, places: dict[int, str],
                  ack_timeout: float, publish: Publish, log: Log,
-                 detect: Callable[[], Awaitable[VisionResult | None]] | None = None) -> None:
+                 detect: Callable[[], Awaitable[VisionResult | None]] | None = None,
+                 ai=None, ai_extra_events: bool = False, env_cooldown: float = 60.0) -> None:
         self._store: RuntimeStore = store
         self._ids: CommandIds = ids
         self._places: dict[int, str] = places
@@ -34,6 +37,12 @@ class GameSession:
         self._sequence: int | None = None
         self._waiting: tuple[int, asyncio.Future[int | None]] | None = None
         self._walk_pending = False
+        self._ai = ai
+        self._ai_extra_events = ai_extra_events
+        self._env_cooldown = env_cooldown
+        self._env_signature = None
+        self._env_last_ai = float("-inf")
+        self._session_id = uuid4().hex
         self.closed: bool = False
         self.connected: bool = False
         self.environment: dict[str, float] | None = None
@@ -122,20 +131,70 @@ class GameSession:
         text: str = await asyncio.to_thread(self._store.finish_action, event_id, kind, outcome, vision)
         self._publish("boodi/chat/out", {"event_id": event_id, "text": text})
 
+    async def _ai_event(self, write, event: str, sequence: int | str, **data) -> None:
+        """동기 AI/SQLite를 워커에서, BLE Write·ACK는 원래 이벤트 루프에서 처리한다.
+
+        run()은 완료까지 다음 게임 이벤트를 꺼내지 않는다. EXEC_ACK는 receive_event에서
+        즉시 처리하므로 교착하지 않는다. 종료 시에도 워커가 끝날 때까지 새 세션을 시작하지 않는다.
+        """
+        if self.closed or self._ai is None:
+            return
+        loop = asyncio.get_running_loop()
+
+        async def command(code, args):
+            if self.closed:
+                return {"status": "unknown", "cmd_id": None}
+            command_id = await asyncio.to_thread(self._ids.next)
+            outcome = await self._command(write, code, args, command_id=command_id)
+            if code == CommandCode.STATE and outcome != "success":
+                self.close()  # 재연결 시 DB에서 확정된 상태를 다시 동기화
+            return {"status": outcome, "cmd_id": command_id}
+
+        def send(code, args):
+            return asyncio.run_coroutine_threadsafe(command(code, args), loop).result()
+
+        # MQTT 발행도 기존 런타임과 같은 이벤트 루프에서 처리한다.
+        def publish(topic, payload):
+            loop.call_soon_threadsafe(self._publish, topic, payload)
+
+        worker = asyncio.create_task(asyncio.to_thread(
+            self._ai.run_event, f"nano-{self._session_id}-{event}-{sequence}-{uuid4().hex}", event, send,
+            environment=self.environment, walking=self._walk_pending,
+            publish=publish, is_active=lambda: not self.closed, **data))
+        try:
+            rec = await asyncio.shield(worker)
+        except asyncio.CancelledError:
+            self.close()
+            await asyncio.gather(worker, return_exceptions=True)
+            raise
+        self._log("ai_event", "success" if rec.get("db_status") == "success" else "failure",
+                  "AI 이벤트 처리 결과", event_id=rec.get("event_id"),
+                  validation_status=rec.get("validation_status"), execution_status=rec.get("db_status"),
+                  expected_rule=rec.get("expected_rule"), latency_ms=rec.get("latency_ms"))
+
     async def _feed(self, write: Callable[[bytes], Awaitable[None]], pet: Pet, sequence: int) -> None:
         self.vision = None
         result: VisionResult | None = None
+        input_error = None
         if self._detect is not None:
             try:
                 result = await self._detect()
             except VisionUnavailable:
+                input_error = "vision_unavailable"
                 self._log("vision_unavailable", "failure", "음식 인식 서비스에서 응답을 받지 못했습니다.")
         if self.closed:
             return
-        self.vision = result
-        if result is not None:
-            self._publish("boodi/ai/vision", result.payload())
-        await self._action(write, pet, sequence, "feed", (5, 2, 2), result)
+        # 기존 웹/상태 파일은 확정된 단일 음식만 표시한다. Guard에는 multiple/person도 전달한다.
+        self.vision = result if result is not None and result.confirmed else None
+        if self.vision is not None:
+            self._publish("boodi/ai/vision", self.vision.payload())
+        if self._ai is not None:
+            if self._detect is None:
+                input_error = "vision_not_configured"
+            await self._ai_event(write, "food_seen", sequence,
+                                 vision=result.detection_payload() if result else None, input_error=input_error)
+        else:
+            await self._action(write, pet, sequence, "feed", (5, 2, 2), self.vision)
 
     async def _event(self, write: Callable[[bytes], Awaitable[None]], code: EventCode,
                      args: tuple[int, ...], sequence: int) -> None:
@@ -146,9 +205,26 @@ class GameSession:
             environment: dict[str, float] = {"temp": args[0] / 10, "humidity": args[1] / 10}
             self.environment = environment
             self._publish("boodi/sensor/env", environment)
+            if self._ai is not None and self._ai_extra_events and not self._walk_pending:
+                from llm import thresholds as T
+                signature = (environment["temp"] >= T.HOT_TEMP, environment["humidity"] >= T.HUMID,
+                             environment["temp"] <= T.COLD_TEMP)
+                if self._env_signature is None:
+                    self._env_signature = signature  # 초기 센서 수신은 환경 변화가 아니다.
+                elif signature != self._env_signature and monotonic() - self._env_last_ai >= self._env_cooldown:
+                    self._env_signature = signature
+                    self._env_last_ai = monotonic()
+                    await self._ai_event(write, "env_change", sequence)
         elif code == EventCode.SHAKE:
             pet: Pet | None = await asyncio.to_thread(self._store.shake)
-            if pet is not None:
+            if self._ai is not None and self._ai_extra_events and not self._walk_pending:
+                # 기존 흔들기 보상(+5, 깨어 있을 때만)은 엔진이 소유한다.
+                if pet is not None:
+                    self._publish("boodi/pet/state", pet.mqtt_state())
+                    if not await self._sync(write, pet):
+                        return
+                await self._ai_event(write, "shake", sequence)
+            elif pet is not None:
                 self._publish("boodi/pet/state", pet.mqtt_state())
                 try:
                     await self._action(write, pet, sequence, "shake", (6, 0, 0))
@@ -157,7 +233,10 @@ class GameSession:
                         await self._sync(write, pet)
         elif args == (MenuId.FEED,):
             current: Pet = await asyncio.to_thread(self._store.state)
-            if not current.sleeping:
+            if self._ai is not None:
+                if not self._walk_pending:
+                    await self._feed(write, current, sequence)
+            elif not current.sleeping:
                 await self._feed(write, current, sequence)
         elif args == (MenuId.WAKE,):
             awake: Pet = await asyncio.to_thread(self._store.wake)
@@ -199,7 +278,12 @@ class GameSession:
         else:
             self._walk_pending = False
             if pet is not None:
-                await self._sync(write, await asyncio.to_thread(self._store.state))
+                if await self._sync(write, await asyncio.to_thread(self._store.state)):
+                    if self._ai is not None and self._ai_extra_events:
+                        await self._ai_event(write, "walk_return", session_id,
+                                             walk={"session_id": session_id, "campus_minutes": summary.minutes,
+                                                   "places": list(places), "hp_gain": gain},
+                                             pre_walk_energy=pet.energy - gain)
 
     async def run(self, write: Callable[[bytes], Awaitable[None]], ready: Callable[[], None]) -> None:
         pet: Pet = await asyncio.to_thread(self._store.state)
