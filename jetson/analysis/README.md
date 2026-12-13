@@ -12,8 +12,8 @@
 | 4 | 실제 실행 결과를 설명하는 능력 | 행동·이유·말투 일치, 재호출, 거짓 성공 보고 | [exp04 보고 검사](#exp04) |
 | 5 | YOLO26n 추론 최적화 | mAP50, mAP50–95, AP50, 지연, FPS | [4개 구성 비교](results/yolo/20261214-043021-precision-556679/metrics.csv) 및 [TensorRT FP16 선정](results/yolo/20261214-043021-precision-556679/decision.csv) |
 | 6 | 보드 자원 사용량 | RAM 최대, 평균 입력 전력, GPU 사용률과 온도 | [선정 모델 자원](results/llm/20261214-035511-exp03-q8-first-test-638504/resources.json) |
-| 7 | 센서 입력부터 보고까지 | 단계별 평균·p50·p95, 장치 확인 비율 | [기존 처리 기록의 일부 단계](results/trace/20261214-034937-audit-579973/partial.csv). 전체 응답 실물 반복 시험은 남았다. |
-| 8 | 병목과 Roofline | 생성 시간 비중, 레이어 시간, 연산 집약도, GFLOP/s | [TensorRT FP16 레이어 분석](results/roofline/20261214-043322-yolo26n_fp16-448353/layers.png). DRAM 카운터 미측정 |
+| 7 | 센서 입력과 행동·보고 | 단계별 시간, 응답 수, 센서 결합 | [실물 사례 및 밥 주기 재생 20건](bottleneck/README.md), [온습도 입력 비교](bottleneck/fusion/pairs.csv). 실물 밥 주기 반복 시험은 남았다. |
+| 8 | 병목과 Roofline | 생성 시간 비중, 레이어 시간, 연산 집약도, GFLOP/s | [출력 길이와 합성곱 97개](bottleneck/models.png), [집계와 측정 한계](bottleneck/README.md). DRAM 전송량은 미측정 |
 
 ## 1. 데이터와 1차 학습
 

@@ -12,7 +12,7 @@ def elapsed(t):
     return (perf_counter() - t) * 1000
 
 
-def install():
+def install(emit=None):
     from jetson.runtime_session import GameSession
     from jetson.ai_bridge import AIEventBridge
     from llm.runtime import LLMRuntime
@@ -47,7 +47,10 @@ def install():
                 current.reset(token)
                 if "ask_ms" in row:
                     row["first_ms"] = max(0.0, row.pop("ask_ms") - row.get("guard_ms", 0.0))
-                print("BOODI_TIMING " + json.dumps(row), flush=True)
+                if emit is None:
+                    print("BOODI_TIMING " + json.dumps(row), flush=True)
+                else:
+                    emit(row)
 
         setattr(GameSession, name, wrap)
 
