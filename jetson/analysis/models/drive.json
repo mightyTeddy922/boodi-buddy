@@ -1,0 +1,50 @@
+[
+  {
+    "name": "functiongemma270m-Q4_K_M.gguf",
+    "id": "1hzc3uq0iW6laJcA2Nt9qhezmR0UI35Lz",
+    "bytes": 253126944,
+    "sha256": "4c3aaad656ab1dcc2c404e809b3ec2700c098c1da4eca0de893fefa8ba49efcb",
+    "profile": "exp01",
+    "source": "functiongemma"
+  },
+  {
+    "name": "qwen3_0.6b_exp01-Q8_0.gguf",
+    "id": "1g0VV3C2PnG8w53uhYq2cKuBgM5SQXXoa",
+    "bytes": 639446912,
+    "sha256": "c7727f3bb87a696c1049c501fd0a4298a78044aaf65b9891f161dc34a36c3362",
+    "profile": "exp01",
+    "source": "qwen3"
+  },
+  {
+    "name": "qwen3_0.6b_exp01-Q4_K_M.gguf",
+    "id": "199uKB6jh8xEdA6L-K3s6cPDXVK2Zkit5",
+    "bytes": 396704640,
+    "sha256": "1ab0f0db358c45c425b6b59330008cf6502132128620f43abed2aee3e87dc1b2",
+    "profile": "exp01",
+    "source": "qwen3"
+  },
+  {
+    "name": "functiongemma270m-Q8_0.gguf",
+    "id": "1Kvfn2Eg03WjizzfE1--ts7l0X6HBEmex",
+    "bytes": 291557664,
+    "sha256": "7bd258d8daf8c1c852554e1684db6bdbbe6b99358ba4c299ca74e9b3ec0aa906",
+    "profile": "exp01",
+    "source": "functiongemma"
+  },
+  {
+    "name": "qwen3_0.6b_exp03-Q8_0.gguf",
+    "id": "186N4tJY67hGhZesQL7KA44KMa_EIzInz",
+    "bytes": 639446912,
+    "sha256": "b6522bc89eafb35c1c87c5bf79619eeaf5cc7892fe54993915b7dfe62301bd37",
+    "profile": "exp03",
+    "source": "qwen3_exp03"
+  },
+  {
+    "name": "qwen3_0.6b_exp03-Q4_K_M.gguf",
+    "id": "1qZUrsSM8ara7PXVv0MWzkjv7bwRoYpwX",
+    "bytes": 396704640,
+    "sha256": "29ff6ed7f0a800051b2ccbd16fe098fe5c222e2495a2f3585c3aed931d3e4ecd",
+    "profile": "exp03",
+    "source": "qwen3_exp03"
+  }
+]

@@ -1,0 +1,14 @@
+models/*
+!models/drive.json
+vision/
+reference/
+*.zip
+*.log
+__pycache__/
+*.jsonl
+*.db*
+*.gguf
+*.pt
+*.engine
+*.ncu-rep
+results/

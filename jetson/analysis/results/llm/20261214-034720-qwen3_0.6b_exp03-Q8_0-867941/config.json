@@ -1,0 +1,21 @@
+{
+  "label": "qwen3_0.6b_exp03-Q8_0",
+  "stage": "ft1",
+  "profile": "exp03",
+  "split": "rules41",
+  "task": "function",
+  "source": "dedicated",
+  "stress": false,
+  "model": "qwen3_0.6b_exp03-Q8_0.gguf",
+  "sha256": "b6522bc89eafb35c1c87c5bf79619eeaf5cc7892fe54993915b7dfe62301bd37",
+  "drive_match": true,
+  "size_mib": 609.8240966796875,
+  "server": "b1-a48159c",
+  "warmup": 2,
+  "repeats": 1,
+  "case_count": 41,
+  "full": true,
+  "prompt_hash": "ca9cdd2adba073e46367a7e7dbec8c8d90042c8d6facf2ef4e55cfdd24ae3248",
+  "train2_id_check": false,
+  "train2_sha256": null
+}

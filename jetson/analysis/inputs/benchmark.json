@@ -1,0 +1,45 @@
+{
+ "조건": {
+  "imgsz": 640,
+  "batch": 1,
+  "평가 사진 수": 210,
+  "전력 모드": "NV Power Mode: MAXN_SUPER\n2",
+  "JetPack": "# R36 (release), REVISION: 4.3, GCID: 38968081, BOARD: generic, EABI: aarch64, DATE: Wed Jan  8 01:49:37 UTC 2025"
+ },
+ "결과": {
+  "PyTorch(.pt) FP32": {
+   "음식 mAP50": 0.372,
+   "음식 mAP50-95": 0.25,
+   "음식별 AP50": {
+    "banana": 0.382,
+    "apple": 0.277,
+    "orange": 0.451,
+    "broccoli": 0.453,
+    "carrot": 0.296
+   },
+   "val 추론 ms": 41.33,
+   "전체 ms(평균)": 46.35,
+   "전체 ms(p95)": 51.33,
+   "추론 ms(평균)": 36.6,
+   "FPS(1장씩)": 21.6,
+   "파일 MB": 5.3
+  },
+  "FP16": {
+   "음식 mAP50": 0.372,
+   "음식 mAP50-95": 0.252,
+   "음식별 AP50": {
+    "banana": 0.378,
+    "apple": 0.264,
+    "orange": 0.46,
+    "broccoli": 0.447,
+    "carrot": 0.31
+   },
+   "val 추론 ms": 12.74,
+   "전체 ms(평균)": 28.38,
+   "전체 ms(p95)": 35.27,
+   "추론 ms(평균)": 12.67,
+   "FPS(1장씩)": 35.2,
+   "파일 MB": 8.0
+  }
+ }
+}

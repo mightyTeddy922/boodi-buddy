@@ -131,3 +131,13 @@ Uno 초안의 실물 실행 명령은 `python -m edge.main`이다. 의존성은 
 ## 참고 자료
 
 기획의 기준은 팀의 「부디버디 (Boodi Buddy) 기획안 상세 ver」(22페이지)이다. 해당 원본 PDF는 현재 저장소에 포함되어 있지 않다. 기획안과 이후 합의가 다른 경우 차이를 명시하고 관련 문서를 최신화한다.
+
+## 모델 성능 측정
+
+[1차 튜닝과 Jetson 추론 성능 분석](jetson/analysis/README.md)에서 데이터 분할, 모델 선정 근거와 시험 결과를 확인할 수 있다. 저장된 측정값은 모델 가중치 없이도 재집계할 수 있다.
+
+```bash
+cd jetson/analysis
+./run.sh test
+./run.sh summary
+```

@@ -1,0 +1,23 @@
+{
+  "label": "functiongemma270m-Q8_0",
+  "protocol": "notebook",
+  "seed": 12,
+  "stage": "ft1",
+  "profile": "exp01",
+  "split": "rules41",
+  "task": "function",
+  "source": "dedicated",
+  "stress": false,
+  "model": "functiongemma270m-Q8_0.gguf",
+  "sha256": "7bd258d8daf8c1c852554e1684db6bdbbe6b99358ba4c299ca74e9b3ec0aa906",
+  "drive_match": true,
+  "size_mib": 278.0510559082031,
+  "server": "b1-a48159c",
+  "warmup": 2,
+  "repeats": 1,
+  "case_count": 41,
+  "full": true,
+  "prompt_hash": "c43d6f5999d54815f141743f183cef27505719180c3eac5e5dd855b8002cc769",
+  "train2_id_check": false,
+  "train2_sha256": null
+}

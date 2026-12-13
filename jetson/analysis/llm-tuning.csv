@@ -1,0 +1,9 @@
+﻿model,split,stage,correct,n,exact_pct
+FunctionGemma,val,before,11,247,4.45
+FunctionGemma,val,after,100,247,40.49
+Qwen3 exp01,val,before,75,247,30.36
+Qwen3 exp01,val,after,120,247,48.58
+Qwen3 exp01,test,before,76,240,31.67
+Qwen3 exp01,test,after,123,240,51.25
+Qwen3 exp03,val,before,75,247,30.36
+Qwen3 exp03,val,after,210,247,85.02

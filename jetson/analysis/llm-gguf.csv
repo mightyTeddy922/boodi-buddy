@@ -1,0 +1,7 @@
+﻿model,gguf,size_mib,correct,n,exact_pct,pareto_size_accuracy
+FunctionGemma,Q4_K_M,241.4,5,41,12.2,True
+FunctionGemma,Q8_0,278.1,7,41,17.07,True
+Qwen3 exp01,Q4_K_M,378.3,15,41,36.59,False
+Qwen3 exp01,Q8_0,609.8,19,41,46.34,False
+Qwen3 exp03,Q4_K_M,378.3,30,41,73.17,True
+Qwen3 exp03,Q8_0,609.8,36,41,87.8,True

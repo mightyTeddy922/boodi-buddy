@@ -1,0 +1,21 @@
+{
+  "label": "functiongemma270m-Q4_K_M",
+  "stage": "ft1",
+  "profile": "exp01",
+  "split": "rules41",
+  "task": "function",
+  "source": "dedicated",
+  "stress": false,
+  "model": "functiongemma270m-Q4_K_M.gguf",
+  "sha256": "4c3aaad656ab1dcc2c404e809b3ec2700c098c1da4eca0de893fefa8ba49efcb",
+  "drive_match": true,
+  "size_mib": 241.40066528320312,
+  "server": "b1-a48159c",
+  "warmup": 2,
+  "repeats": 1,
+  "case_count": 41,
+  "full": true,
+  "prompt_hash": "c43d6f5999d54815f141743f183cef27505719180c3eac5e5dd855b8002cc769",
+  "train2_id_check": false,
+  "train2_sha256": null
+}

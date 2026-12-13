@@ -1,0 +1,9 @@
+{
+  "label": "game-background",
+  "date": "2026-12-14T03:40:56+0900",
+  "board": "NVIDIA Jetson Orin Nano Engineering Reference Developer Kit Super",
+  "revision": "71610415072c957382fc0078395c4b6847e41bf2",
+  "mode": "NV Power Mode: MAXN_SUPER\n2",
+  "kernel": "5.15.148-tegra",
+  "l4t": "# R36 (release), REVISION: 4.3, GCID: 38968081, BOARD: generic, EABI: aarch64, DATE: Wed Jan  8 01:49:37 UTC 2025"
+}

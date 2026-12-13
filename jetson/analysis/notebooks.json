@@ -1,0 +1,152 @@
+{
+  "functiongemma": {
+    "url": "https://drive.google.com/file/d/1fHXCHaqZ7PKZ8gK5mxpJzSjRYmhkH1WA/view",
+    "notebook_sha256": "b54bf456b9a84eef06114dd304c2aae795da9414eb21ade5d3a2d9466664c651",
+    "seed": 12,
+    "data": {
+      "train.jsonl": "d57f59f4ae1bd69d1ab283c10d7ea86efa15054b007cee8942bd115d1ba9ff37",
+      "val.jsonl": "541d91a99cf86d5eff0557a8bd44a57d0178a2a891f8f0645c4109584a0f4310",
+      "test.jsonl": "87e65c8d7c5b5237eeb1810f517e378713095347e9beb74f29f394bae30d41a5"
+    },
+    "test_cell": null,
+    "test": {}
+  },
+  "qwen3": {
+    "url": "https://drive.google.com/file/d/1BbbE0UyG_hB4PhZQ3BahGTWGFtyJB7XL/view",
+    "notebook_sha256": "3541e6824e1a3484db022f1a8a2f246e214fee4ff359c4049936960059e9ed02",
+    "seed": 12,
+    "data": {
+      "train.jsonl": "d57f59f4ae1bd69d1ab283c10d7ea86efa15054b007cee8942bd115d1ba9ff37",
+      "val.jsonl": "541d91a99cf86d5eff0557a8bd44a57d0178a2a891f8f0645c4109584a0f4310",
+      "test.jsonl": "87e65c8d7c5b5237eeb1810f517e378713095347e9beb74f29f394bae30d41a5"
+    },
+    "test_cell": 13,
+    "test": {
+      "함수 호출 완전 일치율": [
+        0.316667,
+        0.5125
+      ],
+      "함수명 정확도": [
+        0.316667,
+        0.65
+      ],
+      "인자 정확도": [
+        0.0,
+        0.5
+      ],
+      "호출 없음 정확도": [
+        1.0,
+        0.539474
+      ],
+      "불필요 호출률": [
+        0.0,
+        0.460526
+      ],
+      "호출 누락률": [
+        1.0,
+        0.140244
+      ],
+      "형식 오류율": [
+        0.004167,
+        0.0
+      ],
+      "대사 유무 일치율": [
+        0.966667,
+        0.95
+      ],
+      "대사 수치 일치율": [
+        0.0,
+        0.95
+      ],
+      "음식 이름 일치율": [
+        1.0,
+        1.0
+      ],
+      "말투 기분 일치율": [
+        0.0,
+        0.628272
+      ],
+      "본인 어미 사용률": [
+        0.0,
+        0.811518
+      ],
+      "다른 캐릭터 어미 섞임": [
+        0.0,
+        0.016667
+      ],
+      "n": [
+        240.0,
+        240.0
+      ]
+    }
+  },
+  "qwen3_exp03": {
+    "url": "https://drive.google.com/file/d/1122NiotqJGNOQHUCkfFfulnoHaPyLkNW/view",
+    "notebook_sha256": "a43c06dfd495ce2e5a5f2342e2084bc98d8db69fd65d7b7a9e0976b6ca5a0c72",
+    "seed": 12,
+    "data": {
+      "train.jsonl": "4ecde332acb80fc4e76dccd83c462cd6887651497fc34c2209fc16a2748da317",
+      "val.jsonl": "8bf3fd47acc989b98dab98ad341bd7062e4417eae02c339fb269cec3bb92e264",
+      "test.jsonl": "2c5467f0c8ed0d91e41efb3ad5045d40bd3b17baf34ff67b547c655b27d46cc3"
+    },
+    "test_cell": 7,
+    "test": {
+      "함수 호출 완전 일치율": [
+        0.316667,
+        0.883333
+      ],
+      "함수명 정확도": [
+        0.316667,
+        0.883333
+      ],
+      "인자 정확도": [
+        0.0,
+        0.914634
+      ],
+      "호출 없음 정확도": [
+        1.0,
+        0.815789
+      ],
+      "불필요 호출률": [
+        0.0,
+        0.184211
+      ],
+      "호출 누락률": [
+        1.0,
+        0.067073
+      ],
+      "형식 오류율": [
+        0.0,
+        0.0
+      ],
+      "대사 유무 일치율": [
+        0.966667,
+        1.0
+      ],
+      "대사 수치 일치율": [
+        0.1,
+        0.9
+      ],
+      "다른 음식 미언급률": [
+        1.0,
+        1.0
+      ],
+      "말투 기분 일치율": [
+        0.0,
+        0.816754
+      ],
+      "본인 어미 사용률": [
+        0.0,
+        0.947644
+      ],
+      "다른 캐릭터 어미 섞임": [
+        0.0,
+        0.0
+      ],
+      "n": [
+        240.0,
+        240.0
+      ]
+    }
+  }
+}
