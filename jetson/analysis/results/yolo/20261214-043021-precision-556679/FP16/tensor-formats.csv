@@ -1,0 +1,215 @@
+﻿layer,type,output
+0,Reformat,Channel major FP16 format where channel % 4 == 0
+1,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+2,NoOp,Channel major FP16 format where channel % 2 == 0
+3,PointWiseV2,Channel major FP16 format where channel % 2 == 0
+4,NoOp,Channel major FP16 format where channel % 8 == 0
+5,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+6,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+7,Reformat,Row major linear FP16 format
+8,Reformat,Channel major FP16 format where channel % 8 == 0
+9,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+10,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+11,Reformat,Row major linear FP16 format
+12,Reformat,Row major linear FP16 format
+13,Reformat,Row major linear FP16 format
+14,Reformat,Channel major FP16 format where channel % 8 == 0
+15,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+16,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+17,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+18,Reformat,Channel major FP16 format where channel % 2 == 0
+19,NoOp,Channel major FP16 format where channel % 8 == 0
+20,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+21,NoOp,Channel major FP16 format where channel % 8 == 0
+22,CaskJitConv,Channel major FP16 format where channel % 8 == 0
+23,Reformat,Channel major FP16 format where channel % 8 == 0
+24,Reformat,Channel major FP16 format where channel % 8 == 0
+25,Reformat,Channel major FP16 format where channel % 8 == 0
+26,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+27,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+28,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+29,CaskGemmConvolution,Channel major FP16 format where channel % 8 == 0
+30,PointWiseV2,Channel major FP16 format where channel % 8 == 0
+31,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+32,CaskJitConv,Channel major FP16 format where channel % 8 == 0
+33,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+34,CaskJitConv,Channel major FP16 format where channel % 8 == 0
+35,PointWiseV2,Channel major FP16 format where channel % 8 == 0
+36,Reformat,Channel major FP16 format where channel % 8 == 0
+37,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+38,Reformat,Channel major FP16 format where channel % 8 == 0
+39,Reformat,Channel major FP16 format where channel % 8 == 0
+40,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+41,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+42,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+43,CaskGemmConvolution,Channel major FP16 format where channel % 8 == 0
+44,NoOp,Channel major FP16 format where channel % 16 == 0
+45,PointWiseV2,Channel major FP16 format where channel % 16 == 0
+46,NoOp,Channel major FP16 format where channel % 8 == 0
+47,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+48,CaskJitConv,Channel major FP16 format where channel % 8 == 0
+49,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+50,CaskJitConv,Channel major FP16 format where channel % 8 == 0
+51,PointWiseV2,Channel major FP16 format where channel % 16 == 0
+52,Reformat,Channel major FP16 format where channel % 16 == 0
+53,NoOp,Channel major FP16 format where channel % 8 == 0
+54,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+55,Reformat,Channel major FP16 format where channel % 8 == 0
+56,Reformat,Channel major FP16 format where channel % 8 == 0
+57,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+58,CaskGemmConvolution,Channel major FP16 format where channel % 8 == 0
+59,CaskPooling,Channel major FP16 format where channel % 8 == 0
+60,CaskPooling,Channel major FP16 format where channel % 8 == 0
+61,CaskPooling,Channel major FP16 format where channel % 8 == 0
+62,Reformat,Channel major FP16 format where channel % 8 == 0
+63,Reformat,Channel major FP16 format where channel % 8 == 0
+64,Reformat,Channel major FP16 format where channel % 8 == 0
+65,CaskGemmConvolution,Channel major FP16 format where channel % 8 == 0
+66,PointWiseV2,Channel major FP16 format where channel % 8 == 0
+67,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+68,Reformat,Channel major FP16 format where channel % 8 == 0
+69,CaskGemmConvolution,Channel major FP16 format where channel % 8 == 0
+70,Reformat,Row major linear FP16 format
+71,NoOp,Row major linear FP16 format
+72,Reformat,Row major linear FP16 format
+73,NoOp,Row major linear FP16 format
+74,CaskConvolution,Row major linear FP16 format
+76,kgen,Half
+76,kgen,Half
+77,gemm,Half
+78,kgen,Half
+78,kgen,Half
+79,kgen,Half
+80,gemm,Half
+81,kgen,Half
+82,Reformat,Channel major FP16 format where channel % 8 == 0
+83,CaskGemmConvolution,Channel major FP16 format where channel % 8 == 0
+84,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+85,CaskGemmConvolution,Channel major FP16 format where channel % 8 == 0
+86,Reformat,Channel major FP16 format where channel % 2 == 0
+87,Reformat,Channel major FP16 format where channel % 2 == 0
+88,NoOp,Channel major FP16 format where channel % 8 == 0
+89,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+90,Resize,Channel major FP16 format where channel % 8 == 0
+91,Reformat,Channel major FP16 format where channel % 8 == 0
+92,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+93,CaskGemmConvolution,Channel major FP16 format where channel % 8 == 0
+94,PointWiseV2,Channel major FP16 format where channel % 8 == 0
+95,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+96,CaskJitConv,Channel major FP16 format where channel % 8 == 0
+97,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+98,CaskJitConv,Channel major FP16 format where channel % 8 == 0
+99,PointWiseV2,Channel major FP16 format where channel % 8 == 0
+100,Reformat,Channel major FP16 format where channel % 8 == 0
+101,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+102,Reformat,Channel major FP16 format where channel % 8 == 0
+103,Reformat,Channel major FP16 format where channel % 8 == 0
+104,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+105,Resize,Channel major FP16 format where channel % 8 == 0
+106,Reformat,Channel major FP16 format where channel % 8 == 0
+107,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+108,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+109,PointWiseV2,Channel major FP16 format where channel % 8 == 0
+110,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+111,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+112,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+113,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+114,PointWiseV2,Channel major FP16 format where channel % 8 == 0
+115,Reformat,Channel major FP16 format where channel % 8 == 0
+116,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+117,Reformat,Channel major FP16 format where channel % 8 == 0
+118,Reformat,Channel major FP16 format where channel % 8 == 0
+119,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+120,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+121,Reformat,Channel major FP16 format where channel % 8 == 0
+122,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+123,CaskGemmConvolution,Channel major FP16 format where channel % 8 == 0
+124,PointWiseV2,Channel major FP16 format where channel % 8 == 0
+125,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+126,CaskJitConv,Channel major FP16 format where channel % 8 == 0
+127,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+128,CaskJitConv,Channel major FP16 format where channel % 8 == 0
+129,PointWiseV2,Channel major FP16 format where channel % 8 == 0
+130,Reformat,Channel major FP16 format where channel % 8 == 0
+131,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+132,Reformat,Channel major FP16 format where channel % 8 == 0
+133,Reformat,Channel major FP16 format where channel % 8 == 0
+134,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+135,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+136,Reformat,Channel major FP16 format where channel % 8 == 0
+137,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+138,Reformat,Channel major FP16 format where channel % 8 == 0
+139,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+140,CaskJitConv,Channel major FP16 format where channel % 8 == 0
+141,CaskGemmConvolution,Channel major FP16 format where channel % 8 == 0
+142,Reformat,Row major linear FP16 format
+143,NoOp,Row major linear FP16 format
+144,Reformat,Row major linear FP16 format
+145,NoOp,Row major linear FP16 format
+146,CaskConvolution,Row major linear FP16 format
+148,kgen,Half
+148,kgen,Half
+149,gemm,Half
+150,kgen,Half
+150,kgen,Half
+151,kgen,Half
+152,gemm,Half
+153,kgen,Half
+154,Reformat,Channel major FP16 format where channel % 8 == 0
+155,CaskGemmConvolution,Channel major FP16 format where channel % 8 == 0
+156,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+157,CaskGemmConvolution,Channel major FP16 format where channel % 8 == 0
+158,Reformat,Channel major FP16 format where channel % 8 == 0
+159,Reformat,Channel major FP16 format where channel % 8 == 0
+160,Reformat,Channel major FP16 format where channel % 8 == 0
+161,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+162,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+163,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+164,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+165,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+166,NoOp,Channel major FP16 format where channel % 2 == 0
+167,PointWiseV2,Channel major FP16 format where channel % 2 == 0
+168,NoOp,Channel major FP16 format where channel % 8 == 0
+169,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+170,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+171,PointWiseV2,Channel major FP16 format where channel % 8 == 0
+172,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+173,CaskGemmConvolution,Channel major FP16 format where channel % 8 == 0
+174,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+175,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+176,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+177,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+178,NoOp,Channel major FP16 format where channel % 2 == 0
+179,PointWiseV2,Channel major FP16 format where channel % 2 == 0
+180,NoOp,Channel major FP16 format where channel % 8 == 0
+181,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+182,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+183,NoOp,Channel major FP16 format where channel % 2 == 0
+184,PointWiseV2,Channel major FP16 format where channel % 2 == 0
+185,NoOp,Channel major FP16 format where channel % 8 == 0
+186,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+187,CaskGemmConvolution,Channel major FP16 format where channel % 8 == 0
+188,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+189,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+190,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+191,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+192,NoOp,Channel major FP16 format where channel % 2 == 0
+193,PointWiseV2,Channel major FP16 format where channel % 2 == 0
+194,NoOp,Channel major FP16 format where channel % 8 == 0
+195,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+196,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+197,NoOp,Channel major FP16 format where channel % 2 == 0
+198,PointWiseV2,Channel major FP16 format where channel % 2 == 0
+199,NoOp,Channel major FP16 format where channel % 8 == 0
+200,CaskConvolution,Channel major FP16 format where channel % 8 == 0
+201,CaskGemmConvolution,Channel major FP16 format where channel % 8 == 0
+203,kgen,Half
+203,kgen,Half
+203,kgen,Half
+204,kgen,Half
+204,kgen,Int32
+205,kgen,Half
+205,kgen,Int64
+206,kgen,Half
+206,kgen,Int32
+207,kgen,Float

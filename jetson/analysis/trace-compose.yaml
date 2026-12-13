@@ -1,0 +1,10 @@
+services:
+  game-runtime:
+    volumes:
+      - type: bind
+        source: ${BOODI_ANALYSIS_DIR:?}/scripts/instrument.py
+        target: /app/boodi_trace.py
+        read_only: true
+        bind:
+          create_host_path: false
+    command: ["python", "/app/boodi_trace.py"]

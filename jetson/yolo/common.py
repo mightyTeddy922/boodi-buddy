@@ -22,6 +22,12 @@ CALIB_YAML = os.path.join(WORK, "food_calib.yaml")   # INT8 보정용
 EVAL_YAML = os.path.join(WORK, "food_eval.yaml")     # 정확도·속도 평가용 (보정용과 겹치지 않음)
 
 
+def game_engine(work: str = WORK) -> str:
+    """이 보드에서 검증해 설치한 엔진을 우선하고, 최초 설치 전에는 기존 FP16을 쓴다."""
+    selected = os.path.join(work, "yolo26n_selected.engine")
+    return selected if os.path.isfile(selected) else os.path.join(work, "yolo26n_fp16.engine")
+
+
 def name_to_id(model_names):
     """모델의 클래스 이름 → 번호 (COCO 80종 순서)."""
     return {v: k for k, v in model_names.items()}

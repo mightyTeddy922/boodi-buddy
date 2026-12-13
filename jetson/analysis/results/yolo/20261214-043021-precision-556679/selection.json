@@ -1,0 +1,7 @@
+{
+  "selected": "FP16",
+  "tolerance": 0.005,
+  "metric": "map50_95",
+  "latency": "image_ms_p95",
+  "sha256": "fe80a613a886ae1b857a5324accba808ed3fe35ca6c44d5303870fc652e4afcd"
+}

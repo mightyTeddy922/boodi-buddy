@@ -1,0 +1,14 @@
+{
+  "train": {
+    "n": 1013,
+    "id_hash": "f6a2bd369314a42d6a7037cacb12978952da15f68f6f4ff52787769b78ed7684"
+  },
+  "val": {
+    "n": 247,
+    "id_hash": "a41bca563ae212dd36c089e3b4a2768b818833bee34c3405d058052a9eb1bffd"
+  },
+  "test": {
+    "n": 240,
+    "id_hash": "9062ca13130a73b6b3364134025092b502c27ff55d4701552d62dccc649cab84"
+  }
+}

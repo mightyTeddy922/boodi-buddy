@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export SIM_YOLO_ENGINE="${SIM_YOLO_ENGINE:-$PWD/jetson/yolo/work/yolo26n_fp16.engine}"
+default_engine="$PWD/jetson/yolo/work/yolo26n_selected.engine"
+if [[ ! -f "$default_engine" ]]; then
+    default_engine="$PWD/jetson/yolo/work/yolo26n_fp16.engine"
+fi
+export SIM_YOLO_ENGINE="${SIM_YOLO_ENGINE:-$default_engine}"
 if [[ ! -f "$SIM_YOLO_ENGINE" ]]; then
     echo "YOLO 모델이 없습니다. FP16 엔진을 생성하거나 SIM_YOLO_ENGINE에 로컬 모델 경로를 지정하세요." >&2
     exit 1

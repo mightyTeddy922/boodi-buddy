@@ -1,0 +1,35 @@
+﻿id,event,rule,error,gold,pred
+d0008,food_seen,F1,,[],"[{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}}]"
+d0433,user_command,U1,,"[{""name"": ""set_sleep"", ""arguments"": {""on"": true}}]",[]
+d0438,user_command,U1,,"[{""name"": ""set_sleep"", ""arguments"": {""on"": true}}]",[]
+d0443,user_command,U1,,"[{""name"": ""set_sleep"", ""arguments"": {""on"": true}}]",[]
+d0448,user_command,U2,,[],"[{""name"": ""set_sleep"", ""arguments"": {""on"": false}}]"
+d0458,user_command,U2,,[],"[{""name"": ""set_sleep"", ""arguments"": {""on"": false}}]"
+d0470,user_command,U2,,[],"[{""name"": ""set_sleep"", ""arguments"": {""on"": false}}]"
+d0476,user_command,U3,,"[{""name"": ""set_sleep"", ""arguments"": {""on"": false}}]",[]
+d0486,user_command,U3,,"[{""name"": ""set_sleep"", ""arguments"": {""on"": false}}]",[]
+d0501,user_command,U3,,"[{""name"": ""set_sleep"", ""arguments"": {""on"": false}}]",[]
+d0490,user_command,U3,,"[{""name"": ""set_sleep"", ""arguments"": {""on"": false}}]",[]
+d0507,user_command,U3,,"[{""name"": ""set_sleep"", ""arguments"": {""on"": false}}]",[]
+d0522,user_command,U4,,[],"[{""name"": ""set_sleep"", ""arguments"": {""on"": true}}]"
+d0531,user_command,U4,,[],"[{""name"": ""set_sleep"", ""arguments"": {""on"": true}}]"
+d0534,user_command,U4,,[],"[{""name"": ""set_sleep"", ""arguments"": {""on"": true}}]"
+d0527,user_command,U4,,[],"[{""name"": ""set_sleep"", ""arguments"": {""on"": true}}]"
+d0539,user_command,U4,,[],"[{""name"": ""set_sleep"", ""arguments"": {""on"": true}}]"
+d0633,user_command,U9,,"[{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}}]",[]
+d0646,user_command,U9,,"[{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}}]","[{""name"": ""set_sleep"", ""arguments"": {""on"": true}}]"
+d0686,user_command,U10,,[],"[{""name"": ""feed"", ""arguments"": {""food"": ""broccoli""}}]"
+d0674,user_command,U10,,[],"[{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""blue"", ""pattern"": ""slow"", ""sound"": ""none""}}]"
+d0983,shake,S2,,"[{""name"": ""set_sleep"", ""arguments"": {""on"": false}}]","[{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}]"
+d1019,shake,S2,,"[{""name"": ""set_sleep"", ""arguments"": {""on"": false}}]","[{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}]"
+d1010,shake,S2,,"[{""name"": ""set_sleep"", ""arguments"": {""on"": false}}]","[{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}]"
+d1349,user_command,U11,,[],"[{""name"": ""react"", ""arguments"": {""emotion"": ""happy"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""happy""}}]"
+d1315,user_command,U11,,[],"[{""name"": ""get_status"", ""arguments"": {}}]"
+d1342,user_command,U11,,[],"[{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""blue"", ""pattern"": ""slow"", ""sound"": ""none""}}]"
+d1304,user_command,U11,,[],"[{""name"": ""react"", ""arguments"": {""emotion"": ""play"", ""led"": ""purple"", ""pattern"": ""fast"", ""sound"": ""happy""}}]"
+d1406,food_seen,F1,,[],"[{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}]"
+d1379,food_seen,F1,,[],"[{""name"": ""feed"", ""arguments"": {""food"": ""orange""}}]"
+d1396,food_seen,F1,,[],"[{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}]"
+d1377,food_seen,F1,,[],"[{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""red"", ""pattern"": ""fast"", ""sound"": ""refuse""}}]"
+d1394,food_seen,F1,,[],"[{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""green"", ""pattern"": ""slow"", ""sound"": ""refuse""}}]"
+d1415,food_seen,F2,,[],"[{""name"": ""react"", ""arguments"": {""emotion"": ""refuse"", ""led"": ""yellow"", ""pattern"": ""slow"", ""sound"": ""warn""}}]"

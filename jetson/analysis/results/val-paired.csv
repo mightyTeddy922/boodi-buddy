@@ -1,0 +1,5 @@
+﻿before,after,n,groups,delta_pp,lo95,hi95,gained,lost
+functiongemma_before,functiongemma_after,247,172,36.03,29.26,42.55,90,1
+qwen3_before,qwen3_after,247,172,18.22,6.16,28.99,78,33
+qwen3_exp03_before,qwen3_exp03_after,247,172,54.66,43.96,64.71,151,16
+qwen3_after,qwen3_exp03_after,247,172,36.44,27.99,45.09,98,8

@@ -1,0 +1,5 @@
+﻿precision,map50_95,image_ms_p95,pareto,eligible,selected
+PT,0.25183339977158614,42.59,True,True,False
+FP32,0.25183348844413095,53.736,True,True,False
+FP16,0.2517665463142363,35.42,True,True,True
+INT8,0.23075354326833583,39.731,False,False,False

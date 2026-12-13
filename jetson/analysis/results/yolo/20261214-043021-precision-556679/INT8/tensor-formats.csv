@@ -1,0 +1,256 @@
+﻿layer,type,output
+0,Reformat,Row major Int8 format
+1,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+2,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+3,CaskJitConv,Thirty-two wide channel vectorized row major FP32 format
+4,Reformat,Four wide channel vectorized row major Int8 format
+5,Reformat,Thirty-two wide channel vectorized row major Int8 format
+6,Scale,Thirty-two wide channel vectorized row major Int8 format
+7,Reformat,Four wide channel vectorized row major Int8 format
+8,Reformat,Thirty-two wide channel vectorized row major Int8 format
+9,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+10,CaskConvolution,Row major linear FP32
+11,Reformat,Row major linear FP32
+12,PointWiseV2,Row major Int8 format
+13,Reformat,Four wide channel vectorized row major Int8 format
+14,Reformat,Four wide channel vectorized row major Int8 format
+15,Reformat,Four wide channel vectorized row major Int8 format
+16,Reformat,Thirty-two wide channel vectorized row major Int8 format
+17,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+18,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+19,CaskJitConv,Thirty-two wide channel vectorized row major FP32 format
+20,Reformat,Thirty-two wide channel vectorized row major Int8 format
+21,Scale,Thirty-two wide channel vectorized row major Int8 format
+22,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+23,CaskConvolution,Thirty-two wide channel vectorized row major FP32 format
+24,Reformat,Thirty-two wide channel vectorized row major FP32 format
+25,PointWiseV2,Thirty-two wide channel vectorized row major Int8 format
+26,Reformat,Thirty-two wide channel vectorized row major Int8 format
+27,Reformat,Thirty-two wide channel vectorized row major Int8 format
+28,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+29,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+30,CaskConvolution,Row major linear FP32
+31,PointWiseV2,Row major linear FP32
+32,Reformat,Thirty-two wide channel vectorized row major Int8 format
+33,Scale,Thirty-two wide channel vectorized row major Int8 format
+34,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+35,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+36,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+37,CaskConvolution,Thirty-two wide channel vectorized row major FP32 format
+38,Reformat,Thirty-two wide channel vectorized row major FP32 format
+39,PointWiseV2,Thirty-two wide channel vectorized row major Int8 format
+40,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+41,CaskConvolution,Thirty-two wide channel vectorized row major FP32 format
+42,Reformat,Thirty-two wide channel vectorized row major FP32 format
+43,PointWiseV2,Thirty-two wide channel vectorized row major Int8 format
+44,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+45,Reformat,Four wide channel vectorized row major Int8 format
+46,Reformat,Thirty-two wide channel vectorized row major Int8 format
+47,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+48,Scale,Thirty-two wide channel vectorized row major Int8 format
+49,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+50,CaskConvolution,Row major linear FP32
+51,NoOp,Row major linear FP32
+52,PointWiseV2,Row major linear FP32
+53,NoOp,Row major linear FP32
+54,Reformat,Thirty-two wide channel vectorized row major Int8 format
+55,Scale,Thirty-two wide channel vectorized row major Int8 format
+56,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+57,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+58,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+59,CaskConvolution,Thirty-two wide channel vectorized row major FP32 format
+60,Reformat,Thirty-two wide channel vectorized row major FP32 format
+61,PointWiseV2,Thirty-two wide channel vectorized row major Int8 format
+62,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+63,CaskConvolution,Thirty-two wide channel vectorized row major FP32 format
+64,Reformat,Thirty-two wide channel vectorized row major FP32 format
+65,PointWiseV2,Thirty-two wide channel vectorized row major Int8 format
+66,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+67,Reformat,Four wide channel vectorized row major Int8 format
+68,Reformat,Thirty-two wide channel vectorized row major Int8 format
+69,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+70,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+71,CaskPooling,Thirty-two wide channel vectorized row major Int8 format
+72,CaskPooling,Thirty-two wide channel vectorized row major Int8 format
+73,CaskPooling,Thirty-two wide channel vectorized row major Int8 format
+74,Reformat,Thirty-two wide channel vectorized row major Int8 format
+75,Reformat,Thirty-two wide channel vectorized row major Int8 format
+76,Reformat,Thirty-two wide channel vectorized row major Int8 format
+77,CaskConvolution,Thirty-two wide channel vectorized row major FP32 format
+78,Reformat,Thirty-two wide channel vectorized row major FP32 format
+79,PointWiseV2,Thirty-two wide channel vectorized row major Int8 format
+80,CaskConvolution,Row major linear FP32
+81,NoOp,Row major linear FP32
+82,PointWiseV2,Row major linear FP32
+83,NoOp,Row major linear FP32
+84,Reformat,Four wide channel vectorized row major Int8 format
+85,Reformat,Thirty-two wide channel vectorized row major Int8 format
+86,CaskConvolution,Row major linear FP32
+87,NoOp,Row major linear FP32
+88,Reformat,Row major linear FP32
+89,Reformat,Row major Int8 format
+90,NoOp,Row major Int8 format
+91,Reformat,Four wide channel vectorized row major Int8 format
+92,CaskConvolution,Row major linear FP32
+94,kgen,Float
+94,kgen,Float
+95,gemm,Float
+96,kgen,Float
+96,kgen,Float
+97,kgen,Float
+98,gemm,Float
+99,kgen,Float
+100,Reformat,Four wide channel vectorized row major Int8 format
+101,Reformat,Thirty-two wide channel vectorized row major Int8 format
+102,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+103,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+104,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+105,Reformat,Four wide channel vectorized row major Int8 format
+106,Reformat,Thirty-two wide channel vectorized row major Int8 format
+107,Reformat,Thirty-two wide channel vectorized row major Int8 format
+108,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+109,Resize,Thirty-two wide channel vectorized row major Int8 format
+110,Reformat,Thirty-two wide channel vectorized row major Int8 format
+111,CaskConvolution,Row major linear FP32
+112,PointWiseV2,Row major linear FP32
+113,Reformat,Thirty-two wide channel vectorized row major Int8 format
+114,Scale,Thirty-two wide channel vectorized row major Int8 format
+115,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+116,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+117,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+118,CaskConvolution,Thirty-two wide channel vectorized row major FP32 format
+119,Reformat,Thirty-two wide channel vectorized row major FP32 format
+120,PointWiseV2,Thirty-two wide channel vectorized row major Int8 format
+121,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+122,CaskConvolution,Thirty-two wide channel vectorized row major FP32 format
+123,Reformat,Thirty-two wide channel vectorized row major FP32 format
+124,PointWiseV2,Thirty-two wide channel vectorized row major Int8 format
+125,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+126,Reformat,Four wide channel vectorized row major Int8 format
+127,Reformat,Thirty-two wide channel vectorized row major Int8 format
+128,CaskConvolution,Row major linear FP32
+129,PointWiseV2,Row major linear FP32
+130,Reformat,Thirty-two wide channel vectorized row major Int8 format
+131,Resize,Thirty-two wide channel vectorized row major Int8 format
+132,Reformat,Thirty-two wide channel vectorized row major Int8 format
+133,CaskJitConv,Thirty-two wide channel vectorized row major FP32 format
+134,Reformat,Thirty-two wide channel vectorized row major Int8 format
+135,Scale,Thirty-two wide channel vectorized row major Int8 format
+136,Reformat,Thirty-two wide channel vectorized row major Int8 format
+137,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+138,Reformat,Four wide channel vectorized row major Int8 format
+139,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+140,CaskConvolution,Thirty-two wide channel vectorized row major FP32 format
+141,PointWiseV2,Thirty-two wide channel vectorized row major Int8 format
+142,CaskConvolution,Row major linear FP32
+143,Reformat,Row major linear FP32
+144,PointWiseV2,Row major Int8 format
+145,Reformat,Thirty-two wide channel vectorized row major Int8 format
+146,CaskConvolution,Thirty-two wide channel vectorized row major FP32 format
+147,PointWiseV2,Thirty-two wide channel vectorized row major Int8 format
+148,CaskConvolution,Row major linear FP32
+149,Reformat,Row major linear FP32
+150,PointWiseV2,Row major Int8 format
+151,Reformat,Four wide channel vectorized row major Int8 format
+152,Reformat,Thirty-two wide channel vectorized row major Int8 format
+153,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+154,Reformat,Thirty-two wide channel vectorized row major Int8 format
+155,Reformat,Thirty-two wide channel vectorized row major Int8 format
+156,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+157,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+158,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+159,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+160,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+161,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+162,CaskConvolution,Row major linear FP32
+163,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+164,CaskConvolution,Row major linear FP32
+165,PointWiseV2,Row major Int8 format
+166,Reformat,Four wide channel vectorized row major Int8 format
+167,CaskConvolution,Row major linear FP32
+168,Reformat,Thirty-two wide channel vectorized row major Int8 format
+169,CaskConvolution,Row major linear FP32
+170,PointWiseV2,Row major linear FP32
+171,Reformat,Thirty-two wide channel vectorized row major Int8 format
+172,Scale,Thirty-two wide channel vectorized row major Int8 format
+173,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+174,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+175,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+176,CaskConvolution,Thirty-two wide channel vectorized row major FP32 format
+177,Reformat,Thirty-two wide channel vectorized row major FP32 format
+178,PointWiseV2,Thirty-two wide channel vectorized row major Int8 format
+179,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+180,CaskConvolution,Thirty-two wide channel vectorized row major FP32 format
+181,Reformat,Thirty-two wide channel vectorized row major FP32 format
+182,PointWiseV2,Thirty-two wide channel vectorized row major Int8 format
+183,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+184,Reformat,Four wide channel vectorized row major Int8 format
+185,Reformat,Thirty-two wide channel vectorized row major Int8 format
+186,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+187,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+188,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+189,CaskConvolution,Thirty-two wide channel vectorized row major FP32 format
+190,PointWiseV2,Thirty-two wide channel vectorized row major Int8 format
+191,CaskConvolution,Row major linear FP32
+192,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+193,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+194,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+195,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+196,CaskConvolution,Row major linear FP32
+197,Reformat,Thirty-two wide channel vectorized row major Int8 format
+198,CaskConvolution,Row major linear FP32
+199,NoOp,Row major linear FP32
+200,PointWiseV2,Row major linear FP32
+201,NoOp,Row major linear FP32
+202,Reformat,Thirty-two wide channel vectorized row major Int8 format
+203,Scale,Thirty-two wide channel vectorized row major Int8 format
+204,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+205,CaskConvolution,Thirty-two wide channel vectorized row major FP32 format
+206,Reformat,Thirty-two wide channel vectorized row major FP32 format
+207,PointWiseV2,Thirty-two wide channel vectorized row major Int8 format
+208,CaskConvolution,Row major linear FP32
+209,NoOp,Row major linear FP32
+210,Reformat,Row major linear FP32
+211,Reformat,Row major Int8 format
+212,NoOp,Row major Int8 format
+213,Reformat,Four wide channel vectorized row major Int8 format
+214,CaskConvolution,Row major linear FP32
+216,kgen,Float
+216,kgen,Float
+217,gemm,Float
+218,kgen,Float
+218,kgen,Float
+219,kgen,Float
+220,gemm,Float
+221,kgen,Float
+222,Reformat,Four wide channel vectorized row major Int8 format
+223,Reformat,Thirty-two wide channel vectorized row major Int8 format
+224,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+225,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+226,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+227,Reformat,Four wide channel vectorized row major Int8 format
+228,Reformat,Thirty-two wide channel vectorized row major Int8 format
+229,Reformat,Thirty-two wide channel vectorized row major Int8 format
+230,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+231,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+232,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+233,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+234,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+235,CaskConvolution,Row major linear FP32
+236,CaskConvolution,Thirty-two wide channel vectorized row major Int8 format
+237,CaskConvolution,Thirty-two wide channel vectorized row major FP32 format
+238,PointWiseV2,Thirty-two wide channel vectorized row major Int8 format
+239,CaskConvolution,Row major linear FP32
+241,kgen,Float
+241,kgen,Float
+241,kgen,Float
+242,kgen,Float
+242,kgen,Int32
+243,kgen,Float
+243,kgen,Int64
+244,kgen,Float
+244,kgen,Int32
+245,kgen,Float
+245,kgen,Int64
+246,kgen,Float
+247,kgen,Float
