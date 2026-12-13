@@ -4,13 +4,14 @@ TensorRT/PyTorch가 설치된 기존 Jetson 환경에서 실행한다. Docker �
 GPU 라이브러리를 재설치하지 않는다. 신뢰된 로컬 Docker 네트워크에서만 사용한다.
 """
 import argparse
+import base64
 import json
 import logging
 import math
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from jetson.vision_result import VisionResult
+from jetson.vision_result import MAX_PHOTO_BYTES, VisionResult
 
 LOG = logging.getLogger(__name__)
 
@@ -20,20 +21,25 @@ class Detector:
         self.model, self.source, self.timeout = model, source, timeout
         self.source_factory = source_factory
 
-    def detect(self):
+    def detect(self, *, include_photo=False):
         source = self.source_factory(self.source)
         try:
-            data = self.model.wait_for_food(source, timeout=self.timeout)
+            data = self.model.wait_for_food(source, timeout=self.timeout, include_photo=include_photo)
             if not isinstance(data, dict):
                 raise ValueError("invalid detector result")
             data = dict(data)
             if data.get("latency_ms") is None:
                 # 유효한 프레임을 하나도 분석하지 못한 경우를 음식 없음과 구분한다.
+                LOG.warning("no analyzed frame within %.2fs", self.timeout)
                 raise ValueError("no analyzed frame")
             result = VisionResult.parse(data, detection=True)
             if result is None:
                 raise ValueError("invalid detector result")
-            return result.detection_payload()
+            payload = result.detection_payload()
+            jpeg = data.get("photo")
+            if include_photo and isinstance(jpeg, bytes) and len(jpeg) <= MAX_PHOTO_BYTES:
+                payload["photo"] = base64.b64encode(jpeg).decode("ascii")
+            return payload
         finally:
             # Event별 카메라를 다시 열어 오래된 버퍼/이전 인식 결과를 재사용하지 않는다.
             release = getattr(source, "release", None)
@@ -82,7 +88,7 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(400, {"error": "empty_body_required"})
             return
         try:
-            result = self.server.detector.detect()
+            result = self.server.detector.detect(include_photo=self.headers.get("X-Food-Photo") == "1")
         except Exception as exc:
             LOG.warning("vision detection failed: %s", type(exc).__name__)
             self.respond(503, {"error": "vision_unavailable"})

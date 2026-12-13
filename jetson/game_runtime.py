@@ -152,7 +152,9 @@ def start_command_intake(database: Path, bell: PendingBell):
     host = os.environ.get("JETSON_COMMAND_HOST", "command-intake")
     port = int(os.environ.get("JETSON_COMMAND_PORT", "8100"))
     try:
-        server = make_server(CommandProcessor(database, bell.ring), host=host, port=port)
+        server = make_server(CommandProcessor(database, bell.ring, camera_session=bell.camera_session),
+                             host=host, port=port,
+                             food_photo=bell.food_photo)
     except OSError as error:
         log("command_intake", "failure", "웹 명령 접수 서버를 시작하지 못했습니다.", host=host, port=port,
             error_type=type(error).__name__)

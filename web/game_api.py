@@ -74,6 +74,32 @@ def read_state() -> tuple[dict, int]:
     return payload, status
 
 
+@game_api.get("/food-photo/<photo_id>")
+def read_food_photo(photo_id: str) -> Response | tuple[dict, int]:
+    """인증한 브라우저가 현재 BLE 세션의 사진만 조회하게 한다."""
+    if not re.fullmatch(r"[0-9a-f]{32}", photo_id):
+        return error(404)
+    connection = HTTPConnection("command-intake", port=8100, timeout=2)
+    try:
+        connection.request("GET", f"/food-photo/{photo_id}")
+        reply = connection.getresponse()
+        if reply.status == 404:
+            return error(404)
+        if reply.status != 200 or reply.getheader("Content-Type") != "image/jpeg":
+            return error(503)
+        limit = 128 * 1024
+        jpeg = reply.read(limit + 1)
+        if len(jpeg) > limit or not jpeg.startswith(b"\xff\xd8\xff") or not jpeg.endswith(b"\xff\xd9"):
+            return error(503)
+        return Response(jpeg, mimetype="image/jpeg", headers={
+            "X-Content-Type-Options": "nosniff", "Cross-Origin-Resource-Policy": "same-origin",
+        })
+    except (HTTPException, OSError):
+        return error(503)
+    finally:
+        connection.close()
+
+
 def pet_control_path() -> str | None:
     if os.environ.get("APP_ENV") in {"development", "test"}:
         return os.environ.get("SIM_PET_CONTROL_KEY_FILE")

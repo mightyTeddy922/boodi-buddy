@@ -14,6 +14,7 @@ from typing import Final
 from uuid import uuid4
 
 REQUEST_ID: Final = re.compile(r"[A-Za-z0-9_-]{1,64}")
+FEED_COMMAND: Final = re.compile(r"밥(?:주기|먹자|줄게|줄께|줘)[.!?~]*")
 MAX_TEXT: Final = 500
 MAX_BODY_BYTES: Final = 8192
 MAX_PENDING: Final = 20
@@ -47,9 +48,11 @@ def _log(event: str, outcome: str, message: str, request_id: str, event_id: str 
 class CommandProcessor:
     """HTTP 스레드마다 DB 연결을 열고 신규 커밋 후에만 notify를 호출한다."""
 
-    def __init__(self, db_path: Path, notify: Callable[[str], None]) -> None:
+    def __init__(self, db_path: Path, notify: Callable[[str], None], *,
+                 camera_session: Callable[[], str | None] | None = None) -> None:
         self._database: str = db_path.resolve().as_uri() + "?mode=rw"
         self._notify: Callable[[str], None] = notify
+        self._camera_session = camera_session
 
     def submit(self, request_id: object, text: object) -> Reply:
         if not isinstance(request_id, str) or not REQUEST_ID.fullmatch(request_id):
@@ -97,12 +100,19 @@ class CommandProcessor:
                 if waiting >= MAX_PENDING:
                     _log("chat_queue_full", "rejected", "명령 대기열이 가득 찼습니다.", request_id)
                     return _UNAVAILABLE
+                data = {"text": normalized}
+                # 문장 전체가 밥 주기 명령일 때만 현재 BLE 세션에 촬영을 요청한다.
+                if FEED_COMMAND.fullmatch("".join(normalized.split())):
+                    session_id = self._camera_session() if self._camera_session else None
+                    if not session_id:
+                        return _UNAVAILABLE
+                    data["camera_session"] = session_id
                 event_id: str = uuid4().hex
                 db.execute(
                     """INSERT INTO game_events
                            (event_id, request_id, pet_id, event_type, input_json, execution_status)
                        VALUES (?, ?, ?, 'user_command', ?, 'pending');""",
-                    (event_id, request_id, pet["pet_id"], json.dumps({"text": normalized}, ensure_ascii=False)),
+                    (event_id, request_id, pet["pet_id"], json.dumps(data, ensure_ascii=False)),
                 )
         except sqlite3.Error:
             _log("chat_write_failed", "failure", "명령을 저장할 수 없습니다.", request_id)
@@ -130,10 +140,24 @@ class CommandProcessor:
 
 
 def build_intake_handler(processor: CommandProcessor, *,
+                         food_photo: Callable[[str], bytes | None] | None = None,
                          max_body_bytes: int = MAX_BODY_BYTES) -> type[BaseHTTPRequestHandler]:
     """세션 인증·CSRF 검증을 거친 Flask의 내부 요청만 전용망에서 받는다."""
 
     class CommandIntakeHandler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            match = re.fullmatch(r"/food-photo/([0-9a-f]{32})", self.path)
+            jpeg = food_photo(match[1]) if match and food_photo else None
+            if not jpeg:
+                self._reply(*_error(404, "not_found", "사진이 없습니다."))
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(jpeg)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(jpeg)
+
         def do_POST(self) -> None:
             if self.path != "/chat":
                 self._reply(*_error(404, "not_found", "요청을 찾을 수 없습니다."))
@@ -173,6 +197,6 @@ def build_intake_handler(processor: CommandProcessor, *,
 
 
 def make_server(processor: CommandProcessor, host: str = "command-intake",
-                port: int = 8100) -> ThreadingHTTPServer:
+                port: int = 8100, *, food_photo: Callable[[str], bytes | None] | None = None) -> ThreadingHTTPServer:
     """런타임 담당이 기존 세션과 함께 시작·종료할 내부 접수 서버를 생성한다."""
-    return ThreadingHTTPServer((host, port), build_intake_handler(processor))
+    return ThreadingHTTPServer((host, port), build_intake_handler(processor, food_photo=food_photo))

@@ -6,6 +6,9 @@ const FINAL_STATUS = { success: "완료", failed: "실패", unknown: "실행 결
 const FOOD_NAMES = {
   banana: "바나나", apple: "사과", broccoli: "브로콜리", carrot: "당근", orange: "오렌지",
 };
+const PHOTO_REASONS = {
+  unconfirmed: "음식 미확정", multiple: "여러 종류 감지", low_confidence: "낮은 신뢰도",
+};
 const CHARACTER_IMAGES = {
   sangsang_bugi: "boogi.png", boogi: "boogi.png", nyangi: "nyangi.png", sangjji: "sangjji.png",
 };
@@ -16,6 +19,8 @@ const INTERACTION_CHECKING = "펫과 함께할 수 있는지 확인하고 있어
 const ACTION_LABELS = ["대기", "신남", "배고픔", "먹기", "잠자기", "거절", "놀기", "걷기"];
 const ACTION_DURATION_MS = 1200;
 const HISTORY_REFRESH_MS = 5000;
+const CHAT_POLL_MS = 1000;
+const CHAT_WAIT_MS = 30000;
 const RECENT_ACTION_LIMIT = 64;
 const HUNGER_THRESHOLD = 30;
 const PET_STATE_LABELS = { sleeping: "수면 중", hungry: "배고픔", idle: "깨어 있음" };
@@ -242,6 +247,9 @@ class Dashboard {
   #scope = new AbortController();
   #csrf = "";
   #activeRequest = null;
+  #chatTimer;
+  #chatDeadline = 0;
+  #checkingChat = false;
   #authenticated = false;
   #live = {};
   #mqttUnavailable = false;
@@ -253,12 +261,19 @@ class Dashboard {
   #actionTimer;
   #petId = null;
   #petOptionsKey = "";
+  #photoId = null;
+  #photoUrl = null;
+  #failedPhotoId = null;
 
   start() {
+    element("food-photo").addEventListener("click", () => {
+      if (this.#photoUrl) element("food-viewer").showModal();
+    });
+    element("failed-photo").addEventListener("click", () => this.#openFailedPhoto());
+    element("failed-viewer").addEventListener("close", () => this.#releaseFailedImage());
     element("setup").addEventListener("submit", (event) => this.#setup(event));
     element("login").addEventListener("submit", (event) => this.#login(event));
     element("chat").addEventListener("submit", (event) => this.#sendChat(event));
-    element("check-chat").addEventListener("click", () => this.#checkChat());
     element("retry-session").addEventListener("click", () => this.#session());
     element("refresh").addEventListener("click", () => this.#refresh(this.#scope.signal, true));
     element("logout").addEventListener("click", () => this.#logout());
@@ -274,10 +289,14 @@ class Dashboard {
 
   #clear() {
     this.#scope.abort();
+    this.#clearPhoto();
+    this.#setFailedPhoto(null);
     this.#scope = new AbortController();
     this.#authenticated = false;
     this.#csrf = "";
     this.#activeRequest = null;
+    clearTimeout(this.#chatTimer);
+    this.#checkingChat = false;
     this.#live = {};
     renderWalking(false);
     this.#mqttUnavailable = false;
@@ -301,8 +320,6 @@ class Dashboard {
     display("password-status", "");
     element("setup").querySelector("button").disabled = true;
     element("retry-session").hidden = true;
-    element("check-chat").hidden = true;
-    element("check-chat").disabled = false;
     element("refresh").disabled = false;
     element("logout").disabled = false;
     element("chat").querySelector("button").disabled = true;
@@ -512,12 +529,19 @@ class Dashboard {
         if (renderEnvironment(data)) this.#live.env = data;
         break;
       case "boodi/ai/vision":
-        if (renderVision(data)) this.#live.vision = data;
+        if (renderVision(data)) {
+          this.#clearPhoto();
+          this.#refresh(signal);
+        }
         break;
       case "boodi/system/status":
         if (typeof data.online === "boolean" && typeof data.arduino_connected === "boolean" &&
             (data.walking === undefined || typeof data.walking === "boolean")) {
           this.#live.system = data;
+          if (!data.online || !data.arduino_connected) {
+            this.#clearPhoto();
+            this.#setFailedPhoto(null);
+          }
           renderInteraction(data);
           renderWalking(data.online && data.walking === true);
         }
@@ -554,6 +578,93 @@ class Dashboard {
         if (this.#activeRequest && data.request_id === this.#activeRequest) this.#checkChat();
         else this.#refresh(signal);
         break;
+    }
+  }
+
+  #releaseFailedImage() {
+    const image = element("failed-full");
+    image.hidden = true;
+    if (image.hasAttribute("src")) URL.revokeObjectURL(image.src);
+    image.removeAttribute("src");
+  }
+
+  /** @param {{id: string, reason: string, captured_at: number} | null} photo */
+  #setFailedPhoto(photo) {
+    const valid = typeof photo?.id === "string" && /^[0-9a-f]{32}$/.test(photo.id) &&
+      Object.hasOwn(PHOTO_REASONS, photo.reason) && Number.isSafeInteger(photo.captured_at) &&
+      photo.captured_at > 0 && photo.captured_at < 1e11;
+    const id = valid ? photo.id : null;
+    if (id === this.#failedPhotoId) return;
+    element("failed-viewer").close();
+    this.#releaseFailedImage();
+    this.#failedPhotoId = id;
+    element("failed-photo").hidden = !id;
+    if (!id) return;
+    const time = new Date(photo.captured_at * 1000).toLocaleTimeString("en-GB", { timeZone: "Asia/Seoul" });
+    display("failed-detail", `${time} · ${PHOTO_REASONS[photo.reason]}`);
+  }
+
+  async #openFailedPhoto() {
+    const id = this.#failedPhotoId;
+    if (!id) return;
+    const viewer = element("failed-viewer");
+    const image = element("failed-full");
+    const signal = this.#scope.signal;
+    display("failed-title", element("failed-detail").textContent);
+    display("failed-status", "사진을 불러오는 중이에요.");
+    viewer.showModal();
+    try {
+      const { data } = await request(`/api/food-photo/${id}`, { jpeg: true, signal });
+      if (signal.aborted || id !== this.#failedPhotoId || !viewer.open) return;
+      image.src = URL.createObjectURL(data);
+      await image.decode();
+      if (signal.aborted || id !== this.#failedPhotoId || !viewer.open) return;
+      display("failed-status", "");
+      image.hidden = false;
+    } catch (error) {
+      if (signal.aborted || id !== this.#failedPhotoId || !viewer.open) return;
+      this.#releaseFailedImage();
+      if (error.status === 401) return this.#session("세션이 만료되었습니다. 다시 로그인해 주세요.", true);
+      display("failed-status", error.status === 404 ? "사진이 만료되었거나 교체됐어요." : "사진을 불러올 수 없어요.");
+    }
+  }
+
+  #clearPhoto() {
+    element("food-viewer").close();
+    element("food-photo").hidden = true;
+    for (const id of ["food-full", "food-thumbnail"]) element(id).removeAttribute("src");
+    if (this.#photoUrl) URL.revokeObjectURL(this.#photoUrl);
+    this.#photoId = this.#photoUrl = null;
+  }
+
+  /** @param {object} state @param {AbortSignal} signal */
+  async #updatePhoto(state, signal) {
+    const id = state.system.food_photo_id;
+    const food = FOOD_NAMES[state.vision?.food];
+    if (!food || !state.system.arduino_connected || typeof id !== "string" || !/^[0-9a-f]{32}$/.test(id)) {
+      this.#clearPhoto();
+      return;
+    }
+    if (this.#photoId === id) return;
+    this.#clearPhoto();
+    this.#photoId = id;
+    try {
+      const { data } = await request(`/api/food-photo/${id}`, { jpeg: true, signal });
+      if (signal.aborted || this.#photoId !== id) return;
+      const url = URL.createObjectURL(data);
+      this.#photoUrl = url;
+      const thumb = element("food-thumbnail");
+      thumb.src = url;
+      await thumb.decode();
+      if (signal.aborted || this.#photoUrl !== url) return;
+      element("food-full").src = url;
+      element("food-full").alt = `웹캠에서 인식한 ${food}`;
+      display("photo-title", `${food} · 인식 신뢰도 ${Math.round(state.vision.conf * 100)}%`);
+      element("food-photo").hidden = false;
+    } catch (error) {
+      if (signal.aborted || this.#photoId !== id) return;
+      this.#clearPhoto();
+      if (error.status === 401) this.#session("세션이 만료되었습니다. 다시 로그인해 주세요.", true);
     }
   }
 
@@ -724,6 +835,8 @@ class Dashboard {
       // 이전 응답의 환경값을 null인 최신 응답 위에 남기지 않는다.
       for (const id of ["temperature", "humidity", "food"]) display(id, "미확인");
       renderState({ ...state, ...this.#live });
+      this.#setFailedPhoto(state.system.arduino_connected ? state.system.failed_food_photo : null);
+      this.#updatePhoto(state, signal);
       this.#renderPetPicker(state);
       this.#syncAction(state, performance.now() - received);
       if (this.#mqttUnavailable && !this.#live.system) display("interaction-status", INTERACTION_CHECKING);
@@ -761,6 +874,7 @@ class Dashboard {
     const bytes = crypto.getRandomValues(new Uint8Array(16));
     const id = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
     this.#activeRequest = id;
+    this.#chatDeadline = performance.now() + CHAT_WAIT_MS;
     button.disabled = true;
     display("chat-message", "");
     display("chat-status", "요청을 보내는 중입니다.");
@@ -775,32 +889,42 @@ class Dashboard {
       }
       form.reset();
       display("chat-status", "요청을 접수했습니다. 처리 중입니다.");
-      element("check-chat").hidden = false;
+      this.#scheduleChatCheck();
     } catch (error) {
       if (signal.aborted || this.#activeRequest !== id) return;
       if (error.status === 401) return this.#session("세션이 만료되었습니다.", true);
       if (error.status === 503) {
-        this.#finishChat("지금은 대화하기 어려워요. 잠시 후 다시 시도해 주세요.");
+        this.#finishChat("지금은 요청을 처리할 수 없어요. 기기 연결과 산책 상태를 확인해 주세요.");
         return;
       }
       if (error.status === 0 || error.status >= 500 || error.code === "invalid_response") {
-        element("check-chat").hidden = false;
-        display("chat-status", "접수 여부를 확인할 수 없습니다. 같은 요청의 결과를 조회해 주세요.");
+        display("chat-status", "접수 여부를 확인하고 있어요.");
+        this.#scheduleChatCheck();
         return;
       }
       this.#finishChat(errorMessage(error));
     }
   }
 
+  #scheduleChatCheck() {
+    if (!this.#activeRequest || this.#checkingChat) return;
+    clearTimeout(this.#chatTimer);
+    this.#chatTimer = setTimeout(() => this.#checkChat(), CHAT_POLL_MS);
+  }
+
   async #checkChat() {
     const id = this.#activeRequest;
-    const button = element("check-chat");
-    if (!id || button.disabled) return;
-    button.disabled = true;
+    if (!id || this.#checkingChat) return;
+    clearTimeout(this.#chatTimer);
+    if (performance.now() >= this.#chatDeadline) {
+      this.#finishChat("아직 결과를 확인하지 못했어요. 잠시 뒤 행동 이력을 확인해 주세요.");
+      return;
+    }
+    this.#checkingChat = true;
     const { signal } = this.#scope;
     try {
       const { status, data } = await request(`/api/chat/${encodeURIComponent(id)}`, { signal });
-      if (signal.aborted) return;
+      if (signal.aborted || this.#activeRequest !== id) return;
       if (data?.request_id !== id) throw new ApiError(200, "invalid_response");
       if (status === 202 && ["pending", "processing"].includes(data.execution_status)) {
         display("chat-status", "요청을 처리 중입니다.");
@@ -815,22 +939,26 @@ class Dashboard {
       this.#finishChat(FINAL_STATUS[data.execution_status]);
       await this.#refresh(signal);
     } catch (error) {
-      if (signal.aborted) return;
+      if (signal.aborted || this.#activeRequest !== id) return;
       if (error.status === 401) return this.#session("세션이 만료되었습니다.", true);
       if (error.status === 404 && error.code === "not_found") {
         this.#finishChat("저장된 요청을 찾지 못했습니다.");
         return;
       }
-      display("chat-status", errorMessage(error));
+      display("chat-status", "결과를 다시 확인하고 있어요.");
     } finally {
-      if (!signal.aborted) button.disabled = false;
+      if (!signal.aborted && this.#activeRequest === id) {
+        this.#checkingChat = false;
+        this.#scheduleChatCheck();
+      }
     }
   }
 
   /** @param {string} message */
   #finishChat(message) {
     this.#activeRequest = null;
-    element("check-chat").hidden = true;
+    clearTimeout(this.#chatTimer);
+    this.#checkingChat = false;
     element("chat").querySelector("button").disabled = false;
     display("chat-status", message);
   }

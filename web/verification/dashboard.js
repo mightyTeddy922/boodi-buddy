@@ -147,11 +147,10 @@ async (page) => {
     await send.click();
     await page.getByText("요청을 접수했습니다. 처리 중입니다.").waitFor();
     assert(await send.isDisabled(), "처리 중 중복 입력 허용");
-    const check = page.getByRole("button", { name: "요청 결과 확인" });
-    await check.click();
+    assert(await page.locator("#check-chat").count() === 0, "수동 결과 확인 버튼이 남아 있음");
     await page.getByText("요청을 처리 중입니다.", { exact: true }).waitFor();
-    await check.click();
     await page.getByText("실행 결과 미확인", { exact: true }).waitFor();
+    assert(results === 2 && await send.isEnabled(), "자동 조회 또는 입력 복구 실패");
     assert(await page.locator("#chat-message").textContent() === uptimeMessage, "텍스트 표시 오류");
     assert((await page.locator("#chat-message b").count()) === 0, "결과가 태그로 해석됨");
 

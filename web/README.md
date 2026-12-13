@@ -45,4 +45,4 @@ docker compose -f web/compose.yaml -p boodi-web-dev exec -T web python - < web/v
 
 Web Compose는 Jetson의 읽기 전용 게임 조회 서비스를 함께 기동합니다. 새 데이터 디렉터리에 스키마와 시드가 필요하면 [Jetson 초기화 절차](../jetson/README.md)를 완료한 후 웹에서 로그인합니다. 대시보드는 저장된 펫, 산책·행동 이력과 원본 도트 캐릭터를 보여 줍니다. 저장 데이터가 없는 경우 상태 API는 503을 반환합니다.
 
-웹은 로그인과 CSRF 검증 후 [Jetson 내부 접수 서버](../docs/specifications/jetson-web-data.md)에 채팅을 전달합니다. 202는 접수 확인입니다. MQTT 결과를 놓치면 **요청 결과 확인**으로 같은 ID를 조회합니다. Web만 실행하거나 런타임이 접수 서버를 기동하지 않은 경우 새 요청은 503이며 이미 저장된 결과는 조회할 수 있습니다.
+웹은 로그인과 CSRF 검증 후 [Jetson 내부 접수 서버](../docs/specifications/jetson-web-data.md)에 채팅을 전달합니다. 202는 접수 확인입니다. MQTT 알림을 놓쳐도 같은 ID로 결과를 자동 조회합니다. Web만 실행하거나 런타임이 접수 서버를 기동하지 않은 경우 새 요청은 503이며 이미 저장된 결과는 조회할 수 있습니다.

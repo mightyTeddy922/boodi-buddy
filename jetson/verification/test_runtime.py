@@ -13,7 +13,7 @@ from simulator.ble_codec import CommandCode, EventCode, MenuId, encode_walk, par
 
 from jetson.ble_transport import COMMAND, EVENT, SERVICE, WALK, BluezTransport, registered_peer
 from jetson.game_data import history, read_game_data
-from jetson.runtime_session import GameSession
+from jetson.runtime_session import GameSession, PendingBell
 from jetson.runtime_status import STATUS_FILE, read_runtime_status, write_runtime_status
 from jetson.runtime_store import CommandIds, RuntimeStore
 from jetson.vision_result import VisionResult, VisionUnavailable
@@ -158,12 +158,20 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.commands[-1].args, (5, 2, 2))
 
     async def test_feed_publishes_confirmed_food_and_clears_on_vision_failure(self) -> None:
-        result = VisionResult("banana", 0.8, 5.0)
+        result = VisionResult("banana", 0.8, 5.0, photo=b"private-photo", photo_id="a" * 32)
         detection = AsyncMock(side_effect=(result, VisionUnavailable()))
         session, _ = await self.connect(detect=detection)
+        bell = PendingBell()
+        bell.attach(asyncio.get_running_loop(), session)
         session.receive_event(self.device.notify(EventCode.MENU_SELECT, (int(MenuId.FEED),)))
         await self.until(lambda: sum(topic == "boodi/chat/out" for topic, _ in self.messages) == 1)
         self.assertEqual(session.vision, result)
+        self.assertEqual(bell.food_photo(result.photo_id), result.photo)
+        self.assertIsNone(bell.food_photo("b" * 32))
+        status = self.store.directory / STATUS_FILE
+        self.assertEqual(read_runtime_status(status)[0]["food_photo_id"], result.photo_id)
+        self.assertNotIn("private-photo", status.read_text())
+        self.assertNotIn("photo", result.detection_payload())
         self.assertIn(("boodi/ai/vision", result.payload()), self.messages)
         self.assertEqual(self.store.state().satiety, 30)
         self.assertEqual(self.device.last_action, (5, 2, 2))
@@ -172,8 +180,43 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         session.receive_event(self.device.notify(EventCode.MENU_SELECT, (int(MenuId.FEED),)))
         await self.until(lambda: sum(topic == "boodi/chat/out" for topic, _ in self.messages) == 2)
         self.assertIsNone(session.vision)
+        self.assertIsNone(bell.food_photo(result.photo_id))
+        self.assertNotIn("food_photo_id", read_runtime_status(status)[0])
         self.assertEqual(sum(topic == "boodi/ai/vision" for topic, _ in self.messages), 1)
         self.assertEqual(detection.await_count, 2)
+
+    async def test_latest_failed_photo_survives_success_until_expiry(self) -> None:
+        results = [
+            VisionResult(None, 0, 5, photo=b"private-empty", photo_id="a" * 32),
+            VisionResult("multiple", .9, 5, photo=b"private-many", photo_id="b" * 32),
+            VisionResult("apple", .36, 5, photo=b"private-low", photo_id="c" * 32),
+            VisionResult("apple", .5, 5, photo=b"private-food", photo_id="d" * 32),
+        ]
+        session, _ = await self.connect(detect=AsyncMock(side_effect=results))
+        bell = PendingBell()
+        bell.attach(asyncio.get_running_loop(), session)
+        status = self.store.directory / STATUS_FILE
+        for i, reason in enumerate(["unconfirmed", "multiple", "low_confidence", "low_confidence"]):
+            session.receive_event(self.device.notify(EventCode.MENU_SELECT, (int(MenuId.FEED),)))
+            await self.until(lambda: sum(topic == "boodi/chat/out" for topic, _ in self.messages) == i+1)
+            system = read_runtime_status(status)[0]
+            failed = system["failed_food_photo"]
+            current = results[min(i, 2)]
+            self.assertEqual((failed["id"], failed["reason"]), (current.photo_id, reason))
+            self.assertEqual(bell.food_photo(failed["id"]), current.photo)
+            self.assertNotIn("private-", status.read_text() + str(self.messages))
+            if i < 3:
+                self.assertNotIn("food_photo_id", system)
+                if i:
+                    self.assertIsNone(bell.food_photo(results[i-1].photo_id))
+        self.assertEqual(bell.food_photo(system["food_photo_id"]), results[-1].photo)
+        with patch("jetson.runtime_status.time", return_value=failed["captured_at"] + 301):
+            self.assertIsNone(bell.food_photo(failed["id"]))
+            session.update_status()
+            self.assertNotIn("failed_food_photo", read_runtime_status(status)[0])
+            self.assertIsNone(session.failed_photo)
+        session.close()
+        self.assertIsNone(bell.food_photo(system["food_photo_id"]))
 
     async def test_late_vision_result_after_disconnect_does_not_trigger_action(self) -> None:
         started = asyncio.Event()

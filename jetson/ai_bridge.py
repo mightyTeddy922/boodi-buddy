@@ -219,7 +219,8 @@ class AIEventBridge:
                 WHERE execution_status='processing' AND delete_yn='N'""", (INTERRUPTED_REPORT,))
             return cur.rowcount
 
-    def run_pending_event(self, event_id, send, *, environment=None, walking=False, publish=None, is_active=None):
+    def run_pending_event(self, event_id, send, *, environment=None, walking=False, publish=None, is_active=None,
+                          camera_session=None, capture_food=None):
         """이미 접수된(pending) 웹 요청을 한 번만 실행한다. run_event와 같은 판단·Guard·BLE·보고 경로를 쓴다.
 
         pending → processing 전환은 한 트랜잭션에서 조건부 UPDATE로 한 번만 한다. 이미 처리 중이거나 끝난
@@ -228,7 +229,8 @@ class AIEventBridge:
         with self.lock:
             with closing(self._connect()) as db, db:
                 db.execute("BEGIN IMMEDIATE")
-                row = db.execute("""SELECT event_id,request_id,pet_id,event_type,input_json,execution_status
+                row = db.execute("""SELECT event_id,request_id,pet_id,event_type,input_json,execution_status,
+                    created_at > DATETIME('now', '+9 hours', '-10 seconds') AS fresh
                     FROM game_events WHERE event_id=? AND delete_yn='N'""", (event_id,)).fetchone()
                 if row is None or row["event_type"] != "user_command" or row["request_id"] is None \
                         or row["execution_status"] != "pending":
@@ -238,9 +240,11 @@ class AIEventBridge:
                         WHERE event_id=? AND execution_status='pending'""", (event_id,)).rowcount != 1:
                     return {"duplicate": True, "event_id": event_id, "db_status": "processing", "output_text": ""}
                 request_id = row["request_id"]
+                camera = False
                 try:
                     accepted = json.loads(row["input_json"])
                     text = accepted.get("text", accepted.get("user"))
+                    camera = "camera_session" in accepted
                 except (TypeError, ValueError, AttributeError):
                     text = None
                 before = self._active(db)
@@ -249,22 +253,32 @@ class AIEventBridge:
                     error = "pet_changed"
                 elif not isinstance(text, str) or not 1 <= len(text.strip()) <= 500:
                     error = "invalid_request"
+                elif camera and (not row["fresh"] or not camera_session or accepted["camera_session"] != camera_session
+                                 or walking or capture_food is None or (is_active and not is_active())):
+                    error = "camera_unavailable"
+                event = "food_seen" if camera else "user_command"
                 if error is None:
                     # 중복 접수 비교를 위해 원래 text를 완료 뒤에도 유지한다 (jetson-web-data.md 3).
-                    situation = {**build_situation(before, event_id, "user_command", environment=environment, user=text),
+                    situation = {**build_situation(before, event_id, event, environment=environment,
+                                                   user=None if camera else text),
                                  "text": text}
                     db.execute("UPDATE game_events SET input_json=? WHERE event_id=?", (_audit_json(situation), event_id))
                 else:
-                    situation = {"event_id": event_id, "event": "user_command", "text": text}
+                    situation = {"event_id": event_id, "event": event, "text": text}
             if error is not None:
-                rec = {"event_id": event_id, "event": "user_command", "predicted_call": [], "executed_call": None,
+                rec = {"event_id": event_id, "event": event, "predicted_call": [], "executed_call": None,
                        "executed_text": "", "validation_status": "fallback", "correction_reason": [error],
                        "planned_actions": [], "execution_results": {"wake": None, "call": None},
                        "execution_status": "failed", "output_text": "", "execution_error": error}
                 return self._finish(before, before.copy(), situation, rec, "failed", request_id, send, publish, [],
                                     check_state=False)
+            # 선점한 웹 요청만 카메라를 사용하고 촬영 중에는 DB 쓰기 잠금을 잡지 않는다.
+            if camera:
+                vision, error = capture_food()
+                situation = {**build_situation(before, event_id, event, environment=environment, vision=vision),
+                             "text": text}
             return self._process(before, situation, request_id, send, walking=walking, publish=publish,
-                                 is_active=is_active)
+                                 is_active=is_active, input_error=error)
 
     def _process(self, before, situation, request_id, send, *, walking=False, publish=None, is_active=None,
                  input_error=None):
@@ -391,6 +405,8 @@ class AIEventBridge:
             # 웹 API는 최종 실패에도 시스템 보고를 필요로 한다. 캐릭터 대사와 구분한다.
             report = rec.get("output_text") or ("기기 실행 결과를 확인하지 못했습니다." if status == "unknown" else "요청을 완료하지 못했습니다." if status == "failed" else "")
             if status != "success":
+                if status == "failed" and "vision_unavailable" in (rec.get("correction_reason") or []):
+                    report = "웹캠에서 음식 인식 결과를 받지 못했어요. 잠시 후 다시 시도해 주세요."
                 # 부분 실행: ACK로 확인되고 DB에 반영된 단계만 알린다 (예: 깨우기만 성공).
                 note = confirmed_note(rec, before, after) if changed else ""
                 if note:
@@ -477,7 +493,8 @@ class AIEventBridge:
                            (_audit_json(payload), status, report, event_id))
         if changed and publish:
             publish("boodi/pet/state", {k: after[k] for k in ("pet_id", "name", "satiety", "happiness", "energy", "sleeping")})
-        if publish and report:
+        # 웹에서는 대사가 비어 있어도 결과 조회와 다음 시도를 위해 완료 알림이 필요하다.
+        if publish and (report or request_id is not None):
             msg = {"event_id": event_id, "text": report}
             if request_id is not None:
                 msg.update(request_id=request_id, execution_status=status)

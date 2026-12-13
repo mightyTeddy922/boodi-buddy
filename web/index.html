@@ -113,7 +113,6 @@
               <textarea id="message" name="text" rows="3" required></textarea>
               <button type="submit" disabled>전송</button>
             </form>
-            <button id="check-chat" class="chat-result" type="button" hidden>요청 결과 확인</button>
           </section>
           <section id="interaction-panel" class="panel panel--interaction panel-section"
             aria-labelledby="interaction-heading" tabindex="-1">
@@ -128,6 +127,30 @@
               <div><dt>습도</dt><dd id="humidity">미확인</dd></div>
               <div><dt>최근 인식</dt><dd id="food">미확인</dd></div>
             </dl>
+            <button class="food-photo" id="food-photo" type="button" aria-haspopup="dialog" hidden>
+              <img id="food-thumbnail" alt="" width="84" height="64">
+              <span>밥 주기 사진</span>
+              <span class="photo-expand">확대 보기</span>
+            </button>
+            <button class="food-photo failed-photo" id="failed-photo" type="button" aria-haspopup="dialog" hidden>
+              <span>최근 인식 실패<small id="failed-detail"></small></span>
+              <span class="photo-expand">사진 보기</span>
+            </button>
+            <dialog class="photo-viewer" id="food-viewer" aria-labelledby="photo-title">
+              <form method="dialog">
+                <h2 id="photo-title">밥 주기 사진</h2>
+                <button type="submit" autofocus>닫기</button>
+              </form>
+              <img id="food-full" alt="">
+            </dialog>
+            <dialog class="photo-viewer" id="failed-viewer" aria-labelledby="failed-title">
+              <form method="dialog">
+                <h2 id="failed-title">최근 인식 실패</h2>
+                <button type="submit" autofocus>닫기</button>
+              </form>
+              <p id="failed-status" role="status"></p>
+              <img id="failed-full" alt="음식을 인식하지 못했을 때 분석한 화면" hidden>
+            </dialog>
           </section>
         </div>
         <div class="dashboard-history">

@@ -54,11 +54,12 @@ class ChatTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         return {"X-CSRF-Token": self.client.get("/api/session").json["csrf_token"]}
 
-    def start_servers(self) -> None:
+    def start_servers(self, food_photo=None) -> None:
         database = patch.object(game_data, "DATABASE", self.path.as_uri() + "?mode=ro")
         database.start()
         self.addCleanup(database.stop)
-        self.intake = make_server(CommandProcessor(self.path, self.notified.append), "127.0.0.1", 0)
+        self.intake = make_server(CommandProcessor(self.path, self.notified.append), "127.0.0.1", 0,
+                                  food_photo=food_photo)
         servers = {
             ("command-intake", 8100): self.intake,
             ("game-data", 8000): ThreadingHTTPServer(("127.0.0.1", 0), game_data.GameDataHandler),
@@ -94,6 +95,18 @@ class ChatTests(unittest.TestCase):
             self.assertEqual(self.client.post("/api/chat", json=payload, headers=headers).status_code, 400)
         self.assertEqual(self.client.get("/api/chat/bad%20id").status_code, 404)
         connection.assert_not_called()
+
+    def test_feed_message_requires_authentication_and_ready_session(self) -> None:
+        self.start_servers()
+        payload = {**self.payload, "text": "밥주기"}
+        self.assertEqual(self.client.post("/api/chat", json=payload).status_code, 401)
+        headers = self.login()
+        self.assertEqual(self.client.post("/api/chat", json=payload).status_code, 403)
+        for value in (True, False, "true", 1, None):
+            bad = {**payload, "capture_food": value}
+            self.assertEqual(self.client.post("/api/chat", json=bad, headers=headers).status_code, 400)
+        self.assertEqual(self.client.post("/api/chat", json=payload, headers=headers).status_code, 503)
+        self.assertFalse(self.notified)
 
     def test_post_and_poll_without_mqtt(self) -> None:
         self.start_servers()
@@ -141,6 +154,24 @@ class ChatTests(unittest.TestCase):
         self.assertEqual(self.client.post("/api/chat", json=self.payload, headers=headers).status_code, 503)
         self.assertEqual(self.client.get(self.result_url).status_code, 503)
         self.assertEqual(len(self.notified), 1)
+
+    def test_photo_only_for_authenticated_current_capture(self) -> None:
+        key = "a" * 32
+        url = "/api/food-photo/" + key
+        photos = {key: b"\xff\xd8\xffimage\xff\xd9"}
+        self.start_servers(photos.get)
+        self.assertEqual(self.client.get(url).status_code, 401)
+        self.login()
+        response = self.client.get(url)
+        self.assertEqual((response.status_code, response.content_type, response.data),
+                         (200, "image/jpeg", photos[key]))
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+        self.assertEqual(self.client.get(url + "X").status_code, 404)
+        photos[key] = b"bad data"
+        self.assertEqual(self.client.get(url).status_code, 503)
+        photos.clear()
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertFalse(self.notified)
 
     def test_internal_http_rejects_invalid_requests(self) -> None:
         self.start_servers()
