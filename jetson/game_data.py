@@ -4,21 +4,26 @@ import sqlite3
 from collections import defaultdict
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-DATABASE = "file:/app/data/sqlite/boodi.db?mode=ro"
+from jetson.runtime_status import STATUS_FILE, read_runtime_status
+
+DATA_DIRECTORY = Path("/app/data/sqlite")
+DATABASE = f"{(DATA_DIRECTORY / 'boodi.db').as_uri()}?mode=ro"
 FINAL_STATES = {"success", "failed", "unknown"}
 
 
 def state(db: sqlite3.Connection, pet: sqlite3.Row) -> dict:
+    system, environment, vision = read_runtime_status(DATA_DIRECTORY / STATUS_FILE)
     return {
         "pet": dict(pet),
         "pet_options": [
             dict(row) for row in db.execute("SELECT pet_id, name FROM pets WHERE delete_yn = 'N' ORDER BY pet_id")
         ],
-        "env": None,
-        "vision": None,
-        "system": {"online": False, "arduino_connected": False},
+        "env": environment,
+        "vision": vision.payload() if vision is not None else None,
+        "system": system,
     }
 
 

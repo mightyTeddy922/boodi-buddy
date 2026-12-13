@@ -30,12 +30,14 @@ flowchart LR
         GAME --> PUB
     end
     subgraph ARDUINO["Arduino Nano 33 BLE"]
-        FW["MicroPython firmware (검증 필요)"]
-        SENSOR["온습도 / IMU / GPS / 입력"]
+        FW["Arduino C++ · ArduinoBLE (시연)"]
+        SENSOR["온습도 / IMU / 입력"]
         OUTPUT["TFT / LED / Buzzer"]
         SENSOR --> FW
         FW --> OUTPUT
     end
+    UNO["Arduino Uno"] -->|5 V 전원| GPS["GY-NEO6MV2 GPS"]
+    GPS -->|UART TX → RX| FW
     CAMERA["USB Webcam"] --> VISION
     WEB <-->|HTTP 5000| HTTP
     PUB -->|MQTT TCP 1883| MQTT
@@ -67,7 +69,7 @@ Jetson 내부 모듈의 구체적인 패키지·클래스 구조는 jetson.md에
 | Raspberry Pi → Web | MQTT over WebSocket | ws://Pi IP:9001/mqtt | 웹 실시간 구독 |
 | 게임 엔진 ↔ llama-server | 로컬 HTTP/TCP | 127.0.0.1:8081 | LLM 판단, 함수 호출 및 보고 |
 | Arduino ↔ Jetson | BLE GATT | BOODI-12, 서비스 UUID | Notify, Write, 실행 ACK 및 산책 기록 |
-| GPS ↔ Arduino | UART | D0/D1, 9600 bps (기획안) | GPS 수신 |
+| GPS → Arduino Nano 33 BLE | UART | 9600 bps, Nano의 RX 수신 | GPS 위치 수신. 전원 및 핀은 [Arduino 배선](docs/components/arduino.md#3-하드웨어-및-배선) 참조 |
 
 - [HTTP API 명세](docs/specifications/restful-api.md)
 - [MQTT 통신 규격](docs/specifications/mqtt-protocol.md)
@@ -140,7 +142,7 @@ SQLite의 기획상 테이블은 다음과 같다.
 
 ## 8. 개발 환경 및 시뮬레이션
 
-Python을 주 개발 언어로 사용한다. Arduino는 MicroPython을 우선 사용하되 기존 기획안의 ArduinoBLE 기반 동작을 그대로 지원한다고 가정하지 않는다. BLE GATT, 내장 IMU, LCD·센서 드라이버, 저장 공간 및 메모리를 실제 보드에서 검증해야 한다.
+Python을 주 개발 언어로 사용한다. 실물 Nano는 Arduino C++로 구동하고 Jetson은 Python Bleak로 연결한다. [시연 절차](arduino/nano-game/README.md)는 게임용 BLE 계약을 따른다. BLE GATT, 내장 IMU, LCD·센서 드라이버, 저장 공간 및 메모리를 실제 보드에서 검증해야 한다.
 
 simulator/arduino는 Jetson 개발에 필요한 장치 이벤트 및 응답을 가상화한다. simulator/jetson은 Arduino 개발에 필요한 서버 측 명령과 AI 관련 응답을 가상화하는 영역이다. 실제 BLE 사용 여부 및 가상 전송 방식은 simulator.md에서 확정한다. 실제 Jetson 애플리케이션이 AI 가상 응답을 사용할 수 있는 연동 경계도 관련 문서에서 정의한다.
 
@@ -164,7 +166,7 @@ simulator/arduino는 Jetson 개발에 필요한 장치 이벤트 및 응답을 �
 
 | 항목 | 필요한 결정 또는 검증 | 관련 문서 |
 | --- | --- | --- |
-| Arduino | MicroPython BLE·IMU·LCD·센서 지원, 플래시/RAM 및 전원 예산 | arduino.md |
+| Arduino | ArduinoBLE·IMU·LCD·센서 지원, 플래시/RAM 및 전원 예산 | arduino.md |
 | BLE | 바이트 레이아웃, ACK 상태, 분할 전송, 시간 제한 및 재시도 | ble-protocol.md |
 | LLM | 모델 및 함수 호출 형식, 실패·시간 제한 정책 | llm-interface.md |
 | 게임 규칙 | 초기값, 수치 변화, 임계값, GPS 경계·기록 보존 | game-rules.md |
@@ -178,6 +180,6 @@ simulator/arduino는 Jetson 개발에 필요한 장치 이벤트 및 응답을 �
 
 ## 11. 출처 및 변경 원칙
 
-원본 기획안 「부디버디 (Boodi Buddy) 기획안 상세 ver」의 2~13페이지와 17~19페이지의 게임·통신·AI·데이터 설계를 기준으로 한다. 이후 합의된 Python 중심 개발, MicroPython 우선 검토, Simulator 중심 개발 및 문서 관리 체계는 프로젝트 개발 방향으로 반영하였다.
+원본 기획안 「부디버디 (Boodi Buddy) 기획안 상세 ver」의 2~13페이지와 17~19페이지의 게임·통신·AI·데이터 설계를 기준으로 한다. 이후 합의된 Python 중심 개발, MicroPython 검토 후 실물 C++ 적용, Simulator 병행 검증 및 문서 관리 체계는 프로젝트 개발 방향으로 반영하였다.
 
 상세 설계 변경은 [AGENTS.md](AGENTS.md)의 절차에 따라 협의하고 관련 문서를 함께 최신화한다.

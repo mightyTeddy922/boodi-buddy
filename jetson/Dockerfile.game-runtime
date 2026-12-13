@@ -1,0 +1,12 @@
+FROM python:3.10.20-slim-bookworm
+
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+COPY jetson/requirements-runtime.txt ./
+RUN pip install --no-cache-dir -r requirements-runtime.txt
+
+COPY jetson/ble_transport.py jetson/game_runtime.py jetson/runtime_session.py jetson/runtime_status.py jetson/runtime_store.py jetson/vision_result.py ./jetson/
+COPY simulator/ble_codec.py ./simulator/
+COPY simulator/jetson/mqtt_output.py ./simulator/jetson/
+USER 10001:10001
+CMD ["python", "-m", "jetson.game_runtime"]

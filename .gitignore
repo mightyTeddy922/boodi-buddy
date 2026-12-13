@@ -64,6 +64,7 @@ htmlcov/
 # 배포 모델과 Arduino 빌드 산출물
 /jetson/models/**/*.gguf
 /arduino/build/
+/arduino/board_config.py
 /arduino/**/*.elf
 /arduino/**/*.hex
 /arduino/**/*.uf2

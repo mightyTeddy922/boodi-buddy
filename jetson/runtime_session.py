@@ -1,0 +1,221 @@
+"""한 BLE 연결에서 순서대로 게임 이벤트를 처리한다."""
+
+import asyncio
+import sqlite3
+from collections.abc import Awaitable, Callable, Mapping
+from typing import Literal
+
+from simulator.ble_codec import (
+    CHARACTER_MENU, Command, CommandCode, EventCode, MenuId, WalkAssembler, WalkSummary, encode_command, parse_event,
+)
+
+from jetson.runtime_store import CommandIds, Pet, RuntimeStore
+from jetson.vision_result import VisionResult, VisionUnavailable
+
+Payload = Mapping[str, int | str | bool | float | list[str]]
+Publish = Callable[[str, Payload], None]
+Log = Callable[..., None]
+Outcome = Literal["success", "failed", "unknown"]
+
+
+class GameSession:
+    def __init__(self, store: RuntimeStore, ids: CommandIds, places: dict[int, str],
+                 ack_timeout: float, publish: Publish, log: Log,
+                 detect: Callable[[], Awaitable[VisionResult | None]] | None = None) -> None:
+        self._store: RuntimeStore = store
+        self._ids: CommandIds = ids
+        self._places: dict[int, str] = places
+        self._walk: WalkAssembler = WalkAssembler(frozenset(places))
+        self._timeout: float = ack_timeout
+        self._publish: Publish = publish
+        self._log: Log = log
+        self._detect: Callable[[], Awaitable[VisionResult | None]] | None = detect
+        self._queue: asyncio.Queue[tuple[EventCode, tuple[int, ...], int] | bytes | None] = asyncio.Queue(64)
+        self._sequence: int | None = None
+        self._waiting: tuple[int, asyncio.Future[int | None]] | None = None
+        self._walk_pending = False
+        self.closed: bool = False
+        self.connected: bool = False
+        self.environment: dict[str, float] | None = None
+        self.vision: VisionResult | None = None
+
+    def close(self) -> None:
+        self.closed = True
+        self.connected = False
+        self.environment = None
+        self.vision = None
+        if self._waiting and not self._waiting[1].done():
+            self._waiting[1].set_result(None)
+        if not self._queue.full():
+            self._queue.put_nowait(None)
+
+    def _enqueue(self, packet: tuple[EventCode, tuple[int, ...], int] | bytes) -> None:
+        if not self.closed:
+            try:
+                self._queue.put_nowait(packet)
+            except asyncio.QueueFull:
+                self._log("ble_queue_full", "failure", "BLE 수신 큐가 가득 찼습니다.")
+                self.close()
+
+    def receive_event(self, packet: bytes) -> None:
+        if self.closed:
+            return
+        try:
+            seq, code, args = parse_event(packet)
+        except ValueError:
+            self._log("ble_event_invalid", "rejected", "잘못된 BLE 이벤트를 폐기했습니다.")
+            return
+        if self._sequence is not None:
+            distance: int = (seq - self._sequence) & 0xffff
+            if not 0 < distance < 0x8000:
+                return
+            if distance != 1:
+                self._log("ble_sequence_gap", "failure", "BLE 이벤트 순번이 건너뛰었습니다.", seq=seq)
+        self._sequence = seq
+        if code == EventCode.EXEC_ACK:
+            if self._waiting and self._waiting[0] == args[0] and not self._waiting[1].done():
+                self._waiting[1].set_result(args[1])
+            else:
+                self._log("ble_ack_unmatched", "rejected", "대기 중인 명령과 다른 ACK입니다.", cmd_id=args[0])
+            return
+        self._enqueue((code, args, seq))
+
+    def receive_walk(self, packet: bytes) -> None:
+        self._enqueue(packet)
+
+    async def _command(self, write: Callable[[bytes], Awaitable[None]], code: CommandCode,
+                       args: tuple[int, ...], *, command_id: int | None = None) -> Outcome:
+        if command_id is None:
+            command_id = await asyncio.to_thread(self._ids.next)
+        acknowledgement: asyncio.Future[int | None] = asyncio.get_running_loop().create_future()
+        self._waiting = (command_id, acknowledgement)
+        result: int | None = None
+        try:
+            if not self.closed:
+                await asyncio.wait_for(write(encode_command(Command(command_id, code, args))), self._timeout)
+                self._log("ble_gatt_write", "success", "GATT Write 응답을 받았습니다.", cmd_id=command_id)
+                result = await asyncio.wait_for(acknowledgement, self._timeout)
+        except (asyncio.TimeoutError, ConnectionError):
+            self._log("ble_command_unconfirmed", "failure", "장치 실행을 확인할 수 없습니다.", cmd_id=command_id)
+        finally:
+            self._waiting = None
+        if result is None:
+            self.close()
+            return "unknown"
+        success: bool = result == 0
+        self._log("ble_command_ack", "success" if success else "failure", "실행 ACK를 받았습니다.", cmd_id=command_id)
+        return "success" if success else "failed"
+
+    async def _sync(self, write: Callable[[bytes], Awaitable[None]], pet: Pet) -> bool:
+        outcome: Outcome = await self._command(write, CommandCode.STATE, pet.device_state())
+        if outcome != "success":
+            self.close()
+        return outcome == "success"
+
+    async def _action(self, write: Callable[[bytes], Awaitable[None]], pet: Pet, sequence: int,
+                      kind: str, args: tuple[int, ...], vision: VisionResult | None = None) -> None:
+        command_id: int = await asyncio.to_thread(self._ids.next)
+        event_id: str = await asyncio.to_thread(
+            self._store.start_action, pet.pet_id, command_id, sequence, kind, vision,
+        )
+        outcome: Outcome = await self._command(write, CommandCode.ACTION, args, command_id=command_id)
+        text: str = await asyncio.to_thread(self._store.finish_action, event_id, kind, outcome, vision)
+        self._publish("boodi/chat/out", {"event_id": event_id, "text": text})
+
+    async def _feed(self, write: Callable[[bytes], Awaitable[None]], pet: Pet, sequence: int) -> None:
+        self.vision = None
+        result: VisionResult | None = None
+        if self._detect is not None:
+            try:
+                result = await self._detect()
+            except VisionUnavailable:
+                self._log("vision_unavailable", "failure", "음식 인식 서비스에서 응답을 받지 못했습니다.")
+        if self.closed:
+            return
+        self.vision = result
+        if result is not None:
+            self._publish("boodi/ai/vision", result.payload())
+        await self._action(write, pet, sequence, "feed", (5, 2, 2), result)
+
+    async def _event(self, write: Callable[[bytes], Awaitable[None]], code: EventCode,
+                     args: tuple[int, ...], sequence: int) -> None:
+        if code in (EventCode.MENU_SELECT, EventCode.SHAKE):
+            self._log("ble_input", "success", "게임기 입력을 수신했습니다.", seq=sequence,
+                      source=MenuId(args[0]).name if code == EventCode.MENU_SELECT else "SHAKE")
+        if code == EventCode.ENV:
+            environment: dict[str, float] = {"temp": args[0] / 10, "humidity": args[1] / 10}
+            self.environment = environment
+            self._publish("boodi/sensor/env", environment)
+        elif code == EventCode.SHAKE:
+            pet: Pet | None = await asyncio.to_thread(self._store.shake)
+            if pet is not None:
+                self._publish("boodi/pet/state", pet.mqtt_state())
+                try:
+                    await self._action(write, pet, sequence, "shake", (6, 0, 0))
+                finally:
+                    if not self.closed:
+                        await self._sync(write, pet)
+        elif args == (MenuId.FEED,):
+            current: Pet = await asyncio.to_thread(self._store.state)
+            if not current.sleeping:
+                await self._feed(write, current, sequence)
+        elif args == (MenuId.WAKE,):
+            awake: Pet = await asyncio.to_thread(self._store.wake)
+            self._publish("boodi/pet/state", awake.mqtt_state())
+            await self._sync(write, awake)
+        elif args == (MenuId.STATUS,):
+            await self._sync(write, await asyncio.to_thread(self._store.state))
+        elif args == (MenuId.WALK,):
+            self._walk_pending = True
+        elif args[0] in CHARACTER_MENU:
+            if self._walk_pending:
+                raise ValueError("산책이 정산되기 전에는 캐릭터를 바꿀 수 없습니다.")
+            pet = await asyncio.to_thread(self._store.select_character, CHARACTER_MENU[MenuId(args[0])])
+            self._publish("boodi/pet/state", pet.mqtt_state())
+            await self._sync(write, pet)
+        elif args == (MenuId.SLEEP,):
+            if self._walk_pending:
+                raise ValueError("산책이 정산되기 전에는 재울 수 없습니다.")
+            asleep: Pet = await asyncio.to_thread(self._store.sleep)
+            self._publish("boodi/pet/state", asleep.mqtt_state())
+            await self._sync(write, asleep)
+
+    async def _settle(self, write: Callable[[bytes], Awaitable[None]], packet: bytes) -> None:
+        summary: WalkSummary | None = self._walk.receive(packet)
+        self._walk_pending = True
+        if summary is None:
+            return
+        session_id: str = f"{summary.session_id:016x}"
+        places: tuple[str, ...] = tuple(sorted(self._places[code] for code in summary.places))
+        pet, gain = await asyncio.to_thread(self._store.settle_walk, session_id, summary.minutes, places)
+        self._log("walk_settled", "success", "산책 DB 정산을 확인했습니다.", session_id=session_id, duplicate=pet is None)
+        if pet is not None:
+            self._publish("boodi/event/walk", {"session_id": session_id, "campus_minutes": summary.minutes,
+                                             "place_ids": list(places), "hp_gain": gain})
+            self._publish("boodi/pet/state", pet.mqtt_state())
+        outcome: Outcome = await self._command(write, CommandCode.WALK_ACK, (summary.session_id,))
+        if outcome != "success":
+            self.close()
+        else:
+            self._walk_pending = False
+            if pet is not None:
+                await self._sync(write, await asyncio.to_thread(self._store.state))
+
+    async def run(self, write: Callable[[bytes], Awaitable[None]], ready: Callable[[], None]) -> None:
+        pet: Pet = await asyncio.to_thread(self._store.state)
+        if not await self._sync(write, pet) or self.closed:
+            return
+        self.connected = True
+        ready()
+        while not self.closed:
+            item = await self._queue.get()
+            if self.closed or item is None:
+                break
+            try:
+                if isinstance(item, bytes):
+                    await self._settle(write, item)
+                else:
+                    await self._event(write, *item)
+            except (ValueError, sqlite3.Error) as error:
+                self._log("game_input_rejected", "rejected", "장치 입력 또는 DB 처리를 완료하지 못했습니다.",
+                          error_type=type(error).__name__)

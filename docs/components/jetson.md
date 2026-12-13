@@ -1,6 +1,6 @@
 # Jetson
 
-> 상태: 초기 설계 및 권장 환경. 실제 설치·실행 검증 전. 원본 기획안 2~13, 17~19페이지 및 상위 아키텍처를 기준으로 작성한다.
+> 실물 Nano는 [게임 런타임](../../jetson/README.md#arduino-연결과-게임-런타임)과 BLE로 연결한다. [실물 검증 내역](../plans/progress/arduino-nano-game.md)과 [AI 시뮬레이터 연동 현황](../AI_INTEGRATION_STATUS.md)을 함께 확인한다.
 
 ## 1. 개요
 

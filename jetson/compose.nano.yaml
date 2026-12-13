@@ -1,0 +1,15 @@
+# Development only. Reuse the local broker while the simulator publisher is stopped.
+services:
+  game-runtime:
+    networks: [development-broker]
+    volumes:
+      - type: bind
+        source: ../simulator/secrets/development/publisher-password.txt
+        target: /run/secrets/jetson_mqtt_password
+        read_only: true
+        bind:
+          create_host_path: false
+networks:
+  development-broker:
+    external: true
+    name: boodi-sim-development_default
