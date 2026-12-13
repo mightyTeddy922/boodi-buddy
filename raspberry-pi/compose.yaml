@@ -1,0 +1,43 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0.23
+    user: "1883:1883"
+    restart: unless-stopped
+    ports:
+      - host_ip: "${MQTT_BIND_IP:?Set the Raspberry Pi trusted LAN IP in .env}"
+        published: "1883"
+        target: 1883
+        protocol: tcp
+      - host_ip: "${MQTT_BIND_IP:?Set the Raspberry Pi trusted LAN IP in .env}"
+        published: "9001"
+        target: 9001
+        protocol: tcp
+    volumes:
+      - type: bind
+        source: ./config/mosquitto/mosquitto.conf
+        target: /mosquitto/config/mosquitto.conf
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./config/mosquitto/boodibuddy.acl
+        target: /mosquitto/config/boodibuddy.acl
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./secrets/${APP_ENV:?Set the environment}/boodibuddy.passwd
+        target: /mosquitto/config/boodibuddy.passwd
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/${APP_ENV:?Set the environment}/mosquitto
+        target: /mosquitto/data
+        bind:
+          create_host_path: false
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

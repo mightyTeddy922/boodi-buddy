@@ -1,0 +1,150 @@
+import json
+import os
+import re
+from http.client import HTTPConnection, HTTPException
+from pathlib import Path
+
+from flask import Blueprint, Response, request
+from werkzeug.exceptions import RequestEntityTooLarge
+
+from auth import csrf_matches, is_authenticated
+
+REQUEST_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
+MAX_RESPONSE_BYTES = 1048576
+game_api = Blueprint("game_api", __name__, url_prefix="/api")
+
+ERRORS = {
+    400: ("invalid_request", "요청 형식이 올바르지 않습니다."),
+    401: ("unauthenticated", "로그인이 필요합니다."),
+    403: ("csrf_invalid", "보안 토큰이 일치하지 않습니다."),
+    404: ("not_found", "요청을 찾을 수 없습니다."),
+    409: ("walk_pending", "산책을 끝내고 정산한 뒤 캐릭터를 바꿀 수 있습니다."),
+    415: ("unsupported_media_type", "JSON 요청이 필요합니다."),
+    503: ("unavailable", "게임 데이터 또는 명령 처리기가 준비되지 않았습니다."),
+}
+
+
+def error(status: int) -> tuple[dict, int]:
+    code, message = ERRORS[status]
+    return {"error": {"code": code, "message": message}}, status
+
+
+@game_api.before_request
+def authorize() -> tuple[dict, int] | None:
+    if not is_authenticated():
+        return error(401)
+    if request.method == "POST" and not csrf_matches():
+        return error(403)
+    return None
+
+
+@game_api.after_request
+def disable_cache(response: Response) -> Response:
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+def fetch_game_data(path: str) -> tuple[dict, int]:
+    connection = HTTPConnection("game-data", port=8000, timeout=3)
+    try:
+        connection.request("GET", path)
+        response = connection.getresponse()
+        if response.status in {400, 404, 503}:
+            return error(response.status)
+        if response.status not in {200, 202}:
+            return error(503)
+        body = response.read(MAX_RESPONSE_BYTES + 1)
+        if len(body) > MAX_RESPONSE_BYTES:
+            return error(503)
+        payload = json.loads(body)
+        if not isinstance(payload, dict):
+            return error(503)
+        return payload, response.status
+    except (HTTPException, OSError, ValueError):
+        return error(503)
+    finally:
+        connection.close()
+
+
+@game_api.get("/state")
+def read_state() -> tuple[dict, int]:
+    payload, status = fetch_game_data("/state")
+    if status == 200:
+        payload["pet_selection_available"] = bool(pet_control_path())
+    return payload, status
+
+
+def pet_control_path() -> str | None:
+    if os.environ.get("APP_ENV") in {"development", "test"}:
+        return os.environ.get("SIM_PET_CONTROL_KEY_FILE")
+    return None
+
+
+@game_api.post("/pets/active")
+def select_pet() -> tuple[str, int] | tuple[dict, int]:
+    key_path = pet_control_path()
+    if not key_path:
+        return error(503)
+    if request.headers.get("Origin") != request.host_url.rstrip("/"):
+        return error(403)
+    if not request.is_json:
+        return error(415)
+    request.max_content_length = 4096
+    try:
+        body = request.get_json(silent=True)
+    except RequestEntityTooLarge:
+        return error(400)
+    pet_id = body.get("pet_id") if isinstance(body, dict) else None
+    if type(pet_id) is not int or not 1 <= pet_id <= 2**53 - 1:
+        return error(400)
+    connection = HTTPConnection("pet-simulator", port=5100, timeout=4)
+    try:
+        key = Path(key_path).read_text(encoding="utf-8").strip()
+        connection.request("POST", "/internal/active-pet", json.dumps({"pet_id": pet_id}), {
+            "Content-Type": "application/json",
+            "X-Pet-Control-Key": key,
+        })
+        response = connection.getresponse()
+        if response.status == 204:
+            return "", 204
+        if response.status in {400, 409}:
+            return error(response.status)
+        return error(503)
+    except (HTTPException, OSError, ValueError):
+        return error(503)
+    finally:
+        connection.close()
+
+
+@game_api.get("/history")
+def read_history() -> tuple[dict, int]:
+    limit = request.args.get("limit", "20")
+    if not re.fullmatch(r"[1-9][0-9]?|100", limit):
+        return error(400)
+    return fetch_game_data(f"/history?limit={limit}")
+
+
+@game_api.post("/chat")
+def submit_chat() -> tuple[dict, int]:
+    if not request.is_json:
+        return error(415)
+    request.max_content_length = 8192
+    try:
+        payload = request.get_json(silent=True)
+    except RequestEntityTooLarge:
+        return error(400)
+    if not isinstance(payload, dict):
+        return error(400)
+    identifier, text = payload.get("request_id"), payload.get("text")
+    if not isinstance(identifier, str) or not REQUEST_ID.fullmatch(identifier):
+        return error(400)
+    if not isinstance(text, str) or not 1 <= len(text.strip()) <= 500:
+        return error(400)
+    return error(503)
+
+
+@game_api.get("/chat/<request_id>")
+def read_chat(request_id: str) -> tuple[dict, int]:
+    if not REQUEST_ID.fullmatch(request_id):
+        return error(404)
+    return fetch_game_data(f"/chat/{request_id}")

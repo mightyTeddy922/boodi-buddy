@@ -1,0 +1,13 @@
+# Jetson과 Web 사이의 게임 조회
+
+[REST API](restful-api.md)는 브라우저와 Web의 경계다. Web Compose는 Jetson에서 정의한 `game-data` 서비스와 내부 네트워크를 공유한다. 이 서비스는 호스트 포트를 공개하지 않는다. 게임 조회는 읽기 전용 SQLite에서 `active_pet`에 저장된 선택을 사용한다.
+
+| 내부 요청 | 결과 |
+| --- | --- |
+| GET /state | 공개 API의 펫 상태 및 캐릭터 코드 |
+| GET /history?limit=N | 공개 API의 활성 펫 행동·산책 이력 |
+| GET /chat/{request_id} | 저장된 활성 펫의 처리 상태 또는 결과 |
+
+개발 Web은 별도의 내부 네트워크와 서버 전용 키로 Simulator의 `POST /internal/active-pet`에 캐릭터 선택을 전달한다. Simulator가 산책 제약을 확인하고 DB에 저장한다. 브라우저에는 키를 전달하지 않는다.
+
+데이터 구조와 정렬은 [REST API](restful-api.md)를 따른다. SQLite나 활성 펫이 준비되지 않으면 503을 반환한다. 환경 센서와 Vision 데이터는 null로 표시한다. 게임 실행 루프가 아직 연결되지 않은 동안에는 `system.online=false`, `arduino_connected=false`로 보고한다. 채팅 신규 접수는 요청 형식을 검증한 다음 503을 반환하며 대기 행을 쓰지 않는다. Web이 브라우저 세션과 CSRF를 검증하고, 브라우저는 내부 서비스에 직접 접근하지 않는다.

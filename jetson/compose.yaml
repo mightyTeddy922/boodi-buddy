@@ -1,0 +1,30 @@
+services:
+  sqlite-init:
+    profiles: ["setup"]
+    build:
+      context: ..
+      dockerfile: jetson/Dockerfile.sqlite-init
+    user: "${JETSON_UID:-10001}:${JETSON_GID:-10001}"
+    environment:
+      APP_ENV: "${APP_ENV:?Set development, test, or production}"
+    volumes:
+      - type: bind
+        source: ./data/${APP_ENV:?Set the environment}/sqlite
+        target: /app/data/sqlite
+        bind:
+          create_host_path: false
+
+  game-data:
+    build:
+      context: .
+      dockerfile: Dockerfile.game-data
+    user: "${JETSON_UID:-10001}:${JETSON_GID:-10001}"
+    init: true
+    restart: unless-stopped
+    volumes:
+      - type: bind
+        source: ./data/${APP_ENV:?Set the environment}/sqlite
+        target: /app/data/sqlite
+        read_only: true
+        bind:
+          create_host_path: false
