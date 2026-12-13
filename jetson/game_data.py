@@ -102,6 +102,7 @@ def read_game_data(target: str) -> tuple[int, dict]:
     if url.path == "/history" and not re.fullmatch(r"[1-9][0-9]?|100", limit):
         return 400, {}
     with closing(sqlite3.connect(DATABASE, uri=True)) as db:
+        db.execute("PRAGMA foreign_keys = ON")
         db.row_factory = sqlite3.Row
         db.execute("BEGIN")
         pet = db.execute(

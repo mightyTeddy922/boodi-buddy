@@ -1,3 +1,4 @@
+PRAGMA foreign_keys = ON;
 BEGIN TRANSACTION;
 
 -- 운영 캠퍼스 지점은 현장에서 확인한 좌표와 판정 반경으로 등록한다.

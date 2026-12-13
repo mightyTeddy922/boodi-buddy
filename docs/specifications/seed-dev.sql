@@ -1,3 +1,4 @@
+PRAGMA foreign_keys = ON;
 BEGIN TRANSACTION;
 
 -- BLE 코드 1의 방문 정산용 가상 동상 지점이다. 좌표와 반경은 개발 테스트 값이다.

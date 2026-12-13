@@ -1,4 +1,5 @@
 -- 빈 SQLite DB에 최초 한 번 적용한다.
+PRAGMA foreign_keys = ON;
 BEGIN TRANSACTION;
 
 -- 펫의 캐릭터, 성격과 현재 게임 상태를 저장한다.
@@ -21,7 +22,7 @@ CREATE TABLE pets (
 CREATE TABLE game_events (
     event_id TEXT NOT NULL PRIMARY KEY,  -- 이벤트 식별자
     request_id TEXT UNIQUE,  -- 웹 요청 추적 ID, 웹 요청 외 이벤트는 NULL
-    pet_id INTEGER NOT NULL,  -- 대상 펫 식별자
+    pet_id INTEGER NOT NULL REFERENCES pets(pet_id) ON UPDATE RESTRICT ON DELETE RESTRICT,  -- 대상 펫 식별자
     event_type TEXT NOT NULL,  -- 먹이 인식, 환경 변화 등 이벤트 유형
     input_json TEXT NOT NULL,  -- 검출 결과, 센서값 또는 요청 내용을 담은 JSON
     function_name TEXT,  -- LLM이 선택한 함수명, 호출이 없으면 NULL
@@ -38,7 +39,7 @@ CREATE TABLE game_events (
 -- 산책 세션별 유효 시간과 체력 회복 정산 결과를 기록한다.
 CREATE TABLE walk_sessions (
     session_id TEXT NOT NULL PRIMARY KEY,  -- 재전송 시에도 유지하는 산책 세션 식별자
-    pet_id INTEGER NOT NULL,  -- 대상 펫 식별자
+    pet_id INTEGER NOT NULL REFERENCES pets(pet_id) ON UPDATE RESTRICT ON DELETE RESTRICT,  -- 대상 펫 식별자
     campus_minutes INTEGER NOT NULL,  -- GPS로 확인한 교내 유효 산책 시간(분)
     hp_gain INTEGER NOT NULL,  -- 체력 상한을 적용한 실제 회복량
     settled_at TEXT NOT NULL,  -- 산책 정산 완료 일시(KST)
@@ -63,8 +64,8 @@ CREATE TABLE campus_places (
 
 -- 산책 세션별 방문 지점을 기록한다. 같은 지점은 세션당 한 번만 기록한다.
 CREATE TABLE walk_visits (
-    session_id TEXT NOT NULL,  -- 재전송 시에도 유지하는 산책 세션 식별자
-    place_id TEXT NOT NULL,  -- 캠퍼스 지정 지점 식별자
+    session_id TEXT NOT NULL REFERENCES walk_sessions(session_id) ON UPDATE RESTRICT ON DELETE RESTRICT,  -- 재전송 시에도 유지하는 산책 세션 식별자
+    place_id TEXT NOT NULL REFERENCES campus_places(place_id) ON UPDATE RESTRICT ON DELETE RESTRICT,  -- 캠퍼스 지정 지점 식별자
     created_at TEXT NOT NULL DEFAULT (DATETIME('now', '+9 hours')),  -- 최초 생성 일시(KST)
     updated_at TEXT NOT NULL DEFAULT (DATETIME('now', '+9 hours')),  -- 최종 수정 일시(KST)
     delete_yn TEXT NOT NULL DEFAULT 'N',  -- 논리 삭제 여부 (N은 정상, Y는 삭제)
@@ -75,7 +76,7 @@ CREATE TABLE walk_visits (
 -- 게임기와 Web이 함께 사용할 현재 펫을 저장한다.
 CREATE TABLE active_pet (
     selection_id INTEGER NOT NULL PRIMARY KEY,  -- 단일 게임 세션 식별자 1
-    pet_id INTEGER NOT NULL,  -- 선택된 펫의 논리 참조
+    pet_id INTEGER NOT NULL REFERENCES pets(pet_id) ON UPDATE RESTRICT ON DELETE RESTRICT,  -- 선택된 펫 식별자
     created_at TEXT NOT NULL DEFAULT (DATETIME('now', '+9 hours')),  -- 최초 선택 일시(KST)
     updated_at TEXT NOT NULL DEFAULT (DATETIME('now', '+9 hours')),  -- 마지막 변경 일시(KST)
     delete_yn TEXT NOT NULL DEFAULT 'N',  -- 논리 삭제 여부 (N은 정상, Y는 삭제)
