@@ -1,0 +1,30 @@
+{
+ "model": "Qwen/Qwen3-0.6B",
+ "data": {
+  "train.jsonl": "d57f59f4ae1bd69d1ab283c10d7ea86efa15054b007cee8942bd115d1ba9ff37",
+  "val.jsonl": "541d91a99cf86d5eff0557a8bd44a57d0178a2a891f8f0645c4109584a0f4310",
+  "test.jsonl": "87e65c8d7c5b5237eeb1810f517e378713095347e9beb74f29f394bae30d41a5"
+ },
+ "lora": [
+  16,
+  32,
+  0.05
+ ],
+ "lr": 0.0002,
+ "epochs": 4,
+ "batch": [
+  2,
+  8
+ ],
+ "seed": 12,
+ "versions": {
+  "torch": "2.14.1+cu130",
+  "transformers": "4.57.6",
+  "tokenizers": "0.22.2",
+  "huggingface_hub": "0.36.2",
+  "peft": "0.18.1",
+  "accelerate": "1.12.0",
+  "datasets": "4.4.2",
+  "pandas": "2.2.3"
+ }
+}
