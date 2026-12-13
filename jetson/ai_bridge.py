@@ -18,6 +18,11 @@ from simulator.ble_codec import CommandCode
 
 CHARACTERS = {"sangsang_bugi": "boogi", "boogi": "boogi", "nyangi": "nyangi", "sangjji": "sangjji"}
 CHARACTER_IDS = {"boogi": 1, "nyangi": 2, "sangjji": 3}
+SHORT_WALK_LINES = {
+    "boogi": "짧아도 같이 걸으니 좋았어. 다음엔 조금 더 걷자 부기!",
+    "nyangi": "벌써 돌아왔어? 다음엔 좀 더 오래 걷자 냥!",
+    "sangjji": "이제 막 신났는데! 다음엔 한 바퀴 더 돌자 찌!",
+}
 EVENT_TYPES = {"food_seen": "feed", "user_command": "user_command", "env_change": "env_change",
                "shake": "shake", "tick": "tick", "walk_return": "walk_return"}
 ANIMATION = {"idle": 0, "happy": 1, "hungry": 2, "refuse": 5, "play": 6}
@@ -41,6 +46,18 @@ def _audit_json(value):
             return [safe(v) for v in obj]
         return obj
     return json.dumps(safe(value), ensure_ascii=False, allow_nan=False)
+
+
+def short_walk_line(situation):
+    """정산에서 버림 처리된 교내 체류 시간만 대사에 반영한다."""
+    if situation.get("event") != "walk_return":
+        return None
+    walk = situation["walk"]
+    seconds = situation.get("_report", {}).get("campus_seconds")
+    if (type(seconds) is int and 0 < seconds < 60 and walk["campus_minutes"] == 0
+            and not walk["places"] and walk["hp_gain"] == 0):
+        return SHORT_WALK_LINES.get(situation["pet"]["character"])
+    return None
 
 
 def build_situation(row, event_id, event, *, environment=None, vision=None, user=None,
@@ -220,8 +237,8 @@ class AIEventBridge:
             return cur.rowcount
 
     def run_pending_event(self, event_id, send, *, environment=None, walking=False, publish=None, is_active=None,
-                          camera_session=None, capture_food=None):
-        """이미 접수된(pending) 웹 요청을 한 번만 실행한다. run_event와 같은 판단·Guard·BLE·보고 경로를 쓴다.
+                          camera_session=None, capture_food=None, walk_id=None):
+        """이미 접수된(pending) 웹 요청을 한 번만 실행한다. 산책 제어는 기기에 직접 요청한다.
 
         pending → processing 전환은 한 트랜잭션에서 조건부 UPDATE로 한 번만 한다. 이미 처리 중이거나 끝난
         요청은 duplicate로 돌려주고 장치에 보내지 않는다. 접수 뒤 활성 펫이 바뀌었으면 실행하지 않는다.
@@ -241,10 +258,14 @@ class AIEventBridge:
                     return {"duplicate": True, "event_id": event_id, "db_status": "processing", "output_text": ""}
                 request_id = row["request_id"]
                 camera = False
+                walk_command = False
+                finish_id = None
                 try:
                     accepted = json.loads(row["input_json"])
                     text = accepted.get("text", accepted.get("user"))
                     camera = "camera_session" in accepted
+                    walk_command = "walk_session" in accepted
+                    finish_id = accepted.get("finish_id")
                 except (TypeError, ValueError, AttributeError):
                     text = None
                 before = self._active(db)
@@ -253,6 +274,13 @@ class AIEventBridge:
                     error = "pet_changed"
                 elif not isinstance(text, str) or not 1 <= len(text.strip()) <= 500:
                     error = "invalid_request"
+                elif walk_command and (camera or not row["fresh"] or not camera_session
+                                       or accepted["walk_session"] != camera_session
+                                       or before["sleeping"] or (is_active and not is_active())
+                                       or walking != (finish_id is not None)
+                                       or (finish_id is not None and
+                                           (type(finish_id) is not int or finish_id != walk_id))):
+                    error = "walk_unavailable"
                 elif camera and (not row["fresh"] or not camera_session or accepted["camera_session"] != camera_session
                                  or walking or capture_food is None or (is_active and not is_active())):
                     error = "camera_unavailable"
@@ -272,6 +300,24 @@ class AIEventBridge:
                        "execution_status": "failed", "output_text": "", "execution_error": error}
                 return self._finish(before, before.copy(), situation, rec, "failed", request_id, send, publish, [],
                                     check_state=False)
+            if walk_command:
+                # 기기 명령의 성공만 보고하고 체력 정산은 Nano의 산책 요약을 기다린다.
+                ending = finish_id is not None
+                code = CommandCode.WALK_FINISH if ending else CommandCode.WALK_START
+                args = (finish_id,) if ending else ()
+                try:
+                    response = send(code, args)
+                except (ConnectionError, TimeoutError, OSError):
+                    response = {}
+                status = response.get("status")
+                if status not in ("success", "failed"):
+                    status = "unknown"
+                packets = [{"stage": "walk_finish" if ending else "walk_start", "code": int(code),
+                            "cmd_id": response.get("cmd_id"), "args": list(args), "status": status}]
+                rec = {"event_id": event_id, "event": event, "executed_call": None,
+                       "transport_results": packets, "execution_status": status,
+                       "output_text": "산책을 마쳤어요." if ending else "산책을 시작했어요!"}
+                return self._finish(before, before.copy(), situation, rec, status, request_id, send, publish, packets)
             # 선점한 웹 요청만 카메라를 사용하고 촬영 중에는 DB 쓰기 잠금을 잡지 않는다.
             if camera:
                 vision, error = capture_food()
@@ -430,7 +476,11 @@ class AIEventBridge:
                     if status == "success" and report is None:
                         report = ""
             # 결과 보고: 물리 동작이 실제로 성공한 경우에만 만든다 (get_status는 이미 실제 수치 대사).
-            reportable = status == "success" and actual is not None and actual["name"] != "get_status"
+            brief = short_walk_line(situation) if status == "success" else None
+            if brief:
+                report = rec["output_text"] = brief
+                rec["report"] = {"source": "template", "reason": "short_campus_walk"}
+            reportable = not brief and status == "success" and actual is not None and actual["name"] != "get_status"
             defer_report = self.report and reportable
             if reportable and not defer_report:
                 # 방법 B: ACK로 확인된 1회차 캐릭터 대사 + Python이 붙인 실제 행동·DB 확정 상태.

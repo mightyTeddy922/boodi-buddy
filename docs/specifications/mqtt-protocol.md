@@ -23,7 +23,7 @@ Web은 읽기 전용이다. 게임 명령은 HTTP, Arduino 제어는 BLE를 사�
 | boodi/pet/state | pet_id, name, satiety, happiness, energy, sleeping | 1 | true |
 | boodi/event/walk | session_id, campus_minutes, place_ids, hp_gain | 1 | false |
 | boodi/chat/out | 시작 알림은 event_id, phase. 결과는 event_id, text, request_id(명령 응답만) | 1 | false |
-| boodi/system/status | online, arduino_connected, walking(선택) | 1 | true |
+| boodi/system/status | online, arduino_connected, walking, walk_seconds, walk_zone (뒤 세 필드는 선택) | 1 | true |
 
 모든 토픽은 Jetson에서 발행하고 Web에서 구독한다. 새 토픽을 추가하지 않는다. JSONL은 로그 형식이며 MQTT 메시지 형식이 아니다.
 
@@ -124,6 +124,8 @@ Simulator ACTION 보고는 일반 이벤트 형식을 사용한다. Web은 메�
 | online | boolean | 게임 서버 연결 상태 보고 |
 | arduino_connected | boolean | 서버가 확인한 BLE 연결 상태 |
 | walking | boolean, 선택 | Nano 또는 Simulator의 산책 시작부터 종료까지 true. 생략되거나 online=false이면 걷기 표시를 종료한다. |
+| walk_seconds | integer, 선택 | 산책 중 Nano가 집계한 교내 누적 초 (0~3932159) |
+| walk_zone | string, 선택 | 산책 중 GPS 미수신 no_data, 좌표 미확정 no_fix, 교내 campus, 교외 outside |
 
 ```json
 {"online":true,"arduino_connected":true}

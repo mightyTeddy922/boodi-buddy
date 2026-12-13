@@ -276,6 +276,18 @@ void receive() {
     return;
   }
   bool ok=packet.valid();
+  if (ok && p[4]==wire::WalkStart) {
+    // Use exactly the LCD menu entry, including the normal WALK notification.
+    ok=ready && !action && options().items==home && nextWalkId;
+    if (ok) {
+      confirm(Walk,millis());
+      ok=walk.active();
+    }
+  }
+  if (ok && p[4]==wire::WalkFinish) {
+    ok=ready && walk.active() && packet.session()==walk.id;
+    if (ok) confirm(Finish,millis());
+  }
   if (ok && p[4]==wire::Action) {
     action=true; actionConnection=connection;
     frame=0; dirty=true;
@@ -304,6 +316,29 @@ void receive() {
   history.finish(ok);
   ack(packet.id(),ok);
   if (resumeWalk) sendMenu(Walk);
+}
+
+// Report the LCD zone and accumulated campus time without sending coordinates.
+void walkProgress(uint32_t now) {
+  static uint64_t lastId=0;
+  static uint32_t lastConnection=0, sentAt=0;
+  static uint32_t lastSeconds=0;
+  static uint8_t lastZone=0;
+  if (!ready || !walk.active()) return;
+  const auto loc=walk.location(now);
+  const uint8_t zone=loc==trail::Location::Campus?1:loc==trail::Location::Outside?2:
+                     loc==trail::Location::NoFix?3:0;
+  const uint32_t seconds=walk.duration/1000;
+  if (lastId==walk.id && lastConnection==connection && seconds==lastSeconds &&
+      zone==lastZone && now-sentAt<2000) return;
+  uint8_t payload[13];
+  memcpy(payload,&walk.id,8);
+  memcpy(payload+8,&seconds,4);
+  payload[12]=zone;
+  if (notify(6,payload,sizeof(payload))) {
+    lastId=walk.id; lastConnection=connection; sentAt=now;
+    lastSeconds=seconds; lastZone=zone;
+  }
 }
 
 void link() {
@@ -341,6 +376,7 @@ void link() {
     return;
   }
   uint32_t now=millis();
+  walkProgress(now);
   if (requested && now-requestAt>=5000) {
     BLE.disconnect(); requestAt=now; return;
   }

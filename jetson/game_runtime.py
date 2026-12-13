@@ -152,7 +152,8 @@ def start_command_intake(database: Path, bell: PendingBell):
     host = os.environ.get("JETSON_COMMAND_HOST", "command-intake")
     port = int(os.environ.get("JETSON_COMMAND_PORT", "8100"))
     try:
-        server = make_server(CommandProcessor(database, bell.ring, camera_session=bell.camera_session),
+        server = make_server(CommandProcessor(database, bell.ring, camera_session=bell.camera_session,
+                                               walk_target=bell.walk_target),
                              host=host, port=port,
                              food_photo=bell.food_photo)
     except OSError as error:

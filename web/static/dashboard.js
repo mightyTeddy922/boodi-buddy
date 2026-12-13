@@ -104,14 +104,22 @@ function renderState(state) {
     display(`${key}-value`, `${pet[key]} / 100`);
   }
   renderInteraction(state.system);
-  renderWalking(state.system.online && state.system.walking === true);
+  renderWalking(state.system);
   if (state.env !== null && !renderEnvironment(state.env)) throw new ApiError(200, "invalid_response");
   if (state.vision !== null && !renderVision(state.vision)) throw new ApiError(200, "invalid_response");
 }
 
-function renderWalking(walking) {
+function renderWalking(system) {
   const image = element("character-image");
-  walking = walking && image.dataset.baseState !== "sleeping";
+  const walking = system?.online === true && system.arduino_connected === true &&
+    system.walking === true && image.dataset.baseState !== "sleeping";
+  const seconds = system?.walk_seconds;
+  const valid = walking && Number.isInteger(seconds) && inRange(seconds, 0, 65535 * 60 + 59);
+  element("walk-live").hidden = !walking;
+  const zones = { campus: "교내", outside: "교외", no_data: "GPS 미수신", no_fix: "좌표 미확정" };
+  display("walk-zone", valid && Object.hasOwn(zones, system.walk_zone) ? zones[system.walk_zone] : "확인 중");
+  display("walk-time", valid ? `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}` : "--:--");
+  element("walk-end").disabled = !valid || element("chat").querySelector("button").disabled;
   image.toggleAttribute("data-walking", walking);
   element("sleeping").toggleAttribute("data-hungry", !walking && image.dataset.baseState === "hungry");
   if (image.dataset.baseState) {
@@ -119,14 +127,15 @@ function renderWalking(walking) {
   }
 }
 
-function renderInteraction({ online, arduino_connected: arduinoConnected }) {
+function renderInteraction({ online, arduino_connected: arduinoConnected, walking }) {
   let interaction = "지금은 함께 놀기 어려워요. 잠시 후 다시 확인해 주세요.";
   if (online) {
     interaction = arduinoConnected
       ? "펫이 함께 놀 준비를 마쳤어요."
       : "펫의 움직임을 아직 확인할 수 없어요.";
   }
-  display("interaction-status", interaction);
+  display("interaction-status", online && arduinoConnected && walking
+    ? "함께 산책 중이에요." : interaction);
 }
 
 function renderEnvironment(env) {
@@ -273,7 +282,13 @@ class Dashboard {
     element("failed-viewer").addEventListener("close", () => this.#releaseFailedImage());
     element("setup").addEventListener("submit", (event) => this.#setup(event));
     element("login").addEventListener("submit", (event) => this.#login(event));
-    element("chat").addEventListener("submit", (event) => this.#sendChat(event));
+    element("chat").addEventListener("submit", (event) => {
+      event.preventDefault();
+      this.#sendChat(element("message").value.trim());
+    });
+    element("walk-end").addEventListener("click", () => {
+      if (!element("walk-live").hidden) this.#sendChat("산책 종료", true);
+    });
     element("retry-session").addEventListener("click", () => this.#session());
     element("refresh").addEventListener("click", () => this.#refresh(this.#scope.signal, true));
     element("logout").addEventListener("click", () => this.#logout());
@@ -543,7 +558,7 @@ class Dashboard {
             this.#setFailedPhoto(null);
           }
           renderInteraction(data);
-          renderWalking(data.online && data.walking === true);
+          renderWalking(data);
         }
         break;
       case "boodi/pet/state":
@@ -864,11 +879,9 @@ class Dashboard {
     }
   }
 
-  async #sendChat(event) {
-    event.preventDefault();
-    const form = event.currentTarget;
+  async #sendChat(text, keepDraft = false) {
+    const form = element("chat");
     const button = form.querySelector("button");
-    const text = String(new FormData(form).get("text")).trim();
     if (!this.#authenticated || button.disabled || this.#activeRequest || !text) return;
     const { signal } = this.#scope;
     const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -876,6 +889,8 @@ class Dashboard {
     this.#activeRequest = id;
     this.#chatDeadline = performance.now() + CHAT_WAIT_MS;
     button.disabled = true;
+    element("walk-end").disabled = true;
+    this.#sentText = keepDraft ? null : text;
     display("chat-message", "");
     display("chat-status", "요청을 보내는 중입니다.");
     try {
@@ -887,7 +902,7 @@ class Dashboard {
       if (result.status !== 202 || result.data?.request_id !== id) {
         throw new ApiError(200, "invalid_response");
       }
-      form.reset();
+      this.#clearSentText();
       display("chat-status", "요청을 접수했습니다. 처리 중입니다.");
       this.#scheduleChatCheck();
     } catch (error) {
@@ -935,7 +950,7 @@ class Dashboard {
         throw new ApiError(200, "invalid_response");
       }
       display("chat-message", dialogue(data.text));
-      element("chat").reset();
+      this.#clearSentText();
       this.#finishChat(FINAL_STATUS[data.execution_status]);
       await this.#refresh(signal);
     } catch (error) {
@@ -954,12 +969,21 @@ class Dashboard {
     }
   }
 
+  #sentText = null;
+
+  #clearSentText() {
+    const field = element("message");
+    if (this.#sentText !== null && field.value.trim() === this.#sentText) field.value = "";
+    this.#sentText = null;
+  }
+
   /** @param {string} message */
   #finishChat(message) {
     this.#activeRequest = null;
     clearTimeout(this.#chatTimer);
     this.#checkingChat = false;
     element("chat").querySelector("button").disabled = false;
+    element("walk-end").disabled = element("walk-live").hidden || element("walk-time").textContent === "--:--";
     display("chat-status", message);
   }
 }

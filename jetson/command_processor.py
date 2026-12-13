@@ -15,6 +15,8 @@ from uuid import uuid4
 
 REQUEST_ID: Final = re.compile(r"[A-Za-z0-9_-]{1,64}")
 FEED_COMMAND: Final = re.compile(r"밥(?:주기|먹자|줄게|줄께|줘)[.!?~]*")
+WALK_COMMAND: Final = re.compile(r"산책(?:가자|하자|시작|가기|갈까)?[.!?~]*")
+END_WALK: Final = re.compile(r"산책(?:종료|끝|그만|마치자|끝내자|종료해|종료해줘)[.!?~]*")
 MAX_TEXT: Final = 500
 MAX_BODY_BYTES: Final = 8192
 MAX_PENDING: Final = 20
@@ -49,10 +51,12 @@ class CommandProcessor:
     """HTTP 스레드마다 DB 연결을 열고 신규 커밋 후에만 notify를 호출한다."""
 
     def __init__(self, db_path: Path, notify: Callable[[str], None], *,
-                 camera_session: Callable[[], str | None] | None = None) -> None:
+                 camera_session: Callable[[], str | None] | None = None,
+                 walk_target: Callable[[], tuple[str, int] | None] | None = None) -> None:
         self._database: str = db_path.resolve().as_uri() + "?mode=rw"
         self._notify: Callable[[str], None] = notify
         self._camera_session = camera_session
+        self._walk_target = walk_target
 
     def submit(self, request_id: object, text: object) -> Reply:
         if not isinstance(request_id, str) or not REQUEST_ID.fullmatch(request_id):
@@ -101,12 +105,19 @@ class CommandProcessor:
                     _log("chat_queue_full", "rejected", "명령 대기열이 가득 찼습니다.", request_id)
                     return _UNAVAILABLE
                 data = {"text": normalized}
-                # 문장 전체가 밥 주기 명령일 때만 현재 BLE 세션에 촬영을 요청한다.
-                if FEED_COMMAND.fullmatch("".join(normalized.split())):
+                # 단독 기기 명령은 접수 시점의 BLE 연결에 한정한다.
+                compact = "".join(normalized.split())
+                if END_WALK.fullmatch(compact):
+                    target = self._walk_target() if self._walk_target else None
+                    if not target:
+                        return _UNAVAILABLE
+                    data.update(walk_session=target[0], finish_id=target[1])
+                elif FEED_COMMAND.fullmatch(compact) or WALK_COMMAND.fullmatch(compact):
                     session_id = self._camera_session() if self._camera_session else None
                     if not session_id:
                         return _UNAVAILABLE
-                    data["camera_session"] = session_id
+                    key = "walk_session" if WALK_COMMAND.fullmatch(compact) else "camera_session"
+                    data[key] = session_id
                 event_id: str = uuid4().hex
                 db.execute(
                     """INSERT INTO game_events
