@@ -200,7 +200,7 @@ def main(a):
         with open(os.path.join(a.out, f"{name}_rows.csv"), "w", encoding="utf-8-sig", newline="") as f:
             w = csv.DictWriter(f, fieldnames=sorted({k for r in rows for k in r}))
             w.writeheader(); w.writerows(rows)
-    json.dump(out, open(os.path.join(a.out, "summary.json"), "w"), ensure_ascii=False, indent=1)
+    json.dump(out, open(os.path.join(a.out, "summary.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     keys = [k for k in next(iter(out.values())) if not isinstance(next(iter(out.values()))[k], dict)]
     md = ["| 지표 | " + " | ".join(out) + " |", "|---|" + "---|" * len(out)]
     for k in keys:
