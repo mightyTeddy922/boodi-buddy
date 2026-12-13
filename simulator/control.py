@@ -400,7 +400,7 @@ class ControlPanel:
             event_id = f"{self._instance_id}-{command.cmd_id:08x}"
             if self._feed_command and self._feed_command[0] == command.cmd_id:
                 decision = self._feed_command[1]
-                text, pet = self.game.record_feed(event_id, command.cmd_id, decision, status)
+                text, pet = self.game.record_feed(event_id, command.cmd_id, decision, status, command.args[0])
                 if status == "unknown":
                     outcome, message = "warning", "먹이기 실행 ACK를 확인하지 못했습니다. 마지막 명령을 재전송해 주세요."
                 elif status == "failed":

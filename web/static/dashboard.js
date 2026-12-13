@@ -13,16 +13,11 @@ const STATE_FIELDS = [
   "pet-name", "sleeping", "temperature", "humidity", "food",
 ];
 const INTERACTION_CHECKING = "펫과 함께할 수 있는지 확인하고 있어요.";
-const ACTION_ROWS = new Map(
-  ["대기", "신남", "배고픔", "먹기", "잠자기", "거절", "놀기", "걷기"]
-    .map((label, row) => [`가상 Jetson 동작 · ${label}`, { label, row }]),
-);
-ACTION_ROWS.set("밥 주기 · 먹기", { label: "먹기", row: 3 });
-ACTION_ROWS.set("밥 주기 · 거절", { label: "거절", row: 5 });
+const ACTION_LABELS = ["대기", "신남", "배고픔", "먹기", "잠자기", "거절", "놀기", "걷기"];
 const ACTION_DURATION_MS = 1200;
 const HISTORY_REFRESH_MS = 5000;
 const RECENT_ACTION_LIMIT = 64;
-const HUNGER_THRESHOLD = 40;
+const HUNGER_THRESHOLD = 30;
 const PET_STATE_LABELS = { sleeping: "수면 중", hungry: "배고픔", idle: "깨어 있음" };
 const KST_HOUR = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Seoul", hour: "2-digit", hourCycle: "h23",
@@ -111,6 +106,7 @@ function renderState(state) {
 
 function renderWalking(walking) {
   const image = element("character-image");
+  walking = walking && image.dataset.baseState !== "sleeping";
   image.toggleAttribute("data-walking", walking);
   if (image.dataset.baseState) {
     display("sleeping", walking ? "산책 중" : PET_STATE_LABELS[image.dataset.baseState]);
@@ -214,6 +210,7 @@ class Dashboard {
   #mqttUnavailable = false;
   #refreshPending = false;
   #actionSignals = new Set();
+  #started = new Map();
   #actionResults = null;
   #actionQueue = [];
   #actionTimer;
@@ -504,25 +501,28 @@ class Dashboard {
         }
         break;
       case "boodi/chat/out":
-        if (typeof data.event_id !== "string" || typeof data.text !== "string") break;
-        if (data.request_id === undefined) {
-          if (ACTION_ROWS.has(data.text)) {
-            this.#actionSignals.add(data.event_id);
-            if (this.#actionSignals.size > RECENT_ACTION_LIMIT) {
-              this.#actionSignals.delete(this.#actionSignals.values().next().value);
-            }
-          }
-          this.#refresh(signal);
-        } else if (typeof data.request_id === "string" && Object.hasOwn(FINAL_STATUS, data.execution_status)) {
-          if (this.#activeRequest && data.request_id === this.#activeRequest) this.#checkChat();
-          else this.#refresh(signal);
+        if (data.phase === "started" && typeof data.event_id === "string") {
+          // MQTT는 알림만 전달한다. 동작과 남은 시간은 Jetson의 현재 상태에서 확인한다.
+          this.#readAction(data.event_id, signal);
+          break;
         }
+        if (typeof data.event_id !== "string" || typeof data.text !== "string") break;
+        if (data.request_id !== undefined && (typeof data.request_id !== "string" ||
+            !Object.hasOwn(FINAL_STATUS, data.execution_status))) break;
+        // MQTT는 갱신 신호다. 동작은 인증된 HTTP 이력에서만 읽는다.
+        this.#actionSignals.add(data.event_id);
+        if (this.#actionSignals.size > RECENT_ACTION_LIMIT) {
+          this.#actionSignals.delete(this.#actionSignals.values().next().value);
+        }
+        if (this.#activeRequest && data.request_id === this.#activeRequest) this.#checkChat();
+        else this.#refresh(signal);
         break;
     }
   }
 
   #resetActions() {
     clearTimeout(this.#actionTimer);
+    this.#started.clear();
     this.#actionTimer = undefined;
     this.#actionQueue.length = 0;
     this.#actionResults = null;
@@ -533,6 +533,7 @@ class Dashboard {
     const image = element("character-image");
     delete image.dataset.action;
     image.style.removeProperty("--action-row");
+    image.style.removeProperty("--action-duration");
     display("pet-play-status", "");
   }
 
@@ -575,6 +576,34 @@ class Dashboard {
     }
   }
 
+  async #readAction(eventId, signal) {
+    try {
+      const { data } = await request("/api/state", { signal });
+      if (!signal.aborted && data.system?.action?.event_id === eventId) {
+        this.#syncAction(data);
+      }
+    } catch {
+      // 시작을 놓친 경우 완료 이력이 도착할 때 한 번 재생한다.
+    }
+  }
+
+  #syncAction(state, delay = 0) {
+    const action = state.system?.action;
+    if (!action || !state.system.online || !state.system.arduino_connected ||
+        action.pet_id !== this.#petId || state.pet?.pet_id !== this.#petId) return;
+    const { event_id: id, cmd_id: cmd, animation_id: row, duration_ms: duration, elapsed_ms } = action;
+    if (typeof id !== "string" || !id || !Number.isInteger(cmd) || cmd < 0 ||
+        !Number.isInteger(row) || row < 0 || row >= ACTION_LABELS.length ||
+        duration !== 640 || !Number.isInteger(elapsed_ms) || elapsed_ms < 0 ||
+        elapsed_ms + delay >= duration || this.#actionResults?.get(id) === "success" ||
+        this.#started.get(id)?.cmd >= cmd) return;
+    this.#started.set(id, { cmd, row });
+    if (this.#started.size > RECENT_ACTION_LIMIT) this.#started.delete(this.#started.keys().next().value);
+    clearTimeout(this.#actionTimer);
+    this.#clearActionDisplay();
+    this.#showAction(row, duration, elapsed_ms + delay);
+  }
+
   #queueConfirmedActions(events) {
     const image = element("character-image");
     if (image.dataset.action === "6" && image.dataset.baseState === "sleeping") {
@@ -585,12 +614,13 @@ class Dashboard {
     const previous = this.#actionResults;
     const results = previous ?? new Map();
     for (const event of [...events].reverse()) {
-      const action = ACTION_ROWS.get(event.text);
-      if (!action || event.request_id !== undefined) continue;
       const signaled = this.#actionSignals.delete(event.event_id);
+      const row = event.animation_id;
+      if (!Number.isInteger(row) || row < 0 || row >= ACTION_LABELS.length) continue;
       const known = results.get(event.event_id);
-      if (event.execution_status === "success" && known !== "success" && (previous || signaled)) {
-        this.#actionQueue.push(action);
+      if (event.execution_status === "success" && known !== "success" && (previous || signaled) &&
+          this.#started.get(event.event_id)?.row !== row) {
+        this.#actionQueue.push(row);
       }
       results.delete(event.event_id);
       results.set(event.event_id, event.execution_status);
@@ -608,19 +638,25 @@ class Dashboard {
       return;
     }
     while (this.#actionQueue.length) {
-      const { label, row } = this.#actionQueue.shift();
+      const row = this.#actionQueue.shift();
       if (row === 6 && image.dataset.baseState === "sleeping") continue;
-      image.style.setProperty("--action-row", String(row));
-      image.dataset.action = String(row);
-      display("pet-play-status", row === 6 ? "놀고 있어요" : `동작 · ${label}`);
-      for (const animation of image.getAnimations()) animation.currentTime = 0;
-      this.#actionTimer = setTimeout(() => {
-        this.#actionTimer = undefined;
-        this.#clearActionDisplay();
-        this.#playNextAction();
-      }, ACTION_DURATION_MS);
+      this.#showAction(row, ACTION_DURATION_MS, 0);
       return;
     }
+  }
+
+  #showAction(row, duration, elapsed) {
+    const image = element("character-image");
+    image.style.setProperty("--action-row", String(row));
+    image.style.setProperty("--action-duration", `${duration}ms`);
+    image.dataset.action = String(row);
+    display("pet-play-status", row === 6 ? "놀고 있어요" : `동작 · ${ACTION_LABELS[row]}`);
+    for (const animation of image.getAnimations()) animation.currentTime = elapsed;
+    this.#actionTimer = setTimeout(() => {
+      this.#actionTimer = undefined;
+      this.#clearActionDisplay();
+      this.#playNextAction();
+    }, duration - elapsed);
   }
 
   /** @param {AbortSignal} signal @param {boolean} [showProgress] */
@@ -634,8 +670,8 @@ class Dashboard {
     button.disabled = true;
     if (showProgress) display("session-status", "상태와 이력을 불러오는 중입니다.");
     try {
-      const [{ data: state }, { data: history }] = await Promise.all([
-        request("/api/state", { signal }),
+      const [{ data: state, received }, { data: history }] = await Promise.all([
+        request("/api/state", { signal }).then(result => ({ ...result, received: performance.now() })),
         request("/api/history", { signal }),
       ]);
       if (signal.aborted) return;
@@ -647,6 +683,7 @@ class Dashboard {
       for (const id of ["temperature", "humidity", "food"]) display(id, "미확인");
       renderState({ ...state, ...this.#live });
       this.#renderPetPicker(state);
+      this.#syncAction(state, performance.now() - received);
       if (this.#mqttUnavailable && !this.#live.system) display("interaction-status", INTERACTION_CHECKING);
       renderHistory(history);
       this.#queueConfirmedActions(history.events);

@@ -72,12 +72,11 @@ async def run(store: RuntimeStore, ids: CommandIds, transport: BluezTransport, m
         loop.add_signal_handler(sig, stop.set)
 
     status_path: Path = store.directory / STATUS_FILE
-    status: dict[str, bool] = {"online": True, "arduino_connected": False}
+    status: dict[str, bool] = {"online": True, "arduino_connected": False, "walking": False}
 
     async def status_loop(session: GameSession) -> None:
         while True:
-            write_runtime_status(status_path, True, session.connected and not session.closed,
-                                 session.environment, session.vision)
+            session.update_status()
             await asyncio.sleep(STATUS_INTERVAL)
 
     async def detect() -> VisionResult | None:
@@ -96,7 +95,7 @@ async def run(store: RuntimeStore, ids: CommandIds, transport: BluezTransport, m
             def ready() -> None:
                 status["arduino_connected"] = True
                 mqtt.publish("boodi/system/status", status.copy())
-                write_runtime_status(status_path, True, True, session.environment)
+                session.update_status()
                 log("ble_connected", "success", "Arduino 상태 동기화를 완료했습니다.")
 
             connection = asyncio.create_task(transport.run(session, ready))

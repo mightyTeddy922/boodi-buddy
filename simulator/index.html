@@ -213,12 +213,20 @@
                 <label for="led">LED</label>
                 <select id="led" name="led_id" data-type="number">
                   <option value="0">끔</option><option value="1" selected>초록</option>
-                  <option value="2">빨강</option>
+                  <option value="2">빨강</option><option value="3">파랑</option>
+                  <option value="4">노랑</option><option value="5">청록</option>
+                  <option value="6">보라</option><option value="7">흰색</option>
+                </select>
+                <label for="led-pattern">점멸</label>
+                <select id="led-pattern" name="led_pattern" data-type="number">
+                  <option value="0">계속 켜기</option>
+                  <option value="1">느린 점멸</option><option value="2">빠른 점멸</option>
                 </select>
                 <label for="sound">부저</label>
                 <select id="sound" name="sound_id" data-type="number">
                   <option value="0">끔</option><option value="1" selected>먹는 효과음</option>
                   <option value="2">경고음</option>
+                  <option value="3">기쁨</option><option value="4">거절</option>
                 </select>
                 <button type="submit">ACTION 전송</button>
               </form>

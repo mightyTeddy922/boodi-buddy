@@ -50,7 +50,7 @@ MQTT는 Jetson의 게임 상태 및 이벤트를 Raspberry Pi의 Mosquitto 브�
 | boodi/ai/vision | 음식 인식 | 0 | false |
 | boodi/pet/state | 최신 게임 상태 | 1 | true |
 | boodi/event/walk | 산책 정산 이벤트 | 1 | false |
-| boodi/chat/out | 채팅·행동 결과 | 1 | false |
+| boodi/chat/out | 동작 시작 알림, 채팅·행동 결과 | 1 | false |
 | boodi/system/status | 서버·장치 연결 상태 | 1 | true |
 
 ## 5. QoS, Retain 및 중복 처리

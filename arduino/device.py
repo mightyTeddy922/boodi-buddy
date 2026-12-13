@@ -58,7 +58,7 @@ class Device:
             return 7
         if self.state is None:
             return None
-        return 2 if self.state[1] < 40 else 0
+        return 2 if self.state[1] < 30 else 0
 
     def _event(self, event_type, payload=b""):
         self.sequence = (self.sequence + 1) & 0xffff

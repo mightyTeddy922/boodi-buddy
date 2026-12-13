@@ -15,7 +15,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(1, str(ROOT / "simulator"))
 from jetson.ai_bridge import AIEventBridge
+from jetson.game_data import history
 from jetson.runtime_session import GameSession
+from jetson.runtime_status import STATUS_FILE, read_runtime_status
 from jetson.runtime_store import RuntimeStore, CommandIds
 from jetson.vision_result import VisionResult, VisionClient, VisionUnavailable
 from jetson.yolo.vision_server import Detector, VisionHTTPServer
@@ -84,7 +86,7 @@ class NanoAITests(unittest.IsolatedAsyncioTestCase):
         await asyncio.wait_for(poll(), 4)
 
     async def connect(self, result=VisionResult("banana", .91, 5, True), *, extra=False,
-                      fail_stage=None, lost_stage=None, env=True, ai=True):
+                      fail_stage=None, lost_stage=None, env=True, ai=True, on_action=None):
         async def detect():
             if isinstance(result, Exception):
                 raise result
@@ -99,6 +101,8 @@ class NanoAITests(unittest.IsolatedAsyncioTestCase):
             # Stage by index after initial STATE. A dropped ACK may still mean execution occurred.
             index = len(self.commands)-1
             self.device.ack_mode = AckMode.FAILURE if index == fail_stage else AckMode.SUCCESS
+            if on_action and cmd.code == CommandCode.ACTION:
+                on_action(session, cmd)
             execution = self.device.receive(packet)
             if execution.packet and index != lost_stage:
                 session.receive_event(execution.packet)
@@ -119,12 +123,50 @@ class NanoAITests(unittest.IsolatedAsyncioTestCase):
         await self.until(lambda: bool(self.records()) and self.records()[-1][0] != "processing")
         return self.records()[-1]
 
+    def assert_web_action(self, expected):
+        self.assertEqual(self.device.last_action, expected)
+        with closing(sqlite3.connect(self.path)) as db:
+            db.row_factory = sqlite3.Row
+            event = history(db, 1, 1)["events"][0]
+        self.assertEqual(event["execution_status"], "success")
+        self.assertEqual(event["animation_id"], expected[0])
+
+    async def test_start_signal_does_not_complete_action(self):
+        path = self.path.with_name(STATUS_FILE)
+        samples = []
+        def started(session, cmd):
+            for cid in [cmd.cmd_id + 1, cmd.cmd_id, cmd.cmd_id]:
+                session.receive_event(self.device.notify(EventCode.ACTION_STARTED, (cid,)))
+            samples.append((read_runtime_status(path)[0].get("action"), self.store.state().satiety,
+                            self.records()[-1][0]))
+        s, _ = await self.connect(on_action=started)
+        self.feed(s)
+        await self.wait_record()
+        display, satiety, status = samples[0]
+        self.assertEqual((display["animation_id"], display["pet_id"], satiety, status), (3, 1, 30, "processing"))
+        self.assertEqual(self.store.state().satiety, 50)
+        self.assertNotIn("action", read_runtime_status(path)[0])
+        signals = [p for t,p in self.messages if t == "boodi/chat/out" and p.get("phase") == "started"]
+        self.assertEqual(signals, [{"event_id": display["event_id"], "phase": "started"}])
+        self.assertEqual(self.sql("SELECT event_id FROM game_events WHERE event_type='feed'")[0][0],
+                         display["event_id"])
+
+    async def test_lost_final_ack_after_start(self):
+        def started(session, cmd):
+            session.receive_event(self.device.notify(EventCode.ACTION_STARTED, (cmd.cmd_id,)))
+        s, _ = await self.connect(on_action=started, lost_stage=1)
+        self.feed(s)
+        status, _, text, _ = await self.wait_record()
+        self.assertEqual((status, text, self.store.state().satiety), ("unknown", None, 30))
+        self.assertNotIn("action", read_runtime_status(self.path.with_name(STATUS_FILE))[0])
+
     async def test_feed_success_and_duplicate(self):
         s,_ = await self.connect()
         packet = self.feed(s)
         s.receive_event(packet)
         status,func,text,rec = await self.wait_record()
         self.assertEqual((status,func), ("success","feed"))
+        self.assert_web_action((3, 1, 1))
         self.assertEqual(self.store.state().satiety,50)
         self.assertEqual(self.device.state_args,(1,50,50,50,0))
         self.assertEqual(len(self.runtime.inputs),1)
@@ -138,7 +180,7 @@ class NanoAITests(unittest.IsolatedAsyncioTestCase):
         self.feed(s)
         status,func,_,rec=await self.wait_record()
         self.assertEqual((status,func,rec["expected_rule"]),("success","react","F5"))
-        self.assertEqual(self.device.last_action,(5,2,2))
+        self.assert_web_action((5, 2, 2))
         self.assertEqual(self.store.state().satiety,30)
 
     async def test_low_conf(self):
@@ -293,29 +335,35 @@ class NanoAITests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.store.state().satiety,30)
 
     async def test_extra_shake(self):
+        self.bridge.allow_degraded = False
         s,_=await self.connect(extra=True)
         s.receive_event(self.device.notify(EventCode.SHAKE,()))
         _,func,_,rec=await self.wait_record()
         self.assertEqual((func,rec["expected_rule"]),("react","S6"))
+        self.assert_web_action((1, 9, 3))
         self.assertEqual(self.store.state().happiness,55)
         self.assertEqual(self.device.state_args,(1,30,55,50,0))
 
     async def test_extra_env_threshold_and_duplicate(self):
+        self.bridge.allow_degraded = False
         s,_=await self.connect(extra=True)
         s.receive_event(self.device.notify(EventCode.ENV,(310,750)))
         _,func,_,rec=await self.wait_record()
         self.assertEqual((func,rec["expected_rule"]),("react","E2"))
+        self.assert_web_action((5, 20, 2))
         s.receive_event(self.device.notify(EventCode.ENV,(320,760)))
         await asyncio.sleep(.06)
         self.assertEqual(len(self.runtime.inputs),1)
 
     async def test_extra_walk(self):
+        self.bridge.allow_degraded = False
         s,_=await self.connect(extra=True)
         self.device.start_walk()
         packets=self.device.finish_walk(25,(1,))
         s.receive_walk(packets[0])
         _,func,_,rec=await self.wait_record()
         self.assertEqual((func,rec["expected_rule"]),("react","W1"))
+        self.assert_web_action((1, 17, 3))
         self.assertEqual(self.store.state().energy,90)
         self.assertEqual(self.runtime.inputs[0]["pet"]["energy"],50)
         self.assertEqual(self.runtime.inputs[0]["walk"]["hp_gain"],40)

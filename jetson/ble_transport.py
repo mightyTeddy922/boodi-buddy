@@ -85,12 +85,22 @@ class BluezTransport:
         self.stage = "peer"
         if self._mode == "demo":
             await asyncio.wait_for(self._check_peer(), self._timeout)
-        client = BleakClient(device, disconnected_callback=lambda _: session.close(),
+        connected = False
+
+        def disconnected(_client) -> None:
+            # BlueZ가 connect() 내부에서 첫 시도를 중단하고 재시도할 때도 호출될 수 있다.
+            if connected:
+                session.close()
+
+        client = BleakClient(device, disconnected_callback=disconnected,
                              services=[SERVICE], timeout=self._timeout)
         subscriptions: list[BleakGATTCharacteristic] = []
         try:
             self.stage = "connect"
             await asyncio.wait_for(client.connect(), self._timeout)
+            connected = True
+            if not client.is_connected:
+                raise ConnectionError("연결 직후 Nano와의 BLE 연결이 해제됐습니다.")
             self.stage = "services"
             await asyncio.wait_for(self._check_peer(connected=True), self._timeout)
             service = client.services.get_service(SERVICE)
@@ -119,6 +129,7 @@ class BluezTransport:
             self.stage = "game"
             await session.run(write, ready)
         finally:
+            connected = False
             session.close()
             try:
                 for characteristic in reversed(subscriptions):

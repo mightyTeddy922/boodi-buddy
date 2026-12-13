@@ -12,7 +12,7 @@ from simulator.arduino.device import AckMode, VirtualArduino
 from simulator.ble_codec import CommandCode, EventCode, MenuId, encode_walk, parse_command
 
 from jetson.ble_transport import COMMAND, EVENT, SERVICE, WALK, BluezTransport, registered_peer
-from jetson.game_data import read_game_data
+from jetson.game_data import history, read_game_data
 from jetson.runtime_session import GameSession
 from jetson.runtime_status import STATUS_FILE, read_runtime_status, write_runtime_status
 from jetson.runtime_store import CommandIds, RuntimeStore
@@ -83,6 +83,11 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         with closing(sqlite3.connect(self.path)) as db, db:
             return db.execute(statement).fetchall()
 
+    def last_event(self) -> dict:
+        with closing(sqlite3.connect(self.path)) as db:
+            db.row_factory = sqlite3.Row
+            return history(db, 1, 1)["events"][0]
+
     async def test_sync_sensor_shake_and_sequence_wrap(self) -> None:
         self.device.sequence = 65533
         session, _ = await self.connect()
@@ -95,16 +100,46 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         await self.until(lambda: self.device.state_args == (1, 30, 55, 50, 0))
         self.assertEqual(self.store.state().happiness, 55)
         self.assertEqual(self.device.last_action, (6, 0, 0))
+        self.assertEqual(self.last_event()["animation_id"], 6)
         self.assertEqual(self.device.action_runs, 1)
         self.assertEqual(self.sql("SELECT execution_status FROM game_events"), [("success",)])
         self.assertIn(("boodi/sensor/env", {"temp": 24.0, "humidity": 60.0}), self.messages)
         self.assertEqual(session.environment, {"temp": 24.0, "humidity": 60.0})
+
+    async def test_walk_display_before_settlement(self) -> None:
+        session, _ = await self.connect()
+        walk_id = self.device.start_walk()
+        session.receive_event(self.device.notify(EventCode.MENU_SELECT, (int(MenuId.WALK),)))
+        await self.until(lambda: session.walking)
+        status = self.path.with_name(STATUS_FILE)
+        self.assertTrue(read_runtime_status(status)[0]["walking"])
+        session.update_status()
+        self.assertTrue(read_runtime_status(status)[0]["walking"])
+        self.assertEqual(self.store.state().energy, 50)
+        session.receive_walk(self.device.finish_walk(7, ())[0])
+        await self.until(lambda: self.device.state_args[3] == 57)
+        self.assertEqual(self.device.last_acknowledged_walk, walk_id)
+        self.assertFalse(read_runtime_status(status)[0]["walking"])
+        self.assertEqual([p["walking"] for t, p in self.messages if t == "boodi/system/status"], [True, False])
+
+    def test_action_expires_and_disconnect_clears_walk(self) -> None:
+        path = self.path.with_name(STATUS_FILE)
+        action = {"event_id": "game", "cmd_id": 21, "animation_id": 6, "pet_id": 1, "started_ns": 1_000_000}
+        write_runtime_status(path, True, True, None, walking=True, action=action)
+        with patch("jetson.runtime_status.monotonic_ns", return_value=161_000_000):
+            self.assertEqual(read_runtime_status(path)[0]["action"]["elapsed_ms"], 160)
+        with patch("jetson.runtime_status.monotonic_ns", return_value=641_000_000):
+            self.assertNotIn("action", read_runtime_status(path)[0])
+        write_runtime_status(path, True, False, None, walking=True, action=action)
+        self.assertFalse(read_runtime_status(path)[0]["walking"])
+        self.assertNotIn("action", read_runtime_status(path)[0])
 
     async def test_action_timeout_is_unknown_and_reconnect_does_not_replay(self) -> None:
         session, task = await self.connect(drop=CommandCode.ACTION)
         session.receive_event(self.device.notify(EventCode.SHAKE, ()))
         await asyncio.wait_for(task, timeout=2)
         self.assertEqual(self.sql("SELECT execution_status FROM game_events"), [("unknown",)])
+        self.assertNotIn("animation_id", self.last_event())
         self.assertTrue(any(event == "ble_ack_unmatched" for event, _ in self.logs))
         old_id = self.commands[-1].cmd_id
         restarted_ids = CommandIds(self.path.with_name("ble-command-id"))
@@ -118,6 +153,7 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         session.receive_event(self.device.notify(EventCode.MENU_SELECT, (int(MenuId.FEED),)))
         await self.until(lambda: any(topic == "boodi/chat/out" for topic, _ in self.messages))
         self.assertEqual(self.sql("SELECT execution_status FROM game_events"), [("failed",)])
+        self.assertNotIn("animation_id", self.last_event())
         self.assertEqual(self.store.state().satiety, 30)
         self.assertEqual(self.commands[-1].args, (5, 2, 2))
 
@@ -319,6 +355,30 @@ class BluezTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(transport.stage, "subscribe_walk")
         client.stop_notify.assert_awaited_once_with(char)
         client.disconnect.assert_awaited_once()
+
+    async def test_connect_retry_does_not_close_new_session(self) -> None:
+        transport = BluezTransport(self.address, "hci0", 1, "demo")
+        client = MagicMock(start_notify=AsyncMock(), stop_notify=AsyncMock(), disconnect=AsyncMock())
+        char = client.services.get_service.return_value.get_characteristic.return_value
+        char.properties = ["notify", "write"]
+        session = MagicMock()
+        with patch.object(transport, "_check_peer", AsyncMock()), \
+                patch("jetson.ble_transport.BleakScanner.find_device_by_address", new_callable=AsyncMock), \
+                patch("jetson.ble_transport.BleakClient", return_value=client) as factory:
+            async def connect():
+                factory.call_args.kwargs["disconnected_callback"](client)
+                session.close.assert_not_called()
+                client.is_connected = True
+
+            async def run(write, ready):
+                session.close.assert_not_called()
+                client.is_connected = False
+                factory.call_args.kwargs["disconnected_callback"](client)
+                session.close.assert_called_once()
+
+            client.connect = connect
+            session.run = run
+            await transport.run(session, MagicMock())
 
     async def test_subscriptions_write_response_and_cleanup(self) -> None:
         transport = BluezTransport(self.address, "hci0", 1)

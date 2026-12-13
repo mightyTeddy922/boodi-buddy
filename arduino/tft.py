@@ -132,7 +132,7 @@ class GameDisplay:
         self._view = None
 
     def apply_state(self, state):
-        animation = 4 if state[4] else 2 if state[1] < 40 else 0
+        animation = 4 if state[4] else 2 if state[1] < 30 else 0
         if self._view is not None and self._view[4]:
             self.draw_ui(state, animation, *self._view[2:])
             self.sprites.character = state[0]
