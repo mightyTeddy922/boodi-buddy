@@ -448,6 +448,7 @@ button:disabled {
     animation: pet-action var(--action-duration, 1.2s) steps(4, jump-none) both;
   }
 
+  .character-frame img[data-play-tail],
   .character-frame img[data-base-state]:not([data-action]) {
     animation: pet-loop 640ms steps(4, jump-none) infinite;
   }

@@ -12,7 +12,7 @@ from pathlib import Path
 from threading import RLock
 from uuid import uuid4
 
-from llm.report import build_facts, compose, confirmed_note, proposed_call, result_note, template
+from llm.report import TAIL, build_facts, compose, confirmed_note, proposed_call, result_note, template
 from llm.runtime import LLMRuntime, execute
 from simulator.ble_codec import CommandCode
 
@@ -144,7 +144,7 @@ class AIEventBridge:
     """실행 예정/실제 결과를 분리해 기존 SQLite에 저장하는 선택형 통합 모듈.
 
     send(code,args) -> success/failed/unknown 또는 {status,cmd_id}. ACK는 전송 담당이 판별한다.
-    기존 엔진이 산책 정산/흔들기 보상, 큐, BLE cmd_id를 소유한다.
+    PLAY_WAIT 성공 시에는 입력 대기 결과 play_result(shaken/timeout)도 전달한다.
     """
     def __init__(self, database, runtime=None, *, allow_degraded=False, report=False):
         self.database = Path(database).resolve().as_uri() + "?mode=rw"
@@ -364,6 +364,12 @@ class AIEventBridge:
                     status, cmd_id = response.get("status"), response.get("cmd_id")
                 else:
                     status = response
+                if code == CommandCode.PLAY_WAIT and status == "success":
+                    result = response.get("play_result") if isinstance(response, dict) else None
+                    if result in ("shaken", "timeout"):
+                        rec["play_result"] = result
+                    else:
+                        status = "unknown"  # 대기 시작 ACK만으로는 흔들림을 확인할 수 없다.
                 if status not in ACK_STATES:
                     status = "unknown"
             except Exception:
@@ -411,8 +417,20 @@ class AIEventBridge:
             mapping_losses.extend(losses)
             if name == "set_sleep":
                 return sleep_transition(call["arguments"]["on"], "call", args)
+            web_play = event == "user_command" and name == "react" and call["arguments"]["emotion"] == "play"
+            if web_play:
+                if walking or after["sleeping"] or not send_packet("play_wait", CommandCode.PLAY_WAIT, ()):
+                    return False
+                if rec["play_result"] == "timeout":
+                    rec["executed_call"] = {"name": "react", "arguments": {
+                        "emotion": "play", "led": "purple", "pattern": "fast", "sound": "none"}}
+                    return True
+                # 놀이 대기 중인 Nano가 이 명령에 연결한 첫 흔들림이다. 일반 SHAKE 보상과 중복되지 않는다.
+                args = (ANIMATION["happy"], 22, SOUNDS["happy"])
             if args is not None and not send_packet("call", CommandCode.ACTION, args):
                 return False
+            if web_play:
+                after["happiness"] = min(100, after["happiness"] + 5)
             if name == "feed":
                 after["satiety"] = min(100, after["satiety"] + 20)
             return True
@@ -433,7 +451,7 @@ class AIEventBridge:
         # 반영 대상은 ACK가 확인된 단계만. wake 성공 + feed 실패이면 wake만 저장.
         event_id = situation["event_id"]
         pet_id = before["pet_id"]
-        changed = any(after[k] != before[k] for k in ("satiety", "sleeping"))
+        changed = any(after[k] != before[k] for k in ("satiety", "sleeping", "happiness"))
         with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             if check_state and self._active(db) != before:
@@ -445,7 +463,7 @@ class AIEventBridge:
                     db.execute("INSERT INTO game_events(event_id,pet_id,event_type,input_json,execution_status) VALUES(?,?,'sleep_started','{}','success')", (uuid4().hex, pet_id))
                 db.execute(f"UPDATE pets SET satiety=?,happiness=?,sleeping=?,updated_at={CLOCK} WHERE pet_id=? AND delete_yn='N'",
                            (after["satiety"], after["happiness"], after["sleeping"], pet_id))
-            needs_sync = changed and after["satiety"] != before["satiety"]
+            needs_sync = changed and (after["satiety"] != before["satiety"] or rec.get("play_result") == "shaken")
             rec["db_status"] = status
             if status != "success":
                 rec["output_text"] = ""  # 성공 대사 차단
@@ -478,9 +496,13 @@ class AIEventBridge:
                         report = ""
             # 선행 깨우기 실패, 실행 전 차단, 표시 동기화 실패는 본 동작 실패와 구분한다.
             brief = short_walk_line(situation) if status == "success" else None
+            timed_out = status == "success" and rec.get("play_result") == "timeout"
+            if timed_out:
+                tail = TAIL[situation["pet"]["character"]]
+                brief = f"다음에 같이 놀자 {tail}~"
             if brief:
                 report = rec["output_text"] = brief
-                rec["report"] = {"source": "template", "reason": "short_campus_walk"}
+                rec["report"] = {"source": "template", "reason": "play_timeout" if timed_out else "short_campus_walk"}
             reportable = not brief and status == "success" and actual is not None and actual["name"] != "get_status"
             unsuccessful_call = (
                 status in ("failed", "unknown") and not rec.get("execution_error")
@@ -492,11 +514,11 @@ class AIEventBridge:
             if reportable and not defer_report:
                 # 방법 B: ACK로 확인된 1회차 캐릭터 대사 + Python이 붙인 실제 행동·DB 확정 상태.
                 facts = build_facts(situation, rec, before, after, status)
-                line = rec.get("output_text") or template(facts)
+                line = template(facts) if rec.get("play_result") == "shaken" else rec.get("output_text") or template(facts)
                 note = result_note(facts)
-                report = compose(line, note, facts=facts) or report
+                report = compose(line, note) or report
                 rec["output_text"] = report
-                rec["report"] = {"source": "first_call" if rec.get("executed_text") else "template", "note": note}
+                rec["report"] = {"source": "first_call" if line == rec.get("executed_text") else "template", "note": note}
             deferred = needs_sync or defer_report
             db.execute(f"""UPDATE game_events SET input_json=?,function_name=?,function_args_json=?,
                         validation_status=?,execution_status=?,report_text=?,updated_at={CLOCK}
@@ -504,7 +526,7 @@ class AIEventBridge:
                        (_audit_json(payload), actual["name"] if actual else None,
                         json.dumps(actual["arguments"], ensure_ascii=False) if actual else None,
                         db_validation, "processing" if deferred else status, None if deferred else report, event_id))
-        # 먹기 성공은 DB에 먼저 반영. STATE 동기화 실패가 물리 먹기를 되돌리지는 않지만
+        # 먹기와 놀이 보상은 DB에 먼저 반영. STATE 동기화 실패가 물리 동작을 되돌리지는 않지만
         # 전체 완료 대사는 억제하고 실제 단계별 결과를 보존한다.
         if needs_sync:
             cmd_id = None
@@ -539,9 +561,10 @@ class AIEventBridge:
                 text, info = None, {"problems": [f"report_error:{type(exc).__name__}"]}
             if status == "success":
                 note = result_note(facts)
-                line = text or rec.get("executed_text") or template(facts)
-                source = "llm" if text else ("first_call" if rec.get("executed_text") else "template")
-                report = compose(line, note, facts=facts) or report
+                first = None if rec.get("play_result") == "shaken" else rec.get("executed_text")
+                line = text or first or template(facts)
+                source = "llm" if text else ("first_call" if first else "template")
+                report = compose(line, note) or report
                 rec["output_text"] = report
             else:
                 # 1차 대사는 실행 전 추측이다. 실패·유실 시에는 절대로 대체 대사로 쓰지 않는다.

@@ -109,6 +109,31 @@ async (page) => {
     await refresh();
     expect(await sprite.getAttribute("data-action") === "3", "같은 이벤트의 두 번째 명령 누락");
     delete system.action;
+    system.action = { event_id: "invited", cmd_id: 37, animation_id: 6, pet_id: 1,
+      elapsed_ms: 1500, duration_ms: 5000, play_wait: true };
+    await refresh();
+    expect(await visibleRow() === 6 && (await speech.textContent()).includes("흔들어 줘 부기"),
+      "무음 놀이 대기 안내 누락");
+    await refresh();
+    expect((await speech.textContent()).includes("흔들어 줘 부기"), "새로고침으로 놀이 안내가 사라짐");
+    system.action = { event_id: "invited", cmd_id: 38, animation_id: 1, pet_id: 1,
+      elapsed_ms: 0, duration_ms: 640 };
+    await refresh();
+    expect(await visibleRow() === 1 && !(await speech.textContent()).includes("흔들어 줘"),
+      "첫 흔들림에 신남 동작으로 전환 실패");
+    delete system.action;
+    pet.happiness = 55;
+    events.unshift(event("invited", 1, "success", "재밌었다 부기! (행복도 50→55)"));
+    await view.locator("#character-image:not([data-action])").waitFor();
+    await refresh();
+    expect(await sprite.getAttribute("data-action") === null && await speech.textContent() === "재밌었다 부기!"
+      && await view.locator("#happiness").evaluate(el => el.value) === 55, "놀이 보상 또는 대사 오류");
+    system.action = { event_id: "timeout", cmd_id: 39, animation_id: 6, pet_id: 1,
+      elapsed_ms: 4550, duration_ms: 5000, play_wait: true };
+    await refresh();
+    await view.locator("#character-image:not([data-action])").waitFor({ timeout: 1200 });
+    expect(await speech.isHidden(), "대기 시간 초과 후 흔들기 안내가 남음");
+    delete system.action;
     pet.pet_id = seed["/api/history"].pet_id = 2;
     pet.name = "한성냥이";
     pet.character_code = "nyangi";

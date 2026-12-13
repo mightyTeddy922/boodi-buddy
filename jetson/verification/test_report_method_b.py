@@ -27,7 +27,8 @@ from jetson.runtime_session import GameSession, PendingBell
 from jetson.runtime_store import CommandIds, RuntimeStore
 from jetson.vision_result import VisionResult
 from llm.guard import Guard
-from llm.report import confirmed_note
+from llm.report import check_report, confirmed_note
+from jetson.runtime_status import STATUS_FILE, read_runtime_status
 from llm.runtime import LLMRuntime
 from simulator.arduino.device import AckMode, VirtualArduino
 from simulator.ble_codec import CommandCode, EventCode, parse_command
@@ -115,29 +116,53 @@ class Base(unittest.TestCase):
 
 
 class SuccessReportTests(Base):
-    def test_play_invitation_after_ack_in_both_modes(self):
-        for index, (two_calls, reply, expected) in enumerate([
-            (False, None, "같이 놀자! 나를 살짝 흔들어 줘 부기~"),
-            (True, "신난다 부기~", "신난다! 나를 살짝 흔들어 줘 부기~"),
-            (True, "놀고 있다는 소리예요. 뭐부터 할까 부기?", "좋아! 나를 살짝 흔들어 줘 부기~"),
-            (True, None, "같이 놀자! 나를 살짝 흔들어 줘 부기~"),
-            (True, "살짝 흔들어줘 부기!", "살짝 흔들어줘 부기!"),
-        ]):
-            rt = ScriptedRuntime([PLAY], "같이 놀자 부기~")
-            rt.report = lambda *args: (reply, {})
-            rec = self.web(self.bridge(rt, report=two_calls), f"play{index}", "놀자", self.sender())
-            self.assertEqual(rec["executed_call"], PLAY)
-            self.assertEqual(rec["output_text"], expected + " (놀이 반응 표시)")
-            self.assertEqual(self.chat_out()[-1]["text"], rec["output_text"])
-            self.assertEqual(self.pet()["happiness"], 50)
-            self.assertEqual(self.sent, [(CommandCode.ACTION, (6, 22, 3))] * (index + 1))
+    def play_sender(self, result="shaken", action_status="success"):
+        send = self.sender("success", action_status)
+        def answer(code, args):
+            response = send(code, args)
+            if code == CommandCode.PLAY_WAIT:
+                response["play_result"] = result
+            return response
+        return answer
 
-    def test_play_invitation_matches_active_character(self):
-        for pet_id, tail in [(2, "냥"), (3, "찌")]:
+    def test_play_shaken_reports_once_in_both_modes(self):
+        for index, report in enumerate((False, True)):
+            rt = ScriptedRuntime([PLAY], "같이 놀자 부기~")
+            rec = self.web(self.bridge(rt, report=report), f"play{index}", "놀자", self.play_sender())
+            self.assertEqual(rec["executed_call"], PLAY)
+            self.assertIn("같이 노니까 신난다 부기!", rec["output_text"])
+            self.assertNotIn("흔들어 줘", rec["output_text"])
+            self.assertEqual(self.chat_out()[-1]["text"], rec["output_text"])
+            self.assertEqual(self.pet()["happiness"], 55 + index * 5)
+            self.assertEqual(len(rt.reports), int(report))
+            if report:
+                facts = rt.reports[0][0]
+                self.assertEqual((facts["play_result"], facts["happiness_before"], facts["happiness_after"]),
+                                 ("shaken", 55, 60))
+                self.assertIn("play_already_finished", check_report("살짝 흔들어 줘 부기!", facts))
+                self.assertFalse(check_report("같이 노니까 신난다 부기!", facts))
+
+    def test_no_play_reward_without_action_ack_and_cap(self):
+        self.set_pet(happiness=98)
+        for outcome in ("unknown", "failed"):
+            rec = self.web(self.bridge(ScriptedRuntime([PLAY])), outcome, "놀자",
+                           self.play_sender(action_status=outcome))
+            self.assertEqual(rec["db_status"], outcome)
+            self.assertEqual(self.pet()["happiness"], 98)
+        for i in range(2):
+            rec = self.web(self.bridge(ScriptedRuntime([PLAY])), f"cap{i}", "놀자", self.play_sender())
+            self.assertEqual(self.pet()["happiness"], 100)
+            self.assertEqual("98→100" in rec["output_text"], i == 0)
+        self.assertEqual(sum(c == CommandCode.STATE for c, _ in self.sent), 1)
+
+    def test_play_timeout_matches_active_character(self):
+        for pet_id, tail in [(1, "부기"), (2, "냥"), (3, "찌")]:
             self.sql("UPDATE active_pet SET pet_id=?", (pet_id,))
             rt = ScriptedRuntime([PLAY], f"좋아 {tail}~")
-            rec = self.web(self.bridge(rt), f"pet{pet_id}", "놀자", self.sender())
-            self.assertIn(f"좋아! 나를 살짝 흔들어 줘 {tail}~", rec["output_text"])
+            rec = self.web(self.bridge(rt), f"pet{pet_id}", "놀자", self.play_sender("timeout"))
+            self.assertEqual(rec["output_text"], f"다음에 같이 놀자 {tail}~")
+            self.assertEqual(rec["executed_call"]["arguments"]["sound"], "none")
+            self.assertEqual(self.sent, [(CommandCode.PLAY_WAIT, ())] * pet_id)
 
     def test_no_invitation_when_play_not_executed(self):
         for index, (sleeping, energy, outcome) in enumerate([
@@ -405,22 +430,65 @@ class SessionReportTests(unittest.IsolatedAsyncioTestCase):
         await self.until(lambda: session.environment is not None)
         return session
 
-    async def test_web_play_then_shake_rewards_only_the_sensor_event(self):
+    async def invite(self):
         bell = PendingBell()
         rt = ScriptedRuntime([PLAY], "놀자 부기~")
         session = await self.connect(rt, bell)
         intake = CommandProcessor(self.path, bell.ring)
         self.assertEqual(intake.submit("play", "같이 놀자")[0], 202)
-        replies = lambda: [p["text"] for t, p in self.messages if t == "boodi/chat/out" and "text" in p]
-        await self.until(lambda: len(replies()) == 1)
-        self.assertIn("나를 살짝 흔들어 줘", replies()[0])
+        await self.until(lambda: any(p.get("phase") == "started" for _, p in self.messages))
+        self.assertEqual(self.commands[-1].code, CommandCode.PLAY_WAIT)
         self.assertEqual(self.store.state().happiness, 50)
-        rt.text = "신난다 부기~"
-        session.receive_event(self.device.notify(EventCode.SHAKE, ()))
-        await self.until(lambda: len(replies()) == 2)
-        self.assertEqual(replies()[1], "신난다 부기~ (놀이 반응 표시 · 흔들기 행복도 50→55)")
+        self.assertEqual(self.device.action_runs, 0)
+        action = read_runtime_status(self.path.with_name(STATUS_FILE))[0]["action"]
+        self.assertTrue(action["play_wait"])
+        self.assertEqual((action["duration_ms"], action["animation_id"]), (5000, 6))
+        return session, rt
+
+    def replies(self):
+        return [p["text"] for t, p in self.messages if t == "boodi/chat/out" and "text" in p]
+
+    async def test_web_play_then_shake_rewards_once(self):
+        session, rt = await self.invite()
+        cmd = self.commands[-1].cmd_id
+        session.receive_event(self.device.notify(EventCode.PLAY_SHAKE, (cmd - 1,)))
+        await asyncio.sleep(.05)
+        self.assertEqual(self.device.action_runs, 0)
+        shake = self.device.notify(EventCode.SHAKE, ())
+        session.receive_event(shake)
+        session.receive_event(shake)
+        session.receive_event(self.device.notify(EventCode.PLAY_SHAKE, (cmd,)))
+        await self.until(lambda: len(self.replies()) == 1)
+        self.assertIn("행복도 50→55", self.replies()[0])
         self.assertEqual(self.store.state().happiness, 55)
-        self.assertEqual([x["event"] for x in rt.asked], ["user_command", "shake"])
+        self.assertEqual(self.device.state_args[2], 55)
+        self.assertEqual(self.device.last_action, (1, 22, 3))
+        self.assertEqual(self.device.action_runs, 1)
+        self.assertEqual([x["event"] for x in rt.asked], ["user_command"])
+        self.assertNotIn("action", read_runtime_status(self.path.with_name(STATUS_FILE))[0])
+
+    async def test_play_window_closes_on_disconnect(self):
+        session, _ = await self.invite()
+        session.close()
+        await self.until(lambda: bool(self.replies()))
+        self.assertEqual(self.store.state().happiness, 50)
+        self.assertEqual(self.device.action_runs, 0)
+        self.assertEqual(self.sql("SELECT execution_status FROM game_events WHERE request_id='play'")[0]
+                         ["execution_status"], "unknown")
+
+    async def test_timeout_then_independent_shake(self):
+        session, rt = await self.invite()
+        await asyncio.sleep(5.05)
+        await self.until(lambda: bool(self.replies()))
+        self.assertEqual(self.replies(), ["다음에 같이 놀자 부기~"])
+        self.assertEqual(self.store.state().happiness, 50)
+        self.assertEqual(self.device.action_runs, 0)
+        self.assertNotIn("action", read_runtime_status(self.path.with_name(STATUS_FILE))[0])
+        rt.calls, rt.text = [HAPPY], "흔들흔들 신난다 부기~"
+        session.receive_event(self.device.notify(EventCode.SHAKE, ()))
+        await self.until(lambda: len(self.replies()) == 2)
+        self.assertEqual(self.store.state().happiness, 55)
+        self.assertEqual(self.device.last_action, (1, 9, 3))
 
     async def test_shake_reports_engine_reward(self):
         session = await self.connect(ScriptedRuntime([HAPPY], "흔들흔들… 기분 좋다 부기~"))

@@ -28,7 +28,9 @@ uint8_t state[5]={}; // pet, satiety, happiness, energy, sleeping
 uint8_t requested=0, selection=0, frame=0;
 uint32_t frameAt=0;
 bool characters=false, status=false, action=false, walkSentOnce=false;
-constexpr uint32_t frameMs=160;
+constexpr uint32_t frameMs=160, playWaitMs=5000;
+bool playWaiting=false;
+uint32_t playAt=0, playId=0;
 enum Option : uint8_t { Feed=1, Walk=2, Status=3, Sleep=4, Wake=5, Boogi=6, Nyangi=7,
                         Sangjji=8, Back=9, Finish=10, Choose=11, Waiting=12 };
 const uint8_t labelFor[]={0,0,1,2,3,4,7,8,9,5,6,17,18};
@@ -58,6 +60,7 @@ void pollGPS() {
 
 uint8_t animation() {
   if (action) return history.current.bytes[5];
+  if (playWaiting) return 6;
   if (state[4]) return 4;
   if (walk.active()) return 7;
   return state[1]<30?2:0;
@@ -169,7 +172,7 @@ void pollInputs(uint32_t now) {
   int direction=y<240?-1:y>780?1:x<240?-1:x>780?1:0;
   Menu menu=options();
   if (x>350 && x<680 && y>350 && y<680) latched=false;
-  if (direction && !latched) {
+  if (!playWaiting && direction && !latched) {
     selection=(selection+direction+menu.size)%menu.size;
     latched=true; dirty=true;
   }
@@ -177,8 +180,17 @@ void pollInputs(uint32_t now) {
   if (down!=candidate) { candidate=down; changed=now; }
   if (now-changed>=30 && pressed!=candidate) {
     pressed=candidate;
-    if (pressed && selection<menu.size) confirm(menu.items[selection],now);
+    if (!playWaiting && pressed && selection<menu.size) confirm(menu.items[selection],now);
   }
+}
+
+void light(uint8_t id);
+
+void endPlayWait() {
+  if (!playWaiting) return;
+  playWaiting=false;
+  light(0);
+  dirty=true;
 }
 
 void sensors(uint32_t now) {
@@ -190,8 +202,16 @@ void sensors(uint32_t now) {
     float a,b,c;
     if (IMU.readAcceleration(a,b,c)) {
       float dx=a-x,dy=b-y,dz=c-z;
-      if (ready && previous && now-shakeAt>=2000 && dx*dx+dy*dy+dz*dz>=0.49f) {
-        notify(2,nullptr,0); shakeAt=now;
+      if (ready && previous && dx*dx+dy*dy+dz*dz>=0.49f) {
+        if (playWaiting && now-playAt<playWaitMs) {
+          if (notify(7,&playId,4)) {
+            endPlayWait();
+            shakeAt=now;
+          }
+        } else if (now-shakeAt>=2000) {
+          notify(2,nullptr,0);
+          shakeAt=now;
+        }
       }
       x=a;y=b;z=c;previous=true;
     } else previous=false;
@@ -235,12 +255,15 @@ void playFrame(uint8_t sound) {
 }
 
 void animate(uint32_t now) {
+  if (playWaiting && now-playAt>=playWaitMs) endPlayWait();
   if (now-frameAt<frameMs) {
+    if (playWaiting) light(22);
     if (action && history.current.bytes[6]%8>=4) light(history.current.bytes[6]);
     return;
   }
   frameAt=now;
   frame=(frame+1)%4;
+  if (playWaiting) light(22);
   if (action) {
     if (frame) {
       light(history.current.bytes[6]);
@@ -276,6 +299,18 @@ void receive() {
     return;
   }
   bool ok=packet.valid();
+  if (ok && p[4]==wire::PlayWait) {
+    ok=ready && !action && !playWaiting && options().items==home;
+    if (ok) {
+      playId=packet.id();
+      playWaiting=true;
+      frame=0;
+      silence();
+      render();
+      light(22);
+      playAt=frameAt=millis();
+    }
+  } else if (ok) endPlayWait();
   if (ok && p[4]==wire::WalkStart) {
     // Use exactly the LCD menu entry, including the normal WALK notification.
     ok=ready && !action && options().items==home && nextWalkId;
@@ -364,6 +399,7 @@ void link() {
   bool both=active && events.subscribed() && walks.subscribed();
   if (connected!=both) {
     linkAt=millis();
+    endPlayWait();
     connected=both; ++connection;
     ready=false; characters=false; selection=0; walkSentOnce=false; dirty=true;
   }

@@ -18,6 +18,7 @@ class EventCode(IntEnum):
     EXEC_ACK = 4
     ACTION_STARTED = 5
     WALK_PROGRESS = 6
+    PLAY_SHAKE = 7
 
 
 class MenuId(IntEnum):
@@ -40,6 +41,7 @@ class CommandCode(IntEnum):
     WALK_ACK = 3
     WALK_START = 4
     WALK_FINISH = 5
+    PLAY_WAIT = 6
 
 
 @dataclass(frozen=True)
@@ -60,6 +62,7 @@ class WalkFragment:
 
 COMMAND_FORMATS: Final[dict[CommandCode, str]] = {
     CommandCode.ACTION: "<BBB",
+    CommandCode.PLAY_WAIT: "<",
     CommandCode.STATE: "<BBBBB",
     CommandCode.WALK_ACK: "<Q",
     CommandCode.WALK_START: "<",
@@ -67,6 +70,7 @@ COMMAND_FORMATS: Final[dict[CommandCode, str]] = {
 }
 COMMAND_LIMITS: Final[dict[CommandCode, tuple[tuple[int, int], ...]]] = {
     CommandCode.ACTION: ((0, 7), (0, 23), (0, 4)),
+    CommandCode.PLAY_WAIT: (),
     CommandCode.STATE: ((1, 3), (0, 100), (0, 100), (0, 100), (0, 1)),
     CommandCode.WALK_ACK: ((1, 2**64 - 1),),
     CommandCode.WALK_START: (),
@@ -78,6 +82,7 @@ EVENT_FORMATS: Final[dict[EventCode, str]] = {
     EventCode.MENU_SELECT: "<B",
     EventCode.EXEC_ACK: "<IB",
     EventCode.ACTION_STARTED: "<I",
+    EventCode.PLAY_SHAKE: "<I",
     EventCode.WALK_PROGRESS: "<QIB",
 }
 EVENT_LIMITS: Final[dict[EventCode, tuple[tuple[int, int], ...]]] = {
@@ -85,6 +90,7 @@ EVENT_LIMITS: Final[dict[EventCode, tuple[tuple[int, int], ...]]] = {
     EventCode.SHAKE: (),
     EventCode.MENU_SELECT: ((MenuId.FEED, MenuId.SELECT_SANGJJI),),
     EventCode.EXEC_ACK: ((0, 2**32 - 1), (0, 1)),
+    EventCode.PLAY_SHAKE: ((0, 2**32 - 1),),
     EventCode.ACTION_STARTED: ((0, 2**32 - 1),),
     EventCode.WALK_PROGRESS: ((1, 2**64 - 1), (0, 65535 * 60 + 59), (0, 3)),
 }

@@ -3,7 +3,7 @@
 #include <string.h>
 
 namespace wire {
-enum Code : uint8_t { Action=1, State=2, WalkAck=3, WalkStart=4, WalkFinish=5 };
+enum Code : uint8_t { Action=1, State=2, WalkAck=3, WalkStart=4, WalkFinish=5, PlayWait=6 };
 struct Packet {
   uint8_t bytes[20]{};
   uint8_t size=0;
@@ -22,7 +22,7 @@ struct Packet {
                          p[8]<=100 && p[9]<=1;
       case Action: return size==8 && p[5]<=7 && p[6]<=23 && p[7]<=4;
       case WalkAck: case WalkFinish: return size==13 && session()!=0;
-      case WalkStart: return size==5;
+      case PlayWait: case WalkStart: return size==5;
       default: return false;
     }
   }

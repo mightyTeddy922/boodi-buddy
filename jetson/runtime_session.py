@@ -3,7 +3,7 @@
 import asyncio
 import sqlite3
 import threading
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from time import monotonic, monotonic_ns
 from uuid import uuid4
 from collections.abc import Awaitable, Callable, Mapping
@@ -14,7 +14,7 @@ from simulator.ble_codec import (
 )
 
 from jetson.runtime_store import CommandIds, Pet, RuntimeStore
-from jetson.runtime_status import STATUS_FILE, WALK_ZONES, FailedFoodPhoto, write_runtime_status
+from jetson.runtime_status import PLAY_WAIT_MS, STATUS_FILE, WALK_ZONES, FailedFoodPhoto, write_runtime_status
 from jetson.satiety import SatietyClock
 from jetson.vision_result import VisionResult, VisionUnavailable
 from llm import thresholds as T
@@ -26,6 +26,13 @@ Outcome = Literal["success", "failed", "unknown"]
 PENDING = "pending"  # 큐 신호: DB에 접수된 웹 요청이 있다 (요청 자체는 DB가 보관)
 TICK = "tick"
 EXPIRED_TEXT = "기기와 연결되지 않아 요청을 처리하지 못했습니다."
+
+
+@dataclass
+class PlayWindow:
+    cmd_id: int
+    shake: asyncio.Future[bool]
+    started_ns: int | None = None
 
 
 class PendingBell:
@@ -110,6 +117,7 @@ class GameSession:
         self.walk_id: int | None = None
         self._progress: dict[str, int | str] | None = None
         self._pet_id: int | None = None
+        self._play: PlayWindow | None = None
         self._pending_action: tuple[str, int] | None = None
         self._display: dict[str, str | int] | None = None
         self._ai = ai
@@ -202,6 +210,8 @@ class GameSession:
         self.environment_at = None
         self.vision = None
         self.failed_photo = None
+        if self._play and not self._play.shake.done():
+            self._play.shake.set_result(False)
         if self._waiting and not self._waiting[1].done():
             self._waiting[1].set_result(None)
         if not self._queue.full():
@@ -230,6 +240,14 @@ class GameSession:
             if distance != 1:
                 self._log("ble_sequence_gap", "failure", "BLE 이벤트 순번이 건너뛰었습니다.", seq=seq)
         self._sequence = seq
+        if code == EventCode.PLAY_SHAKE:
+            # 일반 SHAKE와 구분하고 이전 요청, 중복 알림, 시작 ACK 전의 신호는 무시한다.
+            play = self._play
+            if (play and play.cmd_id == args[0] and play.started_ns is not None
+                    and monotonic_ns() - play.started_ns < PLAY_WAIT_MS * 1_000_000
+                    and not play.shake.done()):
+                play.shake.set_result(True)
+            return
         if code == EventCode.ACTION_STARTED:
             # 화면 표시는 ACK를 기다리는 동안 즉시 전달한다. 완료 처리는 EXEC_ACK 전용이다.
             if (self._waiting and self._waiting[0] == args[0] and not self._waiting[1].done()
@@ -242,6 +260,8 @@ class GameSession:
             return
         if code == EventCode.EXEC_ACK:
             if self._waiting and self._waiting[0] == args[0] and not self._waiting[1].done():
+                if self._play and self._play.cmd_id == args[0] and args[1] == 0:
+                    self._play.started_ns = monotonic_ns()
                 self._waiting[1].set_result(args[1])
             else:
                 self._log("ble_ack_unmatched", "rejected", "대기 중인 명령과 다른 ACK입니다.", cmd_id=args[0])
@@ -352,6 +372,31 @@ class GameSession:
                                camera_session=self._session_id, capture_food=capture_food, walk_id=self.walk_id,
                                environment=self.fresh_environment(), walking=self._walk_pending)
 
+    async def _invite_play(self, write, event_id: str, cmd_id: int) -> dict:
+        """시작 ACK와 사용자 입력의 제한 시간을 분리한다. BLE 알림은 계속 수신한다."""
+        play = PlayWindow(cmd_id, asyncio.get_running_loop().create_future())
+        self._play = play
+        try:
+            status = await self._command(write, CommandCode.PLAY_WAIT, (), command_id=cmd_id)
+            if status != "success" or self.closed or play.started_ns is None:
+                return {"status": "unknown" if self.closed else status, "cmd_id": cmd_id}
+            self._display = {"event_id": event_id, "pet_id": self._pet_id, "cmd_id": cmd_id,
+                             "animation_id": 6, "started_ns": play.started_ns, "play_wait": True}
+            self._display_changed()
+            self._publish("boodi/chat/out", {"event_id": event_id, "phase": "started"})
+            remaining = PLAY_WAIT_MS / 1000 - (monotonic_ns() - play.started_ns) / 1e9
+            try:
+                shaken = await asyncio.wait_for(play.shake, remaining)
+            except asyncio.TimeoutError:
+                shaken = False
+            if self.closed:
+                return {"status": "unknown", "cmd_id": cmd_id}
+            return {"status": status, "cmd_id": cmd_id, "play_result": "shaken" if shaken else "timeout"}
+        finally:
+            self._play = None
+            self._display = None
+            self._display_changed()
+
     async def _ai_run(self, write, event_id: str, run, *args, **kwargs) -> None:
         """동기 AI/SQLite를 워커에서, BLE Write·ACK는 원래 이벤트 루프에서 처리한다.
 
@@ -364,6 +409,8 @@ class GameSession:
             if self.closed:
                 return {"status": "unknown", "cmd_id": None}
             command_id = await asyncio.to_thread(self._ids.next)
+            if code == CommandCode.PLAY_WAIT:
+                return await self._invite_play(write, event_id, command_id)
             outcome = await self._command(write, code, args, command_id=command_id, event_id=event_id)
             if code == CommandCode.STATE and outcome != "success":
                 self.close()  # 재연결 시 DB에서 확정된 상태를 다시 동기화

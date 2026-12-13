@@ -113,7 +113,7 @@ pet, env, vision, system은 각각 MQTT의 대응 payload 타입을 사용한다
 
 산책 중에는 `system.walking`이 true다. Nano의 진행 알림을 받으면 [MQTT 상태](mqtt-protocol.md#36-boodisystemstatus)와 같은 `system.walk_zone`과 `system.walk_seconds`도 제공한다. 종료하거나 연결을 잃으면 두 필드를 생략한다.
 
-연결된 Nano에서 동작을 시작한 뒤 640ms 미만인 동안에만 `system.action`이 포함될 수 있다. 예시는 `{"event_id":"evt-001","cmd_id":15,"pet_id":1,"animation_id":3,"elapsed_ms":80,"duration_ms":640}`이다. Web은 활성 펫과 ID를 대조하고 남은 시간만 재생한다. 한 이벤트의 깨우기와 먹기는 서로 다른 cmd_id를 사용한다. 일시적인 표시 정보이며 수치와 대사 확정은 별도의 실행 완료 절차를 따른다.
+연결된 Nano의 일반 동작은 640ms, 놀이 대기(`play_wait: true`, 애니메이션 6)는 최대 5000ms 동안 `system.action`에 표시된다. 예시는 `{"event_id":"evt-001","cmd_id":15,"pet_id":1,"animation_id":3,"elapsed_ms":80,"duration_ms":640}`이다. Web은 활성 펫과 ID를 대조하고 남은 시간만 재생한다. 한 이벤트의 깨우기와 먹기는 서로 다른 cmd_id를 사용한다. 일시적인 표시 정보이며 수치와 대사 확정은 별도의 실행 완료 절차를 따른다.
 
 ## 6. GET /api/history
 
