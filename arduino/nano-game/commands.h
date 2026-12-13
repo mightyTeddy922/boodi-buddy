@@ -20,7 +20,7 @@ struct Packet {
     switch (bytes[4]) {
       case State: return size==10 && p[5]>=1 && p[5]<=3 && p[6]<=100 && p[7]<=100 &&
                          p[8]<=100 && p[9]<=1;
-      case Action: return size==8 && p[5]<=7 && p[6]<=2 && p[7]<=2;
+      case Action: return size==8 && p[5]<=7 && p[6]<=23 && p[7]<=4;
       case WalkAck: return size==13 && session()!=0;
       default: return false;
     }

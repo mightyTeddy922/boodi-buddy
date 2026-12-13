@@ -244,12 +244,12 @@ class SimulatorGame:
         return FeedDecision(pet.pet_id, food, environment, reason)
 
     def record_feed(self, event_id: str, command_id: int, decision: FeedDecision,
-                    status: str) -> tuple[str | None, PetState | None]:
+                    status: str, animation_id: int) -> tuple[str | None, PetState | None]:
         approved = decision.reason is None
         report = "밥 주기 · 먹기" if approved else "밥 주기 · 거절"
         payload = json.dumps({
             "cmd_id": command_id, "food": decision.food, "environment": decision.environment,
-            "reason": decision.reason,
+            "reason": decision.reason, "animation_id": animation_id,
         }, ensure_ascii=False)
         try:
             with closing(self._connect()) as db, db:

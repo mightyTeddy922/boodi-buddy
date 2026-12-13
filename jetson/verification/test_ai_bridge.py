@@ -1,4 +1,5 @@
 """실물/GPU 없는 통합 검사. 기존 가상 Arduino의 실제 패킷 코덱 및 SQLite 사용."""
+import csv
 import json
 import sqlite3
 import sys
@@ -17,6 +18,7 @@ from jetson.peer import VirtualJetson
 from jetson.game import SimulatorGame
 from control import ControlPanel
 from jetson.ai_bridge import AIEventBridge, binary_action, build_situation
+from jetson.game_data import history
 from llm.guard import Guard
 
 
@@ -81,7 +83,9 @@ class BridgeTests(unittest.TestCase):
         self.assertIsNone(x["pet"]["adult"])
         self.assertIsNone(x["pet"]["intimacy"])
         call = {"name":"react","arguments":{"emotion":"refuse","led":"yellow","pattern":"slow","sound":"warn"}}
-        with self.assertRaises(ValueError): binary_action(call)
+        self.assertEqual(binary_action(call), ((5,12,2), []))
+        with self.assertRaises(ValueError):
+            binary_action({"name": "react", "arguments": {**call["arguments"], "led": "invalid"}})
         self.assertEqual(binary_action(call, allow_degraded=True)[0], (5,2,2))
         self.assertTrue(binary_action(call, allow_degraded=True)[1])
 
@@ -94,6 +98,7 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.game.state().satiety, 50)
         row = self.row("e1")
         self.assertEqual(row["function_name"], "feed")
+        self.assertEqual(json.loads(row["input_json"])["animation_id"], 3)
         self.assertEqual(row["validation_status"], "fallback")  # DB contract
         self.assertEqual(row["report_text"], rec["output_text"])
         self.assertEqual(json.loads(row["input_json"])["ai_result"]["validation_status"], "corrected")
@@ -131,6 +136,7 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.sent, [(1,(0,0,0)),(2,(1,30,50,50,0)),(1,(3,1,1)),(2,(1,50,50,50,0))])
         self.assertEqual(self.game.state().sleeping, 0)
         self.assertEqual(self.game.state().satiety, 50)
+        self.assertEqual(json.loads(self.row("e1")["input_json"])["animation_id"], 3)
 
     def test_wake_failed(self):
         self.game.set_test_state(30,50,50,1)
@@ -208,12 +214,78 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(rec["expected_rule"], "W1")
         self.assertEqual(self.game.state().energy, 75)
 
-    def test_strict_effect_mapping(self):
+    def test_display_matches_acked_action(self):
         self.bridge.allow_degraded = False
         rec = self.food(food="broccoli")
-        self.assertEqual(rec["db_status"], "failed")
-        self.assertEqual(self.sent, [])
-        self.assertEqual(rec["output_text"], "")
+        self.assertEqual(rec["db_status"], "success")
+        self.assertEqual(self.sent, [(1, (5, 18, 4))])
+        self.runtime.calls = [{"name": "react", "arguments": {
+            "emotion": "play", "led": "purple", "pattern": "fast", "sound": "happy"}}]
+        self.runtime.text = "같이 뛰어놀자 부기!"
+        self.bridge.run_event("play", "user_command", self.send, user="놀자", request_id="r1",
+                              environment=(24, 55))
+        self.assertEqual(self.arduino.last_action, (6, 22, 3))
+        self.arduino.ack_mode = AckMode.LOST
+        self.bridge.run_event("lost", "user_command", self.send, user="놀자", request_id="r2",
+                              environment=(24, 55))
+        with closing(sqlite3.connect(self.path)) as db:
+            db.row_factory = sqlite3.Row
+            rows = {event["event_id"]: event for event in history(db, 20, 1)["events"]}
+        self.assertEqual(rows["e1"]["animation_id"], 5)
+        self.assertEqual(rows["play"]["animation_id"], 6)
+        self.assertEqual(rows["play"]["request_id"], "r1")
+        self.assertNotIn("input_json", rows["play"])
+        self.assertNotIn("animation_id", rows["lost"])
+
+    def test_exp03_reference_actions(self):
+        """정답 함수를 Guard에 넣어 표시 계약을 확인한다. 모델 예측 정확도와 구분한다."""
+        guard = Guard("exp03")
+        events = set()
+        with (ROOT / "llm/data_hint/dataset.jsonl").open(encoding="utf-8") as data:
+            for sample in map(json.loads, data):
+                user, answer = sample["messages"][-2:]
+                situation = json.loads(user["content"])
+                events.add(situation["event"])
+                calls = [entry["function"] for entry in answer.get("tool_calls") or []]
+                result = guard.check(situation, calls, answer["content"])
+                self.assertEqual(result["executed_call"], calls[0] if calls else None, sample["id"])
+                if not calls:
+                    continue
+                args, losses = binary_action(result["executed_call"])
+                self.assertEqual(losses, [], sample["id"])
+                if calls[0]["name"] == "get_status":
+                    self.assertIsNone(args)
+                else:
+                    self.assertEqual(self.send(CommandCode.ACTION, args), "success", sample["id"])
+        self.assertEqual(events, {"food_seen", "user_command", "env_change", "shake", "tick", "walk_return"})
+
+    def test_exp03_recorded_predictions(self):
+        """저장된 Q8 출력을 Guard와 가상 BLE에 재생한다. 새 모델 추론은 하지 않는다."""
+        guard = Guard("exp03")
+        with (ROOT / "llm/data_hint/val.jsonl").open(encoding="utf-8") as data:
+            inputs = {d["id"]: json.loads(d["messages"][-2]["content"]) for d in map(json.loads, data)}
+        reactions = set()
+        sample_ids = set()
+        with (ROOT / "llm/results/qwen3_exp03/server_Q8_0_rules41.csv").open(encoding="utf-8-sig") as data:
+            for row in csv.DictReader(data):
+                sample_ids.add(row["id"])
+                name, sep, params = row["pred_call"].partition("{")
+                calls = [{"name": name, "arguments": json.loads("{" + params)}] if sep else []
+                result = guard.check(inputs[row["id"]], calls, row["pred_text"])
+                call = result["executed_call"]
+                if not call:
+                    continue
+                args, losses = binary_action(call)
+                self.assertEqual(losses, [])
+                if args is None:
+                    self.assertEqual(call["name"], "get_status")
+                    continue
+                self.assertEqual(self.send(CommandCode.ACTION, args), "success")
+                self.assertEqual(self.arduino.last_action, args)
+                if call["name"] == "react":
+                    reactions.add(args)
+        self.assertEqual(len(sample_ids), 41)
+        self.assertEqual(len(reactions), 13)
 
     def test_simulator_control_feed(self):
         panel = ControlPanel(self.arduino,self.peer,self.game,ai_bridge=self.bridge)

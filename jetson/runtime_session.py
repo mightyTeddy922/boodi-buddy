@@ -2,7 +2,7 @@
 
 import asyncio
 import sqlite3
-from time import monotonic
+from time import monotonic, monotonic_ns
 from uuid import uuid4
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Literal
@@ -12,6 +12,7 @@ from simulator.ble_codec import (
 )
 
 from jetson.runtime_store import CommandIds, Pet, RuntimeStore
+from jetson.runtime_status import STATUS_FILE, write_runtime_status
 from jetson.vision_result import VisionResult, VisionUnavailable
 
 Payload = Mapping[str, int | str | bool | float | list[str]]
@@ -37,6 +38,10 @@ class GameSession:
         self._sequence: int | None = None
         self._waiting: tuple[int, asyncio.Future[int | None]] | None = None
         self._walk_pending = False
+        self.walking = False
+        self._pet_id: int | None = None
+        self._pending_action: tuple[str, int] | None = None
+        self._display: dict[str, str | int] | None = None
         self._ai = ai
         self._ai_extra_events = ai_extra_events
         self._env_cooldown = env_cooldown
@@ -48,9 +53,29 @@ class GameSession:
         self.environment: dict[str, float] | None = None
         self.vision: VisionResult | None = None
 
+    def update_status(self) -> None:
+        write_runtime_status(self._store.directory / STATUS_FILE, True, self.connected and not self.closed,
+                             self.environment, self.vision, walking=self.walking, action=self._display)
+
+    def _display_changed(self) -> None:
+        # 상태 파일 오류가 BLE 완료 응답이나 보상 처리를 가로막지 않게 한다.
+        try:
+            self.update_status()
+        except OSError as error:
+            self._log("display_status_error", "failure", "화면 상태 저장 실패", error_type=type(error).__name__)
+
+    def _set_walking(self, active: bool) -> None:
+        if self.walking != active:
+            self.walking = active
+            self._display_changed()
+            self._publish("boodi/system/status", {"online": True, "arduino_connected": self.connected,
+                                                   "walking": active})
+
     def close(self) -> None:
         self.closed = True
         self.connected = False
+        self.walking = False
+        self._display = None
         self.environment = None
         self.vision = None
         if self._waiting and not self._waiting[1].done():
@@ -81,6 +106,16 @@ class GameSession:
             if distance != 1:
                 self._log("ble_sequence_gap", "failure", "BLE 이벤트 순번이 건너뛰었습니다.", seq=seq)
         self._sequence = seq
+        if code == EventCode.ACTION_STARTED:
+            # 화면 표시는 ACK를 기다리는 동안 즉시 전달한다. 완료 처리는 EXEC_ACK 전용이다.
+            if (self._waiting and self._waiting[0] == args[0] and not self._waiting[1].done()
+                    and self._pending_action and self._pet_id is not None and self._display is None):
+                event_id, row = self._pending_action
+                self._display = {"event_id": event_id, "pet_id": self._pet_id, "cmd_id": args[0],
+                                 "animation_id": row, "started_ns": monotonic_ns()}
+                self._display_changed()
+                self._publish("boodi/chat/out", {"event_id": event_id, "phase": "started"})
+            return
         if code == EventCode.EXEC_ACK:
             if self._waiting and self._waiting[0] == args[0] and not self._waiting[1].done():
                 self._waiting[1].set_result(args[1])
@@ -93,11 +128,14 @@ class GameSession:
         self._enqueue(packet)
 
     async def _command(self, write: Callable[[bytes], Awaitable[None]], code: CommandCode,
-                       args: tuple[int, ...], *, command_id: int | None = None) -> Outcome:
+                       args: tuple[int, ...], *, command_id: int | None = None,
+                       event_id: str | None = None) -> Outcome:
         if command_id is None:
             command_id = await asyncio.to_thread(self._ids.next)
         acknowledgement: asyncio.Future[int | None] = asyncio.get_running_loop().create_future()
         self._waiting = (command_id, acknowledgement)
+        if code == CommandCode.ACTION and event_id:
+            self._pending_action = (event_id, args[0])
         result: int | None = None
         try:
             if not self.closed:
@@ -108,6 +146,10 @@ class GameSession:
             self._log("ble_command_unconfirmed", "failure", "장치 실행을 확인할 수 없습니다.", cmd_id=command_id)
         finally:
             self._waiting = None
+            self._pending_action = None
+            if self._display is not None:
+                self._display = None
+                self._display_changed()
         if result is None:
             self.close()
             return "unknown"
@@ -119,15 +161,18 @@ class GameSession:
         outcome: Outcome = await self._command(write, CommandCode.STATE, pet.device_state())
         if outcome != "success":
             self.close()
+        else:
+            self._pet_id = pet.pet_id
         return outcome == "success"
 
     async def _action(self, write: Callable[[bytes], Awaitable[None]], pet: Pet, sequence: int,
                       kind: str, args: tuple[int, ...], vision: VisionResult | None = None) -> None:
         command_id: int = await asyncio.to_thread(self._ids.next)
         event_id: str = await asyncio.to_thread(
-            self._store.start_action, pet.pet_id, command_id, sequence, kind, vision,
+            self._store.start_action, pet.pet_id, command_id, sequence, kind, vision, animation_id=args[0],
         )
-        outcome: Outcome = await self._command(write, CommandCode.ACTION, args, command_id=command_id)
+        outcome: Outcome = await self._command(write, CommandCode.ACTION, args, command_id=command_id,
+                                              event_id=event_id)
         text: str = await asyncio.to_thread(self._store.finish_action, event_id, kind, outcome, vision)
         self._publish("boodi/chat/out", {"event_id": event_id, "text": text})
 
@@ -140,12 +185,13 @@ class GameSession:
         if self.closed or self._ai is None:
             return
         loop = asyncio.get_running_loop()
+        event_id = f"nano-{self._session_id}-{event}-{sequence}-{uuid4().hex}"
 
         async def command(code, args):
             if self.closed:
                 return {"status": "unknown", "cmd_id": None}
             command_id = await asyncio.to_thread(self._ids.next)
-            outcome = await self._command(write, code, args, command_id=command_id)
+            outcome = await self._command(write, code, args, command_id=command_id, event_id=event_id)
             if code == CommandCode.STATE and outcome != "success":
                 self.close()  # 재연결 시 DB에서 확정된 상태를 다시 동기화
             return {"status": outcome, "cmd_id": command_id}
@@ -158,7 +204,7 @@ class GameSession:
             loop.call_soon_threadsafe(self._publish, topic, payload)
 
         worker = asyncio.create_task(asyncio.to_thread(
-            self._ai.run_event, f"nano-{self._session_id}-{event}-{sequence}-{uuid4().hex}", event, send,
+            self._ai.run_event, event_id, event, send,
             environment=self.environment, walking=self._walk_pending,
             publish=publish, is_active=lambda: not self.closed, **data))
         try:
@@ -246,6 +292,7 @@ class GameSession:
             await self._sync(write, await asyncio.to_thread(self._store.state))
         elif args == (MenuId.WALK,):
             self._walk_pending = True
+            self._set_walking(True)
         elif args[0] in CHARACTER_MENU:
             if self._walk_pending:
                 raise ValueError("산책이 정산되기 전에는 캐릭터를 바꿀 수 없습니다.")
@@ -262,6 +309,7 @@ class GameSession:
     async def _settle(self, write: Callable[[bytes], Awaitable[None]], packet: bytes) -> None:
         summary: WalkSummary | None = self._walk.receive(packet)
         self._walk_pending = True
+        self._set_walking(False)
         if summary is None:
             return
         session_id: str = f"{summary.session_id:016x}"

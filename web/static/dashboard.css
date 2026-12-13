@@ -376,6 +376,7 @@ button:disabled {
 }
 
 .character-frame img {
+  --action-offset: 0px;
   display: block;
   width: calc(var(--sprite-size) * 4);
   height: calc(var(--sprite-size) * 8);
@@ -384,11 +385,13 @@ button:disabled {
 }
 
 .character-frame img[data-base-state="sleeping"] {
-  transform: translateY(calc(var(--sprite-size) * -4));
+  --action-offset: calc(var(--sprite-size) * -4);
+  transform: translateY(var(--action-offset));
 }
 
 .character-frame img[data-base-state="hungry"] {
-  transform: translateY(calc(var(--sprite-size) * -2));
+  --action-offset: calc(var(--sprite-size) * -2);
+  transform: translateY(var(--action-offset));
 }
 
 .character-frame img[data-action] {
@@ -396,19 +399,24 @@ button:disabled {
   transform: translateY(var(--action-offset));
 }
 
-.character-frame img[data-walking] {
+.character-frame img[data-walking]:not([data-action]) {
   --action-offset: calc(var(--sprite-size) * -7);
   transform: translateY(var(--action-offset));
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .character-frame img[data-action] {
-    animation: pet-action 1.2s steps(4, jump-none) both;
+    animation: pet-action var(--action-duration, 1.2s) steps(4, jump-none) both;
   }
 
-  .character-frame img[data-walking] {
-    animation: pet-action 1.2s steps(4, jump-none) infinite;
+  .character-frame img[data-base-state]:not([data-action]) {
+    animation: pet-loop 640ms steps(4, jump-none) infinite;
   }
+}
+
+@keyframes pet-loop {
+  from { transform: translate(0, var(--action-offset)); }
+  to { transform: translate(calc(var(--sprite-size) * -3), var(--action-offset)); }
 }
 
 @keyframes pet-action {

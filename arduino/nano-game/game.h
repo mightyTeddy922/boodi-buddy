@@ -60,7 +60,7 @@ uint8_t animation() {
   if (action) return history.current.bytes[5];
   if (state[4]) return 4;
   if (walk.active()) return 7;
-  return state[1]<40?2:0;
+  return state[1]<30?2:0;
 }
 
 int spriteTop() { return walk.active()?36:64; }
@@ -206,26 +206,48 @@ void sensors(uint32_t now) {
   }
 }
 
-void light(uint8_t color) {
+// LED id = color + 8 * pattern. Multiplex mixed colors one channel at a time.
+void light(uint8_t id) {
+  constexpr uint8_t channels[][3]={
+    {0,0,0},{7,0,0},{6,0,0},{A3,0,0},{6,7,0},{7,A3,0},{6,A3,0},{6,7,A3}
+  };
+  static uint8_t phase=0;
+  uint8_t color=id%8, pattern=id/8;
+  if ((pattern==1 && frame>=2) || (pattern==2 && (frame&1))) color=0;
+  if (phase>=3 || !channels[color][phase]) phase=0;
+  uint8_t pin=channels[color][phase++];
   digitalWrite(6,HIGH); digitalWrite(7,HIGH); digitalWrite(A3,HIGH);
-  if (color) digitalWrite(color==1?7:6,LOW);
+  if (pin) digitalWrite(pin,LOW);
 }
 
 void silence() {
   noTone(3); pinMode(3,OUTPUT); digitalWrite(3,LOW);
 }
 
+void playFrame(uint8_t sound) {
+  constexpr uint16_t notes[][4]={
+    {0,0,0,0}, {1000,2000,3000,0}, {1200,1200,0,0},
+    {1600,0,2400,0}, {1400,700,0,0}
+  };
+  uint16_t hz=notes[sound][frame];
+  if (hz) tone(3,hz);
+  else silence();
+}
+
 void animate(uint32_t now) {
-  if (now-frameAt<frameMs) return;
+  if (now-frameAt<frameMs) {
+    if (action && history.current.bytes[6]%8>=4) light(history.current.bytes[6]);
+    return;
+  }
   frameAt=now;
   frame=(frame+1)%4;
   if (action) {
-    uint8_t sound=history.current.bytes[7];
-    if (frame==1 && sound==1) tone(3,2000);
-    if (frame==2 && sound==1) tone(3,3000);
-    if (frame==3 || (frame==2 && sound==2)) silence();
-    if (!frame) {
+    if (frame) {
+      light(history.current.bytes[6]);
+      playFrame(history.current.bytes[7]);
+    } else {
       light(0);
+      silence();
       action=false;
       history.finish(true);
       if (ready && connection==actionConnection) ack(history.current.id(),true);
@@ -259,10 +281,12 @@ void receive() {
     frame=0; dirty=true;
     render();
     light(p[6]);
-    if (p[7]) tone(3,p[7]==1?1000:1200);
+    playFrame(p[7]);
     frameAt=millis();
+    notify(5,p,4); // ACTION_STARTED only after the first frame. EXEC_ACK stays at the end.
     return;
   }
+  const bool resumeWalk=ok && p[4]==wire::State && !ready && walk.active();
   if (ok && p[4]==wire::State) {
     const uint8_t *before=options().items;
     memcpy(state,p+5,5);
@@ -279,6 +303,7 @@ void receive() {
   }
   history.finish(ok);
   ack(packet.id(),ok);
+  if (resumeWalk) sendMenu(Walk);
 }
 
 void link() {

@@ -20,6 +20,9 @@ CHARACTER_IDS = {"boogi": 1, "nyangi": 2, "sangjji": 3}
 EVENT_TYPES = {"food_seen": "feed", "user_command": "user_command", "env_change": "env_change",
                "shake": "shake", "tick": "tick", "walk_return": "walk_return"}
 ANIMATION = {"idle": 0, "happy": 1, "hungry": 2, "refuse": 5, "play": 6}
+LED_COLORS = ("off", "green", "red", "blue", "yellow", "cyan", "purple", "white")
+LED_PATTERNS = ("on", "slow", "fast")
+SOUNDS = {"none": 0, "warn": 2, "happy": 3, "refuse": 4}
 CLOCK = "DATETIME('now', '+9 hours')"
 ACK_STATES = {"success", "failed", "unknown"}
 
@@ -79,7 +82,7 @@ def build_situation(row, event_id, event, *, environment=None, vision=None, user
 
 
 def binary_action(call, *, allow_degraded=False):
-    """검증된 호출 → ACTION 인자. 미지원 효과는 명시적 동의 시에만 축소 매핑.
+    """검증된 호출 → Nano ACTION 인자. allow_degraded는 구형 LED·부저 코드 호환 모드.
 
     반환 (args 또는 None, 손실 목록). get_status는 물리 명령 없는 조회.
     """
@@ -93,6 +96,11 @@ def binary_action(call, *, allow_degraded=False):
     if name != "react":
         raise ValueError("지원하지 않는 함수")
     emotion, color, pattern, sound = (a[k] for k in ("emotion", "led", "pattern", "sound"))
+    if emotion not in ANIMATION or sound not in SOUNDS or color not in LED_COLORS or pattern not in LED_PATTERNS:
+        raise ValueError("지원하지 않는 react 인자")
+    if not allow_degraded:
+        led = LED_COLORS.index(color) + 8 * LED_PATTERNS.index(pattern)
+        return (ANIMATION[emotion], led, SOUNDS[sound]), []
     losses = []
     led = {"off": 0, "green": 1, "red": 2}.get(color)
     if led is None:
@@ -105,8 +113,6 @@ def binary_action(call, *, allow_degraded=False):
         losses.append("sound:happy->none")
     elif sound in ("warn", "refuse"):
         losses.append(f"sound:{sound}->warning (공통 경고음)")
-    if losses and not allow_degraded:
-        raise ValueError("승인되지 않은 효과 축소: " + "; ".join(losses))
     return (ANIMATION[emotion], led, buzzer), losses
 
 
@@ -292,6 +298,13 @@ class AIEventBridge:
             db_validation = "fallback" if valid == "corrected" else valid
             actual = rec.get("executed_call") if rec.get("execution_results", {}).get("call") == "acked" else None
             payload = {**situation, "ai_result": rec}
+            # 웹에는 실제 본 동작만 표시한다. 먹기 전 깨우기, 조회, 모델 제안은 제외한다.
+            for packet in transport_results:
+                if (actual and packet["stage"] == "call" and packet["code"] == CommandCode.ACTION
+                        and packet["status"] == "success"):
+                    payload["animation_id"] = packet["args"][0]
+                    if status == "success" and report is None:
+                        report = ""
             db.execute(f"""UPDATE game_events SET input_json=?,function_name=?,function_args_json=?,
                         validation_status=?,execution_status=?,report_text=?,updated_at={CLOCK}
                         WHERE event_id=? AND execution_status='processing'""",
@@ -324,7 +337,7 @@ class AIEventBridge:
                     report = None
             with closing(self._connect()) as db, db:
                 db.execute(f"UPDATE game_events SET input_json=?,execution_status=?,report_text=?,updated_at={CLOCK} WHERE event_id=? AND execution_status='processing'",
-                           (_audit_json({**situation, "ai_result": rec}), status, report, event_id))
+                           (_audit_json(payload), status, report, event_id))
         if changed and publish:
             publish("boodi/pet/state", {k: after[k] for k in ("pet_id", "name", "satiety", "happiness", "energy", "sleeping")})
         if publish and report:

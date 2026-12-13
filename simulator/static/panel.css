@@ -177,7 +177,8 @@ h3 {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .tft-frame img { animation: tft-frames 1.2s steps(4, jump-none) infinite; }
+  .tft-frame img { animation: tft-frames 640ms steps(4, jump-none) infinite; }
+  .tft-frame[data-action] img { animation-duration: 1.2s; }
 }
 
 .tft-stats {

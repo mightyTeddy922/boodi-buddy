@@ -74,7 +74,7 @@ curl -fsS --max-time 10 -X POST "http://$AI_HOST_IP:8080/detect"
 ```dotenv
 JETSON_AI_ENABLED=1
 JETSON_AI_EXTRA_EVENTS=0
-JETSON_AI_ALLOW_DEGRADED=1
+JETSON_AI_ALLOW_DEGRADED=0
 JETSON_AI_ENV_COOLDOWN_SECONDS=60
 JETSON_LLM_VERSION=exp03
 JETSON_LLM_URL=http://host.docker.internal:8081
@@ -86,7 +86,7 @@ JETSON_VISION_BUDGET_SECONDS=3
 
 `JETSON_LLM_VERSION`은 런타임에만 적용되는 선택이다. 저장소 공통 `models.json`의 active는 exp01로 보존했다. 모델 alias/파일명은 선택 버전과 반드시 일치해야 한다. Vision 서비스의 timeout과 `JETSON_VISION_BUDGET_SECONDS`를 일치시키고, 필요한 경우 현장 실측을 바탕으로 둘을 함께 늘린다. HTTP 연결에는 1초 여유가 있다.
 
-**거절/감정 효과:** Nano의 색/점멸/소리 표현이 기존 LLM 인자보다 제한되어 있다. 저장소 기본값은 `JETSON_AI_ALLOW_DEGRADED=0`(엄격 모드)이며, 미지원 표현 전체를 실행하지 않는다. 이때도 feed 기본 ACTION은 동작하지만 거절·감정 동작은 실행되지 않는다. 실기 시험에서 기존 축소 매핑(빨강/초록/끔, 점멸 대신 지속 출력, 공통 경고음 등)을 쓰려면 위 예시처럼 `jetson/.env`에 `1`을 명시한다. 축소된 항목은 실행 기록의 `mapping_losses`에 남는다. 실제 하드웨어 지원 범위에 맞춘 축소 매핑의 최종 승인은 팀 확인이 필요하다.
+**거절과 감정 효과**를 모두 사용하려면 [Nano 게임 펌웨어](../arduino/nano-game/README.md)를 갱신하고 `JETSON_AI_ALLOW_DEGRADED=0`을 사용한다. [확장 ACTION](specifications/ble-protocol.md#52-명령-코드)은 기존 길이를 유지해 색·점멸·효과음을 표현한다. 과거 스케치는 0~2 밖의 LED·부저 코드를 거절한다. 구형 장치에서만 `JETSON_AI_ALLOW_DEGRADED=1`을 설정하면 축소 매핑을 사용하고 `mapping_losses`에 기록한다. 현재 동작을 함께 보려면 Nano 게임 스케치, Jetson 런타임, game-data와 웹을 함께 갱신한다. 대시보드에 로그인한 상태에서 첫 프레임의 `ACTION_STARTED`가 웹에 한 번 반영되는지, 완료 ACK 뒤에는 재생 없이 결과만 갱신되는지 확인한다. 이전 스케치가 시작을 알리지 않으면 성공한 이력의 `animation_id`로 늦게 재생한다.
 
 ```bash
 ./jetson/nano.sh stop
@@ -106,7 +106,7 @@ docker compose --env-file jetson/.env -f jetson/compose.runtime.yaml \
 | 상황 | 확인 사항 |
 |---|---|
 | 깨어 있는 상상부기, 포만감 30, 실제 DHT11 정상, 바나나 | 정상 인식/Guard 결과 → 먹기 ACTION 및 ACK → 포만감 50, 화면과 DB/MQTT 일치 |
-| 싫어하는 음식/배부름/더위 | 규칙상 거절 시 포만감 불변. 축소 매핑된 실제 거절 동작(LED·소리) 확인 |
+| 싫어하는 음식/배부름/더위 | 규칙상 거절 시 포만감 불변. 펌웨어에 맞는 거절 동작과 웹 이력, LED·소리 확인 |
 | 음식 없음/여러 종류/낮은 신뢰도 | 먹기 ACTION 없음, 포만감 불변 |
 | Vision 또는 LLM 서버 연결 장애 | Vision 장애 또는 모델 확인 실패는 먹기 실행 차단. 모델 확인 이후 LLM 요청 실패는 기존 Guard의 규칙 기반 대체 처리 가능(`fallback` 기록 확인) |
 | 실행 실패/ACK 유실 | 성공 대사 없음, 먹기 보상 중복 없음, 재연결 상태 확인 |

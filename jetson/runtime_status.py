@@ -4,13 +4,14 @@ import json
 import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from time import time
+from time import monotonic_ns, time
 
 from jetson.vision_result import VisionResult
 
 STATUS_FILE = "runtime-status.json"
 STATUS_INTERVAL = 5
 STATUS_EXPIRY = 3 * STATUS_INTERVAL
+ACTION_MS = 4 * 160
 
 
 def write_local_file(path: Path, data: str, *, durable: bool = False) -> None:
@@ -33,14 +34,33 @@ def write_local_file(path: Path, data: str, *, durable: bool = False) -> None:
 
 
 def write_runtime_status(path: Path, online: bool, connected: bool, env: dict[str, float] | None,
-                         vision: VisionResult | None = None) -> None:
+                         vision: VisionResult | None = None, *, walking: bool = False,
+                         action: dict[str, int | str] | None = None) -> None:
     write_local_file(path, json.dumps({
         "recorded_at": time(), "online": online, "arduino_connected": connected, "env": env,
         "vision": vision.payload() if vision is not None else None,
+        "walking": walking, "action": action,
     }))
 
 
-def read_runtime_status(path: Path) -> tuple[dict[str, bool], dict[str, float] | None, VisionResult | None]:
+def active_action(value: object) -> dict[str, int | str] | None:
+    """같은 Jetson의 단조 시계로 화면에 남아 있는 동작만 반환한다."""
+    if not isinstance(value, dict) or type(value.get("started_ns")) is not int:
+        return None
+    elapsed = (monotonic_ns() - value["started_ns"]) // 1_000_000
+    if not 0 <= elapsed < ACTION_MS:
+        return None
+    event = value.get("event_id")
+    if not isinstance(event, str) or not 1 <= len(event) <= 160:
+        return None
+    for key, low, high in (("pet_id", 1, 2**53-1), ("cmd_id", 0, 2**32-1), ("animation_id", 0, 7)):
+        if type(value.get(key)) is not int or not low <= value[key] <= high:
+            return None
+    return {"event_id": event, "pet_id": value["pet_id"], "cmd_id": value["cmd_id"],
+            "animation_id": value["animation_id"], "elapsed_ms": elapsed, "duration_ms": ACTION_MS}
+
+
+def read_runtime_status(path: Path) -> tuple[dict[str, object], dict[str, float] | None, VisionResult | None]:
     offline: dict[str, bool] = {"online": False, "arduino_connected": False}
     try:
         record = json.loads(path.read_text(encoding="utf-8"))
@@ -62,4 +82,9 @@ def read_runtime_status(path: Path) -> tuple[dict[str, bool], dict[str, float] |
                 and type(humidity) in (int, float) and 0 <= humidity <= 100):
             env = {"temp": temp, "humidity": humidity}
     vision: VisionResult | None = VisionResult.parse(record.get("vision")) if connected else None
-    return {"online": True, "arduino_connected": connected}, env, vision
+    system: dict[str, object] = {"online": True, "arduino_connected": connected,
+                                 "walking": connected and record.get("walking") is True}
+    action = active_action(record.get("action")) if connected else None
+    if action is not None:
+        system["action"] = action
+    return system, env, vision
