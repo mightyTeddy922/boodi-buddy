@@ -41,6 +41,7 @@ class RuntimeStore:
 
     def _connect(self) -> sqlite3.Connection:
         db: sqlite3.Connection = sqlite3.connect(self._database, uri=True, timeout=2)
+        db.execute("PRAGMA foreign_keys = ON")
         db.row_factory = sqlite3.Row
         return db
 

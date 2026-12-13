@@ -1,0 +1,742 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="boodi-db" name="SQLite ERD">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1267" pageHeight="796">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="game_events" parent="1" value="" style="group;container=1;recursiveResize=0;connectable=1;" vertex="1">
+          <mxGeometry x="18" y="20" width="365" height="410" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-head" parent="game_events" value="game_events" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#D8E6F8;fontSize=19;fontStyle=1;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="0" width="365" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-0-0" parent="game_events" value="PK" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="32" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-0-1" parent="game_events" value="event_id" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;fontStyle=5;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="32" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-0-2" parent="game_events" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="32" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-0-3" parent="game_events" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="32" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-1-0" parent="game_events" value="UQ" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="59" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-1-1" parent="game_events" value="request_id" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="59" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-1-2" parent="game_events" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="59" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-1-3" parent="game_events" value="NULL" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="59" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-2-0" parent="game_events" value="FK" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="86" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-2-1" parent="game_events" value="pet_id" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="86" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-2-2" parent="game_events" value="INTEGER" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="86" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-2-3" parent="game_events" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="86" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-3-0" parent="game_events" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="113" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-3-1" parent="game_events" value="event_type" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="113" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-3-2" parent="game_events" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="113" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-3-3" parent="game_events" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="113" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-4-0" parent="game_events" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="140" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-4-1" parent="game_events" value="input_json" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="140" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-4-2" parent="game_events" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="140" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-4-3" parent="game_events" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="140" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-5-0" parent="game_events" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="167" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-5-1" parent="game_events" value="function_name" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="167" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-5-2" parent="game_events" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="167" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-5-3" parent="game_events" value="NULL" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="167" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-6-0" parent="game_events" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="194" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-6-1" parent="game_events" value="function_args_json" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="194" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-6-2" parent="game_events" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="194" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-6-3" parent="game_events" value="NULL" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="194" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-7-0" parent="game_events" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="221" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-7-1" parent="game_events" value="validation_status" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="221" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-7-2" parent="game_events" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="221" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-7-3" parent="game_events" value="NULL" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="221" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-8-0" parent="game_events" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="248" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-8-1" parent="game_events" value="execution_status" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="248" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-8-2" parent="game_events" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="248" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-8-3" parent="game_events" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="248" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-9-0" parent="game_events" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="275" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-9-1" parent="game_events" value="report_text" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="275" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-9-2" parent="game_events" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="275" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-9-3" parent="game_events" value="NULL" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="275" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-10-0" parent="game_events" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="302" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-10-1" parent="game_events" value="created_at" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="302" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-10-2" parent="game_events" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="302" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-10-3" parent="game_events" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="302" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-11-0" parent="game_events" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="329" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-11-1" parent="game_events" value="updated_at" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="329" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-11-2" parent="game_events" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="329" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-11-3" parent="game_events" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="329" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-12-0" parent="game_events" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="356" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-12-1" parent="game_events" value="delete_yn" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="356" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-12-2" parent="game_events" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="356" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-12-3" parent="game_events" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="356" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-13-0" parent="game_events" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="383" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-13-1" parent="game_events" value="deleted_at" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="383" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-13-2" parent="game_events" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="383" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="game_events-13-3" parent="game_events" value="NULL" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="383" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets" parent="1" value="" style="group;container=1;recursiveResize=0;connectable=1;" vertex="1">
+          <mxGeometry x="451" y="20" width="365" height="356" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-head" parent="pets" value="pets" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#D8E6F8;fontSize=19;fontStyle=1;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="0" width="365" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-0-0" parent="pets" value="PK" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="32" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-0-1" parent="pets" value="pet_id" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;fontStyle=5;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="32" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-0-2" parent="pets" value="INTEGER" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="32" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-0-3" parent="pets" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="32" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-1-0" parent="pets" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="59" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-1-1" parent="pets" value="character_code" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="59" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-1-2" parent="pets" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="59" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-1-3" parent="pets" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="59" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-2-0" parent="pets" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="86" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-2-1" parent="pets" value="name" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="86" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-2-2" parent="pets" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="86" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-2-3" parent="pets" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="86" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-3-0" parent="pets" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="113" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-3-1" parent="pets" value="satiety" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="113" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-3-2" parent="pets" value="INTEGER" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="113" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-3-3" parent="pets" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="113" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-4-0" parent="pets" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="140" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-4-1" parent="pets" value="happiness" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="140" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-4-2" parent="pets" value="INTEGER" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="140" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-4-3" parent="pets" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="140" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-5-0" parent="pets" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="167" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-5-1" parent="pets" value="energy" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="167" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-5-2" parent="pets" value="INTEGER" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="167" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-5-3" parent="pets" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="167" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-6-0" parent="pets" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="194" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-6-1" parent="pets" value="sleeping" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="194" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-6-2" parent="pets" value="INTEGER" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="194" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-6-3" parent="pets" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="194" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-7-0" parent="pets" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="221" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-7-1" parent="pets" value="traits_json" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="221" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-7-2" parent="pets" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="221" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-7-3" parent="pets" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="221" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-8-0" parent="pets" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="248" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-8-1" parent="pets" value="created_at" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="248" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-8-2" parent="pets" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="248" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-8-3" parent="pets" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="248" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-9-0" parent="pets" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="275" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-9-1" parent="pets" value="updated_at" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="275" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-9-2" parent="pets" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="275" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-9-3" parent="pets" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="275" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-10-0" parent="pets" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="302" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-10-1" parent="pets" value="delete_yn" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="302" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-10-2" parent="pets" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="302" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-10-3" parent="pets" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="302" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-11-0" parent="pets" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="329" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-11-1" parent="pets" value="deleted_at" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="329" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-11-2" parent="pets" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="329" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="pets-11-3" parent="pets" value="NULL" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="329" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions" parent="1" value="" style="group;container=1;recursiveResize=0;connectable=1;" vertex="1">
+          <mxGeometry x="884" y="20" width="365" height="275" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-head" parent="walk_sessions" value="walk_sessions" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#DCEBD6;fontSize=19;fontStyle=1;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="0" width="365" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-0-0" parent="walk_sessions" value="PK" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="32" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-0-1" parent="walk_sessions" value="session_id" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;fontStyle=5;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="32" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-0-2" parent="walk_sessions" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="32" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-0-3" parent="walk_sessions" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="32" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-1-0" parent="walk_sessions" value="FK" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="59" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-1-1" parent="walk_sessions" value="pet_id" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="59" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-1-2" parent="walk_sessions" value="INTEGER" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="59" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-1-3" parent="walk_sessions" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="59" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-2-0" parent="walk_sessions" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="86" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-2-1" parent="walk_sessions" value="campus_minutes" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="86" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-2-2" parent="walk_sessions" value="INTEGER" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="86" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-2-3" parent="walk_sessions" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="86" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-3-0" parent="walk_sessions" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="113" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-3-1" parent="walk_sessions" value="hp_gain" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="113" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-3-2" parent="walk_sessions" value="INTEGER" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="113" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-3-3" parent="walk_sessions" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="113" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-4-0" parent="walk_sessions" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="140" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-4-1" parent="walk_sessions" value="settled_at" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="140" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-4-2" parent="walk_sessions" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="140" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-4-3" parent="walk_sessions" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="140" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-5-0" parent="walk_sessions" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="167" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-5-1" parent="walk_sessions" value="created_at" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="167" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-5-2" parent="walk_sessions" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="167" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-5-3" parent="walk_sessions" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="167" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-6-0" parent="walk_sessions" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="194" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-6-1" parent="walk_sessions" value="updated_at" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="194" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-6-2" parent="walk_sessions" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="194" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-6-3" parent="walk_sessions" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="194" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-7-0" parent="walk_sessions" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="221" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-7-1" parent="walk_sessions" value="delete_yn" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="221" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-7-2" parent="walk_sessions" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="221" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-7-3" parent="walk_sessions" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="221" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-8-0" parent="walk_sessions" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="248" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-8-1" parent="walk_sessions" value="deleted_at" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="248" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-8-2" parent="walk_sessions" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="248" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_sessions-8-3" parent="walk_sessions" value="NULL" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="248" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet" parent="1" value="" style="group;container=1;recursiveResize=0;connectable=1;" vertex="1">
+          <mxGeometry x="18" y="502" width="365" height="194" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-head" parent="active_pet" value="active_pet" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#D8E6F8;fontSize=19;fontStyle=1;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="0" width="365" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-0-0" parent="active_pet" value="PK" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="32" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-0-1" parent="active_pet" value="selection_id" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;fontStyle=5;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="32" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-0-2" parent="active_pet" value="INTEGER" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="32" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-0-3" parent="active_pet" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="32" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-1-0" parent="active_pet" value="FK" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="59" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-1-1" parent="active_pet" value="pet_id" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="59" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-1-2" parent="active_pet" value="INTEGER" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="59" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-1-3" parent="active_pet" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="59" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-2-0" parent="active_pet" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="86" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-2-1" parent="active_pet" value="created_at" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="86" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-2-2" parent="active_pet" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="86" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-2-3" parent="active_pet" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="86" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-3-0" parent="active_pet" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="113" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-3-1" parent="active_pet" value="updated_at" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="113" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-3-2" parent="active_pet" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="113" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-3-3" parent="active_pet" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="113" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-4-0" parent="active_pet" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="140" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-4-1" parent="active_pet" value="delete_yn" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="140" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-4-2" parent="active_pet" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="140" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-4-3" parent="active_pet" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="140" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-5-0" parent="active_pet" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="167" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-5-1" parent="active_pet" value="deleted_at" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="167" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-5-2" parent="active_pet" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="167" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="active_pet-5-3" parent="active_pet" value="NULL" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="167" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places" parent="1" value="" style="group;container=1;recursiveResize=0;connectable=1;" vertex="1">
+          <mxGeometry x="451" y="502" width="365" height="275" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-head" parent="campus_places" value="campus_places" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#E9E0F0;fontSize=19;fontStyle=1;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="0" width="365" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-0-0" parent="campus_places" value="PK" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="32" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-0-1" parent="campus_places" value="place_id" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;fontStyle=5;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="32" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-0-2" parent="campus_places" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="32" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-0-3" parent="campus_places" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="32" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-1-0" parent="campus_places" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="59" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-1-1" parent="campus_places" value="name" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="59" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-1-2" parent="campus_places" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="59" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-1-3" parent="campus_places" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="59" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-2-0" parent="campus_places" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="86" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-2-1" parent="campus_places" value="latitude" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="86" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-2-2" parent="campus_places" value="REAL" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="86" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-2-3" parent="campus_places" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="86" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-3-0" parent="campus_places" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="113" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-3-1" parent="campus_places" value="longitude" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="113" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-3-2" parent="campus_places" value="REAL" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="113" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-3-3" parent="campus_places" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="113" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-4-0" parent="campus_places" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="140" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-4-1" parent="campus_places" value="radius_m" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="140" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-4-2" parent="campus_places" value="REAL" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="140" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-4-3" parent="campus_places" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="140" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-5-0" parent="campus_places" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="167" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-5-1" parent="campus_places" value="created_at" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="167" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-5-2" parent="campus_places" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="167" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-5-3" parent="campus_places" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="167" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-6-0" parent="campus_places" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="194" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-6-1" parent="campus_places" value="updated_at" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="194" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-6-2" parent="campus_places" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="194" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-6-3" parent="campus_places" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="194" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-7-0" parent="campus_places" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="221" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-7-1" parent="campus_places" value="delete_yn" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="221" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-7-2" parent="campus_places" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="221" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-7-3" parent="campus_places" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="221" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-8-0" parent="campus_places" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="248" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-8-1" parent="campus_places" value="deleted_at" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="248" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-8-2" parent="campus_places" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="248" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="campus_places-8-3" parent="campus_places" value="NULL" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="248" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits" parent="1" value="" style="group;container=1;recursiveResize=0;connectable=1;" vertex="1">
+          <mxGeometry x="884" y="502" width="365" height="194" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-head" parent="walk_visits" value="walk_visits" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#DCEBD6;fontSize=19;fontStyle=1;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="0" width="365" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-0-0" parent="walk_visits" value="PK, FK" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="32" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-0-1" parent="walk_visits" value="session_id" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;fontStyle=5;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="32" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-0-2" parent="walk_visits" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="32" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-0-3" parent="walk_visits" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="32" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-1-0" parent="walk_visits" value="PK, FK" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="59" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-1-1" parent="walk_visits" value="place_id" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;fontStyle=5;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="59" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-1-2" parent="walk_visits" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="59" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-1-3" parent="walk_visits" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="59" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-2-0" parent="walk_visits" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="86" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-2-1" parent="walk_visits" value="created_at" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="86" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-2-2" parent="walk_visits" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="86" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-2-3" parent="walk_visits" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="86" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-3-0" parent="walk_visits" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="113" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-3-1" parent="walk_visits" value="updated_at" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="113" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-3-2" parent="walk_visits" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="113" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-3-3" parent="walk_visits" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="113" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-4-0" parent="walk_visits" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="140" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-4-1" parent="walk_visits" value="delete_yn" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="140" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-4-2" parent="walk_visits" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="140" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-4-3" parent="walk_visits" value="NN" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="140" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-5-0" parent="walk_visits" value="" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#795116;" vertex="1" connectable="0">
+          <mxGeometry x="0" y="167" width="57" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-5-1" parent="walk_visits" value="deleted_at" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=left;spacingLeft=3;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="57" y="167" width="173" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-5-2" parent="walk_visits" value="TEXT" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#232f3b;" vertex="1" connectable="0">
+          <mxGeometry x="230" y="167" width="84" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="walk_visits-5-3" parent="walk_visits" value="NULL" style="whiteSpace=wrap;html=0;strokeColor=#A5B2BF;fontColor=#232f3b;fontFamily=Consolas;fillColor=#FFFFFF;fontSize=16;align=center;spacingLeft=0;fontColor=#526D88;" vertex="1" connectable="0">
+          <mxGeometry x="314" y="167" width="51" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-0" parent="1" source="pets" target="game_events" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#465665;strokeWidth=1.3;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=12;endSize=12;dashed=1;exitX=0;exitY=0.2794943820224719;entryX=1;entryY=0.2426829268292683;exitPerimeter=0;entryPerimeter=0;" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-1" parent="1" source="pets" target="walk_sessions" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#465665;strokeWidth=1.3;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=12;endSize=12;dashed=1;exitX=1;exitY=0.20365168539325842;entryX=0;entryY=0.2636363636363636;exitPerimeter=0;entryPerimeter=0;" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-2" parent="1" source="walk_sessions" target="walk_visits" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#465665;strokeWidth=1.3;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=12;endSize=12;dashed=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-3" parent="1" source="campus_places" target="walk_visits" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#465665;strokeWidth=1.3;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=12;endSize=12;dashed=0;exitX=1;exitY=0.2636363636363636;entryX=0;entryY=0.37371134020618557;exitPerimeter=0;entryPerimeter=0;" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-4" parent="1" source="pets" target="active_pet" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#465665;strokeWidth=1.3;startArrow=ERmandOne;endArrow=ERzeroToMany;startSize=12;endSize=12;dashed=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="633.5" y="466" />
+              <mxPoint x="200.5" y="466" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend" parent="1" value="관계 및 제약 표기&#10;PK 기본키  ·  FK 외래키  ·  UQ 유일  ·  NN 필수&#10;실선 식별 관계  ·  점선 비식별 관계" style="text;html=0;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;fontFamily=Malgun Gothic;fontSize=15;fontColor=#47596A;" vertex="1" connectable="0">
+          <mxGeometry x="18" y="706" width="390" height="70" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

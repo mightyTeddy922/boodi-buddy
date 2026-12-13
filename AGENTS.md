@@ -114,7 +114,7 @@ restful-api.md에서 HTTP API 계약을 관리하며 별도의 OpenAPI 파일을
 - docs/specifications/는 기능 간 계약과 구현에 필요한 명세 및 실행 가능한 SQL 원본을 관리하는 위치이다.
 - 개발 시작 전 사용자는 명세, DDL 및 초기 개발 데이터를 수정할 수 있다. 작업 착수 전 관련 파일의 최신 내용을 확인하고 사용자가 변경한 내용을 기준으로 개발한다. 빈 파일과 미정 항목은 구현 승인으로 간주하지 않는다.
 - table-definition.md는 테이블의 논리적 정의, ddl.sql은 SQLite 스키마를 재현하는 SQL, seed-dev.sql은 개발·검증용 초기 데이터, seed-prod.sql은 실제 운영에 필요한 필수 초기 데이터를 재현하는 SQL로 관리한다. 스키마 생성 후 대상 환경에 맞는 초기 데이터 SQL만 적용한다. 운영에 테스트 데이터를 넣지 않으며, 어느 SQL에도 실제 개인정보, 비밀번호 및 토큰을 넣지 않는다. 두 초기 데이터 SQL의 공통 필수 기준 데이터는 일관되게 유지한다.
-- SQLite의 논리적 외래키는 table-definition.md에만 기록하고 실제 DDL에 FOREIGN KEY/REFERENCES를 정의하지 않는다. 기본키와 필요한 인덱스 및 NOT NULL·UNIQUE·DEFAULT를 활용하고 CHECK 등 기타 불필요한 물리 제약은 지양하며 필수값·참조·중복 및 삭제 정책을 서버의 트랜잭션으로 검증한다. 모든 자체 애플리케이션 테이블은 created_at, updated_at, delete_yn, deleted_at을 마지막에 동일 순서로 정의한다. DB 일시는 KST yyyy-MM-dd HH:mm:ss 형식의 TEXT로 관리하고 삭제 여부는 TEXT 'Y'/'N'(기본 'N')으로 기록한다. 논리 삭제를 기본으로 한다. 상세 규칙은 sqlite.md를 따른다.
+- SQLite의 외래키는 table-definition.md와 ddl.sql에 함께 정의한다. 연결마다 트랜잭션 시작 전에 PRAGMA foreign_keys = ON을 적용한다. 참조 중인 부모 키 변경과 물리 삭제는 RESTRICT로 제한한다. 기본키와 필요한 인덱스 및 NOT NULL·UNIQUE·DEFAULT를 활용하고 CHECK 등 기타 불필요한 물리 제약은 지양하며 필수값·참조·중복 및 삭제 정책을 서버의 트랜잭션으로 검증한다. 모든 자체 애플리케이션 테이블은 created_at, updated_at, delete_yn, deleted_at을 마지막에 동일 순서로 정의한다. DB 일시는 KST yyyy-MM-dd HH:mm:ss 형식의 TEXT로 관리하고 삭제 여부는 TEXT 'Y'/'N'(기본 'N')으로 기록한다. 논리 삭제를 기본으로 한다. 상세 규칙은 sqlite.md를 따른다.
 - 개발 과정에서 API, 데이터 구조, SQL, MQTT 토픽, BLE 프로토콜, LLM 인터페이스 또는 게임 규칙이 변경되면 관련 상세 명세 및 SQL을 같은 작업에서 반드시 최신화한다.
 - 기존 합의된 계약이나 기능 범위를 변경할 필요가 있다면 변경 사유와 영향 범위를 사용자에게 보고하고 협의 후 문서를 수정한 뒤 구현한다. 변경 사항, 관련 파일 및 검증 결과는 해당 개발 계획에 기록한다.
 - 테이블 정의 변경 시 table-definition.md, ddl.sql, seed-dev.sql, seed-prod.sql 및 관련 구현의 정합성을 검토한다. 기존 DB에 대한 마이그레이션이 필요하면 별도 계획에서 정의하며 기존 데이터를 임의 삭제하거나 덮어쓰지 않는다.

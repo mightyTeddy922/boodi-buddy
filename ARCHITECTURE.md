@@ -130,7 +130,7 @@ SQLite의 기획상 테이블은 다음과 같다.
 | campus_places | 캠퍼스 지정 지점 |
 | walk_visits | 산책별 방문 지점 |
 
-실제 컬럼 및 제약조건은 [table-definition.md](docs/specifications/table-definition.md)에서 관리한다. 논리적 외래키는 정의서에만 기록하며 물리 DDL에는 생성하지 않는다. 기본키와 필요한 인덱스 및 NOT NULL·UNIQUE·DEFAULT를 활용하고 CHECK 등 기타 불필요한 물리 제약은 지양한다. 참조 무결성·필수값·중복 검증은 서버의 트랜잭션에서 처리한다. 모든 자체 애플리케이션 테이블은 공통 관리 컬럼(created_at, updated_at, delete_yn, deleted_at)을 갖는다. DB 공통 일시는 KST yyyy-MM-dd HH:mm:ss TEXT, 논리 삭제 여부는 'Y'/'N'을 사용한다. 세부 기준은 [sqlite.md](docs/guidelines/sqlite.md)를 따른다. event_id, request_id, cmd_id, session_id의 역할 및 중복 방지 정책은 관련 명세에서 확정한다. GATT Write 응답과 장치의 실제 실행 ACK를 구분한다.
+실제 컬럼 및 제약조건은 [table-definition.md](docs/specifications/table-definition.md)에서 관리한다. 외래키 5개를 [DDL](docs/specifications/ddl.sql)에 정의하고 SQLite 연결마다 검사를 켠다. 참조 중인 부모 키의 변경과 행 삭제를 RESTRICT로 제한한다. 기본키와 필요한 인덱스 및 NOT NULL·UNIQUE·DEFAULT를 활용하고 CHECK 등 기타 불필요한 물리 제약은 지양한다. 게임 엔진은 트랜잭션에서 논리 삭제 상태와 필수값, 중복 요청을 검증한다. 모든 자체 애플리케이션 테이블은 공통 관리 컬럼(created_at, updated_at, delete_yn, deleted_at)을 갖는다. DB 공통 일시는 KST yyyy-MM-dd HH:mm:ss TEXT, 논리 삭제 여부는 'Y'/'N'을 사용한다. 세부 기준은 [sqlite.md](docs/guidelines/sqlite.md)를 따른다. event_id, request_id, cmd_id, session_id의 역할 및 중복 방지 정책은 관련 명세에서 확정한다. GATT Write 응답과 장치의 실제 실행 ACK를 구분한다.
 
 ## 7. AI 연동 원칙
 

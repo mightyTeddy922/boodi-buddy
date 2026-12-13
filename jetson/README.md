@@ -12,6 +12,21 @@ JETSON_UID="$(id -u)" JETSON_GID="$(id -g)" docker compose run --rm --build sqli
 
 `APP_ENV`에 맞는 데이터 디렉터리를 준비합니다. 개발·테스트에서는 `seed-dev.sql`을 적용하고, 운영에서는 `seed-prod.sql`로 기본 펫 세 마리와 최초 활성 펫을 등록합니다. 운영용 캠퍼스 지점은 현장에서 좌표와 판정 반경을 확인한 뒤 등록합니다. 초기화가 끝나면 `data/<환경>/sqlite/boodi.db`가 남습니다. 기존 DB에 초기화를 다시 요청하면 오류가 반환됩니다.
 
+## 기존 DB 외래키 적용
+
+새 DB에는 [DDL](../docs/specifications/ddl.sql)과 환경별 시드가 외래키를 적용한다. 기존 DB는 게임·시뮬레이터의 쓰기를 중지하고 저장소 루트에서 한 번 이관한다. 아래 예시는 개발 DB용이다. 실행 중인 서비스가 실제로 마운트한 경로를 먼저 확인한다.
+
+```bash
+mkdir -p jetson/backups
+python3 -m jetson.migrate_foreign_keys jetson/data/development/sqlite/boodi.db \
+  --backup "jetson/backups/before-fk-$(date +%Y%m%d-%H%M%S).db"
+```
+
+- `active_pet`이 없는 초기 버전은 별도 백업 후 [활성 펫 이관](../docs/specifications/migrations/001-active-pet.sql)을 먼저 적용한다.
+- 이관 도구는 기존 파일에만 연결한다. 새 백업을 만들고 단일 트랜잭션에서 네 자식 테이블을 재구성한다. 참조 오류가 있으면 롤백한다. 원본에서 참조 관계를 확인한 뒤 다시 실행한다. 기존 백업 파일은 덮어쓰지 않는다.
+- 적용 후 `PRAGMA foreign_key_check`는 0행, `PRAGMA integrity_check`는 `ok`여야 한다. 재실행하면 변경 없이 검사한다. 새 코드로 컨테이너를 재빌드한 후 서비스를 다시 시작한다. 외부 관리 도구에서도 연결마다 트랜잭션 전에 `PRAGMA foreign_keys = ON`을 설정한다.
+- 회귀 검사는 `PYTHONPATH=simulator:. python3 -m unittest jetson.verification.test_foreign_keys -v`로 실행한다. 이관에는 운영 데이터나 인증 정보를 저장소에 추가할 필요가 없다.
+
 ## Arduino 연결과 게임 런타임
 
 현재 개발용 Jetson에는 [실물 Nano 실행 절차](../arduino/nano-game/README.md)를 적용한다. 저장소 루트에서 `./jetson/nano.sh start`로 시작하고 `./jetson/nano.sh status`로 확인한다.

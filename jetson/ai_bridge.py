@@ -134,6 +134,7 @@ class AIEventBridge:
 
     def _connect(self):
         db = sqlite3.connect(self.database, uri=True, timeout=2)
+        db.execute("PRAGMA foreign_keys = ON")
         db.row_factory = sqlite3.Row
         return db
 

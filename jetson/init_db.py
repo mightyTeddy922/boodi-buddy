@@ -26,6 +26,8 @@ def initialize_database(environment: str) -> None:
             connection.executescript((SQL_DIRECTORY / "ddl.sql").read_text(encoding="utf-8"))
             seed_path = SQL_DIRECTORY / SEED_BY_ENV[environment]
             connection.executescript(seed_path.read_text(encoding="utf-8"))
+            if connection.execute("PRAGMA foreign_key_check").fetchone() is not None:
+                raise sqlite3.IntegrityError("초기 데이터의 외래키 위반")
 
         # 같은 파일 시스템에서 완성된 DB만 연결하며 기존 경로는 덮어쓰지 않는다.
         DATABASE_PATH.hardlink_to(staged_database)

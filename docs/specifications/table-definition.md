@@ -4,13 +4,13 @@
 
 ## 1. 작성 기준
 
-- 원본: 「부디버디 기획안 상세 ver」 17~19페이지, 7 SQLite 데이터베이스 설계, 그림 8 및 표 2~6.
+- 기획안 7장 그림 8, 표 2~7과 [SQLite DDL](ddl.sql)을 기준으로 한다.
 - 개발 정책: [SQLite 가이드라인](../guidelines/sqlite.md), [보안 가이드라인](../guidelines/security.md), [시스템 아키텍처](../../ARCHITECTURE.md).
-- 원본 테이블명·업무 컬럼명·SQLite 타입·기본키를 유지한다. 단, 제출 전 필수 기능인 비동기 웹 요청 추적 및 실행 결과 처리를 위해 game_events에 request_id와 execution_status를 추가하고 validation_status의 NULL 허용을 변경한다. 이 세 가지 변경은 원본에 대한 구현 우선 보완이다. 원본의 업무 범위 및 값 범위는 서버 검증 규칙으로 반영한다.
-- 이후 합의한 공통 데이터 관리 컬럼, KST 일시 형식 및 논리 삭제 정책을 적용한다.
-- 기본키, NOT NULL, 필요한 UNIQUE·DEFAULT 및 인덱스를 활용한다. 물리 FOREIGN KEY/REFERENCES와 CHECK는 기본 DDL에 정의하지 않는다. 논리적 참조 관계 및 값 범위는 문서와 서버 검증으로 관리한다.
-- 원본의 PRAGMA foreign_keys = ON을 통한 참조 강제 방향은 이후 합의한 물리 FK 미정의 정책으로 변경한다.
-- NOT NULL의 O/X는 물리 제약 적용 여부이다. Key는 물리 기본키(PK) 등을 뜻하며 논리적 FK는 별도 관계란에 정의한다. 기본값 '-'는 DEFAULT를 지정하지 않음을, '미정'은 협의가 필요한 값을 의미한다. 'NULL(암시적)'은 별도 DEFAULT 없이 NULL 허용인 컬럼이다.
+- 웹 요청은 game_events.request_id로 중복을 확인한다. execution_status는 실행 상태이며 validation_status는 검증 전 또는 검증 대상이 없는 경우 NULL을 허용한다.
+- 공통 데이터 관리 컬럼, KST 일시 형식 및 논리 삭제 정책을 적용한다.
+- 모든 외래키에 `ON UPDATE RESTRICT ON DELETE RESTRICT`를 적용한다. 참조가 남은 경우 부모 키 변경과 물리 삭제를 막는다. 논리 삭제 여부와 허용 범위는 게임 엔진이 확인한다.
+- 각 SQLite 연결에서 트랜잭션 전에 `PRAGMA foreign_keys = ON`을 실행한다. [기존 DB 이관 절차](../../jetson/README.md#기존-db-외래키-적용)를 따른다.
+- NOT NULL의 O/X는 컬럼의 필수 여부를 의미한다. PK는 기본키, FK는 외래키다. 기본값 '-'는 별도 기본값이 없음을 뜻한다.
 - 비동기 요청 중복 방지를 위한 game_events.request_id의 UNIQUE는 필수 적용한다. 그 외 추가 인덱스는 후보로 표시하고 검토 후 DDL에 반영한다.
 
 ## 2. 테이블 목록
@@ -41,7 +41,7 @@
 - 생성 시 두 일시를 동일 시각으로 설정하고 delete_yn='N', deleted_at=NULL을 사용한다. 수정·논리 삭제·승인된 복구 시 updated_at은 애플리케이션에서 갱신한다.
 - 논리 삭제 시 delete_yn='Y', deleted_at과 updated_at은 동일 현재 시각이다. 일반 업무 조회는 delete_yn='N'을 조건으로 사용한다.
 - 복구가 승인된 경우 delete_yn='N', deleted_at=NULL로 변경한다. 생성 일시는 유지한다.
-- Y/N 허용값, 업무 값 범위, 논리 참조 및 삭제 상태 일관성은 서버가 검증한다. 물리 FK, CHECK, 자동 갱신 TRIGGER는 생성하지 않는다.
+- Y/N 허용값, 업무 값 범위, 참조 대상의 사용 가능 여부 및 삭제 상태 일관성은 게임 엔진이 검증한다.
 - 이력 테이블에도 공통 컬럼은 포함하지만 일반 수정·삭제 기능까지 허용하는 것은 아니다. ID 및 복합 기본키는 논리 삭제 후에도 재사용하지 않는다.
 - JSONL 로그의 시간 형식은 logging.md를 따르며 DB 일시 형식과 구분한다.
 
@@ -71,7 +71,7 @@
 **키 및 인덱스**
 
 - 기본키: pet_id
-- 논리 FK: 없음
+- FK: 없음
 - 인덱스: 기본키 인덱스 외 추가 인덱스는 조회 패턴 확인 후 결정한다. character_code의 유일성은 원본에 정의되어 있지 않으므로 UNIQUE를 지정하지 않는다.
 
 **데이터 검증 및 관리**
@@ -92,7 +92,7 @@
 | --- | --- | --- | :---: | --- | --- | --- |
 | event_id | 이벤트 ID | TEXT | O | PK | - | 이벤트 고유 식별자 |
 | request_id | 웹 요청 ID | TEXT | X | UNIQUE | NULL(암시적) | HTTP 자연어 요청 추적 ID; 웹 요청 아닌 이벤트는 NULL |
-| pet_id | 펫 ID | INTEGER | O | - | - | 대상 펫 ID(논리 FK) |
+| pet_id | 펫 ID | INTEGER | O | FK | - | 대상 펫 ID |
 | event_type | 이벤트 유형 | TEXT | O | - | - | 먹이 인식, 환경 변화, 산책 복귀 등 |
 | input_json | 입력 정보 | TEXT | O | - | - | 검출 결과·센서값·요청 등 JSON |
 | function_name | 함수명 | TEXT | X | - | NULL(암시적) | 선택한 함수명; 호출 없음은 NULL |
@@ -109,7 +109,7 @@
 
 - 기본키: event_id
 - 유일성 제약: request_id (웹 요청에만 값 지정, 전역 유일; NULL은 여러 건 허용). 논리 삭제 후에도 같은 ID를 재사용하지 않는다. UNIQUE가 제공하는 인덱스 외 별도 단일 request_id 인덱스를 중복 생성하지 않는다.
-- 논리 FK: pet_id → pets.pet_id (N:1)
+- FK: pet_id → pets.pet_id (N:1)
 - 인덱스: idx_game_events_pet_id_created_at (pet_id, created_at): 펫별 최신 이벤트·이력 조회용 후보.
 
 **데이터 검증 및 관리**
@@ -148,7 +148,7 @@ GPS로 확인한 교내 유효 산책 시간과 실제 체력 회복 정산 결�
 | 컬럼명 | 한글명 | 타입 | NOT NULL | 물리 Key | 기본값 | 설명 |
 | --- | --- | --- | :---: | --- | --- | --- |
 | session_id | 산책 세션 ID | TEXT | O | PK | - | 재연결·재전송에도 동일한 산책 ID |
-| pet_id | 펫 ID | INTEGER | O | - | - | 체력이 회복된 펫 ID(논리 FK) |
+| pet_id | 펫 ID | INTEGER | O | FK | - | 체력이 회복된 펫 ID |
 | campus_minutes | 교내 유효 산책 시간 | INTEGER | O | - | - | GPS로 확인한 유효 시간(분), 0 이상 |
 | hp_gain | 체력 회복량 | INTEGER | O | - | - | 상한을 적용한 실제 체력 증가량, 0 이상 |
 | settled_at | 정산 완료 일시 | TEXT | O | - | - | 정산 완료 시각(KST) |
@@ -160,7 +160,7 @@ GPS로 확인한 교내 유효 산책 시간과 실제 체력 회복 정산 결�
 **키 및 인덱스**
 
 - 기본키: session_id
-- 논리 FK: pet_id → pets.pet_id (N:1)
+- FK: pet_id → pets.pet_id (N:1)
 - 인덱스: idx_walk_sessions_pet_id_settled_at (pet_id, settled_at): 펫별 산책 이력 조회용 후보.
 
 **데이터 검증 및 관리**
@@ -192,7 +192,7 @@ GPS 산책 중 방문 여부를 판정하기 위한 캠퍼스 지정 지점 정�
 **키 및 인덱스**
 
 - 기본키: place_id
-- 논리 FK: 없음
+- FK: 없음
 - 인덱스: 기본키 인덱스 외 추가 인덱스는 초기 범위에서 제안하지 않는다.
 
 **데이터 검증 및 관리**
@@ -209,8 +209,8 @@ GPS 산책 중 방문 여부를 판정하기 위한 캠퍼스 지정 지점 정�
 
 | 컬럼명 | 한글명 | 타입 | NOT NULL | 물리 Key | 기본값 | 설명 |
 | --- | --- | --- | :---: | --- | --- | --- |
-| session_id | 산책 세션 ID | TEXT | O | 복합 PK(1) | - | 산책 세션 식별자(논리 FK) |
-| place_id | 지점 ID | TEXT | O | 복합 PK(2) | - | 유효 방문 지점 식별자(논리 FK) |
+| session_id | 산책 세션 ID | TEXT | O | 복합 PK(1), FK | - | 산책 세션 식별자 |
+| place_id | 지점 ID | TEXT | O | 복합 PK(2), FK | - | 유효 방문 지점 식별자 |
 | created_at | 생성 일시 | TEXT | O | - | `DATETIME('now', '+9 hours')` | 최초 생성 일시(KST) |
 | updated_at | 수정 일시 | TEXT | O | - | `DATETIME('now', '+9 hours')` | 최종 변경 일시(KST) |
 | delete_yn | 삭제 여부 | TEXT | O | - | `'N'` | N: 정상, Y: 삭제 |
@@ -219,7 +219,7 @@ GPS 산책 중 방문 여부를 판정하기 위한 캠퍼스 지정 지점 정�
 **키 및 인덱스**
 
 - 기본키: (session_id, place_id), 복합 기본키
-- 논리 FK: session_id → walk_sessions.session_id (N:1), place_id → campus_places.place_id (N:1)
+- FK: session_id → walk_sessions.session_id (N:1), place_id → campus_places.place_id (N:1)
 - 인덱스: idx_walk_visits_place_id (place_id): 지점별 방문 조회·참조 검사에 필요한 경우 적용하는 후보. 복합 PK의 선두 컬럼 session_id에 중복 인덱스를 추가하지 않는다.
 
 **데이터 검증 및 관리**
@@ -234,17 +234,21 @@ GPS 산책 중 방문 여부를 판정하기 위한 캠퍼스 지정 지점 정�
 | 컬럼명 | 한글명 | 타입 | NOT NULL | 물리 Key | 기본값 | 설명 |
 | --- | --- | --- | :---: | --- | --- | --- |
 | selection_id | 선택 식별자 | INTEGER | O | PK | - | 현재 단일 게임기의 값 1 |
-| pet_id | 펫 ID | INTEGER | O | - | - | 삭제되지 않은 pets 행의 논리 참조 |
+| pet_id | 펫 ID | INTEGER | O | FK | - | 현재 선택한 pets.pet_id |
 | created_at | 생성 일시 | TEXT | O | - | `DATETIME('now', '+9 hours')` | KST |
 | updated_at | 수정 일시 | TEXT | O | - | `DATETIME('now', '+9 hours')` | KST |
 | delete_yn | 삭제 여부 | TEXT | O | - | `'N'` | 공통 규칙 |
 | deleted_at | 삭제 일시 | TEXT | X | - | `NULL` | 공통 규칙 |
 
-선택을 변경할 때 펫의 상태와 이력은 수정하지 않는다. 기존 DB에는 [활성 펫 이관 SQL](migrations/001-active-pet.sql)을 적용한다.
+선택을 변경할 때 다른 펫의 상태와 이력을 수정하지 않는다. 기존 DB의 이관 순서는 [Jetson 실행 절차](../../jetson/README.md#기존-db-외래키-적용)를 따른다.
 
-## 5. 논리적 관계
+## 5. 외래키 관계
 
-원본 ERD의 관계를 유지하며 실제 FOREIGN KEY 또는 REFERENCES를 생성하지 않는다.
+[편집 원본](../assets/BoodiBuddy_ERD.drawio) · [PNG 크게 보기](../assets/BoodiBuddy_ERD.png)
+
+![펫, 현재 선택, 게임 이벤트, 산책 세션, 캠퍼스 지점과 방문 기록의 관계](../assets/BoodiBuddy_ERD.png)
+
+외래키는 부모 행의 존재를 보장한다. delete_yn을 바꾸는 논리 삭제는 게임 엔진이 관리한다. 참조 중인 펫, 산책 세션, 캠퍼스 지점의 물리 삭제나 부모 키 변경은 거부된다.
 
 | 참조 컬럼 | 참조 대상 | 관계 | 서버 검증 |
 | --- | --- | --- | --- |
@@ -275,7 +279,7 @@ GPS 산책 중 방문 여부를 판정하기 위한 캠퍼스 지정 지점 정�
 | 이벤트 이력 | event_type 코드, 입력/함수 인자 JSON 구조, 이벤트 발생 시각과 저장 시각 분리 필요 여부 | 미정 |
 | 요청 추적 | request_id UNIQUE 및 execution_status 추가, validation_status NULL 허용; API 오류·재시작 복구 계약은 별도 확정 | 최소 컬럼 반영 |
 | 산책 | 회복량 공식, 좌표·반경, ID 형식 및 재전송 계약 | 미정 |
-| 삭제 및 이력 | 참조된 펫/지점의 삭제 허용 정책, 이력 보존, 삭제 세션 재수신 처리 | 미정 |
+| 삭제 및 이력 | 참조 중인 행의 물리 삭제는 제한한다. 논리 삭제 허용 조건과 삭제 세션 재수신 시 응답 정책 | 일부 미정 |
 | 인증 | 제출 범위의 단일 시연 계정은 서버 측 보호 설정의 사용자명·안전한 비밀번호 해시와 Flask 세션으로 구현 가능. DB 사용자·세션 테이블은 필수가 아니므로 추가하지 않음. 인증·인가·CSRF·세션 만료/로그아웃 검증 및 비밀값 분리 정책 유지. 계정 관리·다중 사용자·서버 측 세션 폐기가 필요해지면 별도 검토 | 최소 구현 제안 |
 | 인덱스 | 실제 조회 패턴에 근거한 인덱스 확정 | 후보 |
 

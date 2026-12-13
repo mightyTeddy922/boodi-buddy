@@ -6,22 +6,22 @@
 - SQLite 3.37.2 계열 및 Python 3.10 sqlite3 환경을 초기 기준으로 하고 실제 런타임 버전을 확인한다.
 - DB는 Jetson의 Repository/데이터 접근 계층에서만 사용한다. Flask 라우트, Arduino, Web, Raspberry Pi 및 LLM이 DB 파일에 직접 접근하지 않는다.
 - SQL은 사람이 쉽게 읽고 유지보수할 수 있도록 명시적인 쿼리와 일관된 포맷을 사용한다.
-- 기본키와 조회 목적에 맞는 인덱스를 적극 활용하고, 필수값·유일성·기본값에는 NOT NULL, UNIQUE, DEFAULT를 필요한 컬럼에 적용한다. 물리적 외래키 및 기타 불필요한 제약은 지양하고 논리적 데이터 정합성은 명세와 서버 코드에서 검증한다.
+- 기본키와 필요한 인덱스, NOT NULL, UNIQUE, DEFAULT, 외래키를 데이터 모델에 맞게 적용한다. 값의 범위와 논리 삭제 상태는 게임 엔진이 검증한다.
 - Docker Compose의 환경별 호스트 로컬 디렉터리를 bind mount로 연결하고 컨테이너의 생명주기와 DB 데이터를 분리한다.
 
 ## 2. 명세 및 SQL 관리
 
 | 파일 | 책임 |
 | --- | --- |
-| table-definition.md | 테이블, 컬럼, 타입, 필수 여부·유일성·기본값·허용 범위, 기본키, 논리적 외래키, 물리 제약, 인덱스 및 검증 책임 |
+| table-definition.md | 테이블, 컬럼, 타입, 필수 여부·유일성·기본값·허용 범위, 기본키, 외래키, 물리 제약, 인덱스 및 검증 책임 |
 | ddl.sql | 물리 테이블, 기본키, 인덱스 및 승인된 컬럼 제약 생성 |
 | seed-dev.sql | 개발 및 검증용 초기 데이터 |
 | seed-prod.sql | 운영 필수 초기 데이터 |
 
 - 테이블 정의서를 먼저 확정하고 DDL과 초기 SQL을 그 기준으로 작성한다. ERD는 정의서 확정 후 별도 작성한다.
-- 논리적 관계와 실제 DB 제약을 구분한다. 외래키는 table-definition.md에만 기록하고 DDL에는 FOREIGN KEY 또는 REFERENCES를 작성하지 않는다.
-- 정의서에는 참조 대상 테이블/컬럼, 관계, 필수 여부, 생성·수정·삭제·고아 데이터 정책 및 검증 담당 로직을 명시한다. 실제 참조 무결성 제약이 활성화된 것처럼 표현하지 않는다.
-- 기존 기획안의 DB 외래키 강제 방향보다 이후 합의한 문서화 및 애플리케이션 검증 정책을 우선한다. 이 정책은 FK 검사를 설정으로 꺼서 우회하는 것이 아니라 처음부터 물리적 FK를 정의하지 않는 방식이다.
+- [테이블 정의서](../specifications/table-definition.md)의 외래키를 [DDL](../specifications/ddl.sql)에 정의한다. 참조 중인 부모 키의 수정과 행 삭제는 `ON UPDATE RESTRICT ON DELETE RESTRICT`로 제한한다.
+- SQLite 연결마다 첫 트랜잭션 전에 `PRAGMA foreign_keys = ON`을 실행한다. 초기화와 기존 DB 이관 후에는 `PRAGMA foreign_key_check` 결과가 비어 있는지 확인한다.
+- 외래키는 행의 존재를 보장한다. 게임 엔진은 새 요청을 처리할 때 부모 행의 논리 삭제 여부와 업무 조건을 검사한다. 기존 이력은 보존한다.
 - 실제 컬럼과 관계는 상세 명세 작성 후 확정한다. 빈 명세나 아래 예시를 구현 승인으로 간주하지 않는다.
 
 ## 3. 테이블 및 타입 설계
@@ -67,7 +67,7 @@
 | --- | --- |
 | PRIMARY KEY | 모든 엔티티 테이블에 명확한 기본키 정의 |
 | INDEX | 실제 조회·JOIN·정렬·중복 확인에 필요한 일반 인덱스 |
-| FOREIGN KEY / REFERENCES | DDL에 정의하지 않음; 논리 관계만 정의서 기록 |
+| FOREIGN KEY / REFERENCES | 참조 무결성 보장. 부모 키 변경 및 물리 삭제에 RESTRICT 적용 |
 | NOT NULL | 필수 컬럼과 NULL을 허용하지 않는 식별자에 적용 |
 | UNIQUE / UNIQUE INDEX | 업무상 유일성이 필요한 단일·복합 컬럼에 적용 |
 | DEFAULT | 명세에 확정된 합리적인 초기값에 적용 |
@@ -76,7 +76,7 @@
 
 - 기본키는 해당 레코드를 명확히 식별해야 한다. SQLite의 INTEGER PRIMARY KEY는 정수 rowid와 연계되며 일반 rowid 테이블의 TEXT 등 다른 PRIMARY KEY는 NULL을 허용할 수 있는 SQLite 특성이 있으므로 NULL을 허용하지 않는 기본키에는 명시적 NOT NULL을 적용한다.
 - 단일·복합 기본키, 자연키 또는 대리키 선택은 실제 도메인 식별과 접근 패턴에 따라 결정한다. AUTOINCREMENT는 필요한 경우에만 사용한다.
-- 조회 조건, 논리적 외래키 JOIN, 자주 사용되는 이력 순서와 필요한 식별자에 인덱스를 검토한다. 인덱스 명칭은 idx_<table>_<column...>, 필요한 유일 인덱스는 uq_<table>_<column...> 형태를 기본으로 한다.
+- 조회 조건, 외래키 JOIN, 자주 사용되는 이력 순서와 필요한 식별자에 인덱스를 검토한다. 인덱스 명칭은 idx_<table>_<column...>, 필요한 유일 인덱스는 uq_<table>_<column...> 형태를 기본으로 한다.
 - 복합 인덱스의 컬럼 순서는 실제 WHERE, JOIN, ORDER BY 및 조회 패턴을 고려한다. EXPLAIN QUERY PLAN으로 사용 여부를 확인한다.
 - 기본키나 기존 복합 인덱스가 이미 지원하는 경로에 중복 인덱스를 무조건 생성하지 않는다. 읽기 성능뿐 아니라 쓰기 비용·파일 크기도 검증한다.
 - 일반 인덱스는 중복을 막지 않는다. request_id, session_id 등 업무상 유일해야 하는 값은 유일성의 범위(전역 또는 복합키)를 정의서에서 확정하고 UNIQUE 또는 UNIQUE INDEX를 적용한다. 중복 요청의 판정·기존 처리 결과 반환은 서버의 트랜잭션과 함께 관리한다.
@@ -137,7 +137,7 @@ CREATE TABLE example_pets (
 -- 예시 펫에서 발생한 이벤트를 기록한다.
 CREATE TABLE example_events (
     event_id INTEGER PRIMARY KEY,  -- 이벤트 식별자
-    pet_id INTEGER NOT NULL,  -- 대상 펫 식별자
+    pet_id INTEGER NOT NULL REFERENCES example_pets(pet_id) ON UPDATE RESTRICT ON DELETE RESTRICT,  -- 대상 펫 식별자
     event_code TEXT NOT NULL UNIQUE,  -- 이벤트 고유 코드
     event_type TEXT NOT NULL,  -- 먹이 인식, 환경 변화 등 이벤트 유형
     created_at TEXT NOT NULL DEFAULT (DATETIME('now', '+9 hours')),  -- 최초 생성 일시(KST)
@@ -153,7 +153,7 @@ CREATE INDEX idx_example_events_pet_id
     );
 ```
 
-example_events.pet_id와 example_pets.pet_id의 논리적 참조 관계는 테이블 정의서에서 관리하고 물리 FK를 생성하지 않는다. 예시의 event_code와 DEFAULT 0은 제약 작성 형식 설명용이며 실제 게임 이벤트 식별자나 초기 체력 규칙을 확정하지 않는다. 위 예시는 실제 DDL에 추가하지 않는다.
+example_events.pet_id는 example_pets.pet_id를 참조한다. 예시의 event_code와 DEFAULT 0은 제약 작성 형식을 보여 준다. 실제 게임 스키마는 ddl.sql에서 관리한다.
 
 ### INSERT 및 UPDATE 예시
 
@@ -199,7 +199,7 @@ WHERE pet_id = :pet_id
 
 ## 7. 정합성 및 트랜잭션
 
-- 게임 상태 변경의 권위는 Jetson 게임 엔진이다. 논리적 외래키의 존재, 필수값, 타입·범위, 중복 및 삭제 가능 여부를 서버에서 검증한다.
+- 게임 상태 변경의 권위는 Jetson 게임 엔진이다. 외래키의 존재, 필수값, 타입·범위, 중복 및 삭제 가능 여부를 서버에서 검증한다.
 - 관계 확인 후 삽입/수정/삭제는 동일한 트랜잭션 경계에서 수행한다. 별도의 확인과 쓰기 사이에 다른 쓰기가 발생하는 경쟁 조건을 방지한다.
 - 산책 정산(세션·방문 기록·체력 변경), 이벤트 및 상태 갱신 등 함께 성공해야 하는 작업은 하나의 트랜잭션으로 처리한다. DB 커밋 후에만 성공 ACK와 성공 이벤트를 발행한다.
 - request_id/session_id 등 중복 방지는 조회와 기록을 원자적으로 관리한다. SQLite의 단일 쓰기 특성과 BEGIN IMMEDIATE 등 필요한 트랜잭션 방식을 검증 후 결정한다. 단순 SELECT 확인 뒤 별도 트랜잭션 INSERT를 하지 않는다.
@@ -221,7 +221,7 @@ WHERE pet_id = :pet_id
 ## 9. 완료 기준
 
 - [ ] 테이블 정의서, DDL, 환경별 seed가 일치하는가?
-- [ ] 물리 FOREIGN KEY/REFERENCES 없이 논리적 참조 관계가 정의서에 기록되었는가?
+- [ ] 테이블 정의서와 실제 외래키가 일치하고 연결별 PRAGMA foreign_keys 설정 및 foreign_key_check 결과를 확인했는가?
 - [ ] 기본키·인덱스와 NOT NULL·UNIQUE·DEFAULT가 테이블 정의서 및 업무 규칙에 맞고 과도한 제약이나 중복 인덱스가 없는가?
 - [ ] 필수값 누락·명시적 NULL·중복 삽입 거절 및 컬럼 생략 시 DEFAULT 적용을 검증했는가?
 - [ ] 모든 자체 테이블에 공통 관리 컬럼 4개가 동일 순서로 정의되었는가?
