@@ -58,3 +58,18 @@ Linux ARM64 검증 환경에 `dbus-run-session`이 있으면, 별도 D-Bus에서
 PYTHONPATH="$PWD:$PWD/arduino" dbus-run-session -- sh -c \
   'DBUS_SYSTEM_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS" python jetson/verification/verify_bluez_dbus.py -v'
 ```
+
+## 팀 전용망에서 Raspberry Pi MQTT 사용
+
+[실물 Nano 실행 준비](../arduino/nano-game/README.md)를 마친 뒤 Pi에서 [시연용 Mosquitto 설정](../raspberry-pi/demo/mos.conf)을 사용한다. Jetson과 브라우저를 같은 팀 전용망에 연결한다. Jetson은 `192.168.137.201:1883`으로 발행하고 브라우저는 `ws://192.168.137.201:9001/mqtt`로 구독한다.
+
+```bash
+# 저장소 루트에서 기존 실행을 전환할 때 먼저 정지한다.
+./jetson/nano.sh stop
+./jetson/nano.sh start-pi
+./jetson/nano.sh status
+```
+
+기본 주소는 [jetson/.env.example](.env.example)의 `JETSON_MQTT_HOST=192.168.137.201`이다. 기존 `jetson/.env`에 빈 값이 있으면 위 주소로 채운다. Pi IP가 바뀌면 이 항목만 변경한다. 재시작 후 열려 있던 대시보드는 브라우저에서 새로고침한다.
+
+이 모드에서는 웹 로그인 후 Pi에 익명으로 접속한다. 팀 전용망에서만 사용하고 두 포트를 외부에 노출하지 않는다. 계정 파일은 그대로 유지한다. 로컬로 돌아갈 때는 `./jetson/nano.sh stop` 후 `./jetson/nano.sh start`를 실행한다. 운영 브로커에는 계정 인증 구성을 사용한다.

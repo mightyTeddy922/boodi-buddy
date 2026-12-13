@@ -171,3 +171,7 @@ Flask 인증 후 REST 명세의 세션 조회로 읽기 전용 계정과 WebSock
 - 로그는 logging.md의 JSONL/KST 기준을 사용한다.
 
 관련: [REST API](restful-api.md), [MQTT 가이드](../guidelines/mqtt.md), [보안](../guidelines/security.md), [DB](table-definition.md), [Docker](../guidelines/docker.md).
+
+## 팀 전용망 시연
+
+[개발 환경의 start-pi](../../jetson/README.md#팀-전용망에서-raspberry-pi-mqtt-사용)에서는 [시연 브로커](../../raspberry-pi/demo/mos.conf)에 한해 Jetson과 웹이 계정 없이 접속한다. 같은 망의 장치도 메시지를 발행·구독할 수 있다. 시연 전용망에서만 실행한다. 운영 환경은 기존 인증과 ACL을 유지한다. 토픽과 메시지 형식은 동일하다.

@@ -1,3 +1,4 @@
+import os
 import unittest
 from pathlib import Path
 from secrets import token_urlsafe
@@ -42,6 +43,26 @@ class AuthTest(unittest.TestCase):
             headers={"X-CSRF-Token": token},
             environ_overrides={"REMOTE_ADDR": address},
         )
+
+    def test_pi_demo_session_does_not_disclose_local_mqtt_credentials(self) -> None:
+        app = Flask(__name__)
+        with patch.dict(os.environ, APP_ENV="development", PI_DEMO_MQTT_HOST="192.168.137.201"):
+            register_auth(app, self.settings, path=self.settings_path)
+        self.client = app.test_client()
+        initial = self.client.get("/api/session").json
+        self.assertNotIn("mqtt", initial)
+        self.assertEqual(self.login(initial["csrf_token"]).status_code, 200)
+        self.assertEqual(self.client.get("/api/session").json["mqtt"], {
+            "url": "ws://192.168.137.201:9001/mqtt", "anonymous": True,
+        })
+        self.assertEqual(load_auth_settings(self.settings_path), self.settings)
+
+    def test_pi_demo_rejects_invalid_web_configuration(self) -> None:
+        for env, host in (("production", "192.168.137.201"), ("development", "203.0.113.1"),
+                          ("development", "127.0.0.1"), ("development", "not-an-ip")):
+            with self.subTest(env=env, host=host), patch.dict(os.environ, APP_ENV=env, PI_DEMO_MQTT_HOST=host):
+                with self.assertRaises(ValueError):
+                    register_auth(Flask(__name__), self.settings, path=self.settings_path)
 
     def test_session_csrf_rotation_mqtt_and_logout(self) -> None:
         first = self.client.get("/api/session")

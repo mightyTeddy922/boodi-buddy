@@ -5,10 +5,22 @@ cd "$(dirname "$0")/.."
 export PYTHONPATH="$PWD:$PWD/simulator" APP_ENV=development
 sim=(docker compose --env-file simulator/.env -f simulator/compose.yaml -f simulator/compose.game.yaml
     -f simulator/compose.web.yaml -p boodi-sim-development)
-web=(docker compose --env-file web/.env -f web/compose.yaml -p boodi-web-dev)
-runtime=(docker compose --env-file jetson/.env -f jetson/compose.runtime.yaml -f jetson/compose.nano.yaml
+export JETSON_BLE_MODE=demo JETSON_BLE_ACK_SECONDS=4 JETSON_BLE_CONNECT_SECONDS=12
+web_env=(--env-file web/.env)
+runtime_env=(--env-file jetson/.env)
+runtime_overlay=jetson/compose.nano.yaml
+if [[ ${1:-start} == start-pi ]]; then
+    # 두 프로젝트가 같은 Pi 주소를 사용한다. 기존 .env에 키가 없으면 예시 주소를 사용한다.
+    runtime_env=(--env-file jetson/.env.example --env-file jetson/.env)
+    web_env+=("${runtime_env[@]}" -f web/compose.yaml -f web/compose.pi-demo.yaml)
+    runtime_overlay=jetson/compose.pi-demo.yaml
+else
+    export JETSON_MQTT_HOST=mosquitto
+    web_env+=(-f web/compose.yaml)
+fi
+web=(docker compose "${web_env[@]}" -p boodi-web-dev)
+runtime=(docker compose "${runtime_env[@]}" -f jetson/compose.runtime.yaml -f "$runtime_overlay"
          -p boodi-jetson-runtime)
-export JETSON_BLE_MODE=demo JETSON_MQTT_HOST=mosquitto JETSON_BLE_ACK_SECONDS=4 JETSON_BLE_CONNECT_SECONDS=12
 runtime_id() {
     docker ps -q --filter label=com.docker.compose.project=boodi-jetson-runtime \
         --filter label=com.docker.compose.service=game-runtime
@@ -35,16 +47,24 @@ raise SystemExit(0 if state["arduino_connected"] and env else 1)
 PY
 }
 case ${1:-start} in
-    start)
+    start|start-pi)
         if [[ -n $(runtime_id) ]]; then
-            echo '게임 런타임이 이미 실행 중입니다.'
+            echo '게임 런타임이 이미 실행 중입니다. 브로커를 변경하려면 먼저 ./jetson/nano.sh stop을 실행하세요.'
         else
             echo 'BOODI-12 BLE 검색 중…'
             JETSON_BLE_ADDRESS=$(python3 -B arduino/verification/nano_live.py --address)
             export JETSON_BLE_ADDRESS
             "${runtime[@]}" config --quiet
-            "${sim[@]}" up -d mosquitto
-            "${sim[@]}" stop control-panel
+            "${web[@]}" config --quiet
+            if [[ ${1:-start} == start-pi ]]; then
+                # Pi 시연에는 로컬 Simulator의 환경 파일이나 브로커가 필요 없다.
+                panel=$(docker ps -q --filter label=com.docker.compose.project=boodi-sim-development \
+                    --filter label=com.docker.compose.service=control-panel)
+                if [[ -n $panel ]]; then docker stop "$panel"; fi
+            else
+                "${sim[@]}" up -d mosquitto
+                "${sim[@]}" stop control-panel
+            fi
             umask 077
             python3 -B - <<'PY'
 from datetime import datetime
@@ -81,5 +101,5 @@ PY
         stop_runtime
         "${sim[@]}" up -d mosquitto control-panel
         "${web[@]}" -f web/compose.simulator.yaml up -d --wait web ;;
-    *) echo 'nano.sh [start|status|stop|check|simulator]' >&2; exit 2 ;;
+    *) echo 'nano.sh [start|start-pi|status|stop|check|simulator]' >&2; exit 2 ;;
 esac
