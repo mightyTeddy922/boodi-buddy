@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 import logging
 import os
@@ -6,7 +8,7 @@ from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from math import isfinite
-from typing import Final
+from typing import Final, TYPE_CHECKING
 from uuid import uuid4
 
 from arduino.device import AckMode, GpsFix, VirtualArduino, WalkMode
@@ -21,7 +23,8 @@ from ble_codec import (
     validate_args,
 )
 from jetson.game import FeedDecision, PetState, PetSwitchBlocked, SimulatorGame
-from jetson.mqtt_output import MqttOutput
+if TYPE_CHECKING:
+    from jetson.mqtt_output import MqttOutput
 from jetson.peer import VirtualJetson
 
 KST: Final[timezone] = timezone(timedelta(hours=9))
@@ -71,11 +74,13 @@ def log_event(event: str, outcome: str, **details: object) -> None:
 
 class ControlPanel:
     def __init__(self, arduino: VirtualArduino, jetson: VirtualJetson,
-                 game: SimulatorGame | None = None, mqtt: MqttOutput | None = None) -> None:
+                 game: SimulatorGame | None = None, mqtt: MqttOutput | None = None, *, ai_bridge=None) -> None:
         self.arduino = arduino
         self.jetson = jetson
         self.game = game
         self.mqtt = mqtt
+        self.ai_bridge = ai_bridge
+        self._ai_last_cmd_id = None
         self._instance_id = uuid4().hex
         self.pet = game.state() if game else None
         self.pet_options = game.available_pets() if game else []
@@ -110,7 +115,7 @@ class ControlPanel:
             "state_args": device.state_args,
             "status_view_open": device.status_view_open,
             "action_runs": device.action_runs,
-            "can_resend_command": self.jetson.last_command is not None,
+            "can_resend_command": self.jetson.last_command is not None and self.jetson.last_command.cmd_id != self._ai_last_cmd_id,
             "vision": self.vision,
             "events": list(self.events),
         }
@@ -237,6 +242,8 @@ class ControlPanel:
                     raise ValueError("명령 또는 전체 수신한 산책을 확인하세요.")
             case "resend-command":
                 self.arduino.require_connection()
+                if self.jetson.last_command and self.jetson.last_command.cmd_id == self._ai_last_cmd_id:
+                    raise ValueError("AI 이벤트 명령은 자동 재실행하지 않습니다. ACK 미확인 기록을 확인하세요.")
                 self._command(self.jetson.resend_command())
             case "vision":
                 self._set_vision(data)
@@ -257,7 +264,7 @@ class ControlPanel:
         except ValueError:
             raise ValueError("지원되는 메뉴를 선택하세요.") from None
         is_sleeping = self._is_sleeping()
-        if is_sleeping and menu != MenuId.WAKE:
+        if is_sleeping and menu != MenuId.WAKE and not (self.ai_bridge and menu == MenuId.FEED):
             raise ValueError("수면 중에는 깨우기만 선택할 수 있습니다.")
         if not is_sleeping and menu == MenuId.WAKE:
             raise ValueError("이미 깨어 있습니다.")
@@ -311,6 +318,20 @@ class ControlPanel:
             self.mqtt.publish("boodi/ai/vision", self.vision)
 
     def _feed(self, game: SimulatorGame) -> None:
+        if self.ai_bridge is not None:
+            # 기존 가상 먹이 판단을 중복 적용하지 않음. 같은 이벤트 내 인식값만 사용.
+            self._feed_command = None
+            rec = self.ai_bridge.run_event(
+                uuid4().hex, "food_seen", self._send_ai_binary,
+                environment=self.environment, vision=self.vision,
+                walking=self.arduino.walk_id is not None,
+                publish=self.mqtt.publish if self.mqtt else None,
+            )
+            self.pet = game.state()
+            self._record("ai_feed", "local", rec["db_status"],
+                         event_id=rec["event_id"], validation_status=rec.get("validation_status"),
+                         expected_rule=rec.get("expected_rule"), state_sync_status=rec.get("state_sync_status"))
+            return
         food = None
         if self.vision and number(self.vision["conf"]) >= VISION_CONFIRMATION_MINIMUM:
             food = str(self.vision["food"])
@@ -319,6 +340,25 @@ class ControlPanel:
         packet = self.jetson.command(CommandCode.ACTION, args)
         self._feed_command = parse_command(packet).cmd_id, decision
         self._command(packet)
+
+    def _send_ai_binary(self, code, args) -> dict:
+        """AI 전용 가상 전송. 기존 _command의 먹이 정산/대사 기록을 다시 실행하지 않는다."""
+        self.arduino.require_connection()
+        packet = self.jetson.command(CommandCode(int(code)), tuple(args))
+        command = parse_command(packet)
+        self._ai_last_cmd_id = command.cmd_id
+        self._record(command.code.name.lower(), "jetson → arduino", "success", packet=packet, cmd_id=command.cmd_id)
+        # 연결이 유지되는 가상 장치에서만 같은 바이트로 한 번 재시도한다.
+        for _ in range(2):
+            execution = self.arduino.receive(packet)
+            if execution.packet is None:
+                continue
+            self._event(execution.packet, duplicate=execution.duplicate)
+            _, event, values = parse_event(execution.packet)
+            if event == EventCode.EXEC_ACK and values[0] == command.cmd_id:
+                return {"status": "success" if values[1] == 0 else "failed", "cmd_id": command.cmd_id}
+        self._record("exec_ack_missing", "arduino → jetson", "pending", cmd_id=command.cmd_id)
+        return {"status": "unknown", "cmd_id": command.cmd_id}
 
     def _command(self, data: bytes) -> None:
         command = parse_command(data)
