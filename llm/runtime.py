@@ -24,9 +24,11 @@ import time
 try:
     from .guard import Guard
     from .hints import prepare_input, sanitize
+    from .report import check_report, report_request
 except ImportError:
     from guard import Guard
     from hints import prepare_input, sanitize
+    from report import check_report, report_request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = json.load(open(os.path.join(HERE, "models.json"), encoding="utf-8"))
@@ -109,12 +111,14 @@ def execute(rec, send_wake, send_call):
 
 class LLMRuntime:
     def __init__(self, version=None, url="http://127.0.0.1:8081", timeout=30, max_tokens=128,
-                 require_verified=True, dedupe=False):
+                 require_verified=True, dedupe=False, guard_mode="strict", report_timeout=8,
+                 report_max_tokens=96):
         self.version = version or CONFIG["active"]
         self.cfg = CONFIG[self.version]
         self.system_prompt = open(os.path.join(HERE, self.cfg["system_prompt"]), encoding="utf-8").read().strip()
         self.url, self.timeout, self.max_tokens = url.rstrip("/"), timeout, max_tokens
-        self.guard = Guard(self.version)
+        self.report_timeout, self.report_max_tokens = report_timeout, report_max_tokens
+        self.guard = Guard(self.version, mode=guard_mode)
         self.require_verified, self.verified = require_verified, False
         self.dedupe, self.seen = dedupe, collections.OrderedDict()
 
@@ -156,6 +160,27 @@ class LLMRuntime:
             while len(self.seen) > 1000:
                 self.seen.popitem(last=False)
         return rec
+
+    def report(self, facts, situation, call, session=None):
+        """2차 호출: 1차와 같은 [system, user]에 assistant(tool_calls)와 tool(실제 실행 결과)을 붙여
+        최종 보고를 받는다 (강의의 '메시지가 오가는 순서'). tool_choice="none"이라 함수를 더 부르지 않는다.
+
+        반환 (text, info). text가 None이면 쓸 수 없는 응답이므로 호출한 쪽이 검증된 기본 문장(report.template)을
+        쓴다. 이미 실행한 물리 동작은 다시 보내지 않는다.
+        """
+        import requests
+        first, _, _ = self.build_request(situation)
+        body = report_request(facts, call, first["messages"], TOOLS, self.report_max_tokens)
+        t0 = time.time()
+        try:
+            r = (session or requests).post(f"{self.url}/v1/chat/completions", json=body, timeout=self.report_timeout)
+            r.raise_for_status()
+            calls, text, err = parse_response(r.json())
+        except Exception as e:
+            calls, text, err = [], "", f"server_error:{type(e).__name__}"
+        ms = round((time.time() - t0) * 1000)
+        problems = ([err] if err else []) + (["tool_call_in_report"] if calls else []) + check_report(text, facts)
+        return (None if problems else text), {"latency_ms": ms, "raw_text": text, "problems": problems}
 
     def verify_server(self):
         """llama-server에 뜬 모델 이름이 설정(alias 또는 gguf 파일명)과 같은지. 반환 (ok, 서버가 알려준 id 목록)."""

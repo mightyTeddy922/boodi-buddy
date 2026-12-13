@@ -9,7 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from jetson.runtime_status import STATUS_FILE, read_runtime_status
 
-DATA_DIRECTORY = Path("/app/data/sqlite")
+DATA_DIRECTORY = Path("/app/data/sqlite").absolute()
 DATABASE = f"{(DATA_DIRECTORY / 'boodi.db').as_uri()}?mode=ro"
 FINAL_STATES = {"success", "failed", "unknown"}
 
@@ -80,7 +80,7 @@ def chat_result(db: sqlite3.Connection, request_id: str, pet_id: int) -> tuple[i
     row = db.execute(
         """SELECT request_id, event_id, report_text AS text, execution_status
            FROM game_events
-           WHERE request_id = ? AND pet_id = ? AND delete_yn = 'N'""",
+           WHERE request_id = ? AND pet_id = ? AND event_type = 'user_command' AND delete_yn = 'N'""",
         (request_id, pet_id),
     ).fetchone()
     if row is None:

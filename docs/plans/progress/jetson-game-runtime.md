@@ -7,7 +7,7 @@ Jetson Orin Nano에서 Arduino 이벤트를 처리하고 SQLite에 게임 상태
 - [x] 1차 구현 범위를 합의했다. 기존 게임 규칙에 따른 상태 처리·산책 정산, 실행 ACK를 받는 게임 엔진과 실물 Arduino용 BLE central, 가상 전송을 통한 로컬 통합 검증이다. [게임 규칙](../../specifications/game-rules.md), [테이블 정의](../../specifications/table-definition.md), [Simulator 연동 계획](../requested/simulator-game-engine-integration.md)을 참조한다.
 - [ ] 실물 BLE 연결 전에 적용할 프로필의 GATT 연결, 실행 ACK 대기·재시도 기준, 재시작 시 명령 ID 처리 및 방문 코드 매핑을 확인한다. 보호 연결을 사용할 때는 신뢰 장치 등록과 인증도 확인한다. [Arduino 펌웨어 계획](../progress/arduino-device-firmware.md) · [BLE 계약](../../specifications/ble-protocol.md)
 - [ ] LLM 요청·응답 스키마와 인자 허용값, 실패·타임아웃 정책을 확정한다. [YOLO 구현](../../../jetson/yolo/README.md)의 음식 인식 결과를 사용하며 [LLM 명세](../../specifications/llm-interface.md)는 담당자와 협의한다.
-- [ ] Web 명령 접수 작업자와 영속 큐 복구 계약을 확정한다. [REST](../../specifications/restful-api.md), [Web 내부 조회](../../specifications/jetson-web-data.md), [MQTT](../../specifications/mqtt-protocol.md), [보안](../../guidelines/security.md) 명세를 따른다.
+- [ ] [웹 명령 접수](web-command-intake.md)와 합의한 [내부 계약](../../specifications/jetson-web-data.md)에 따라 런타임에서 접수 서버를 기동하고 기존 세션에서 대기열 복구와 단일 실행을 검증한다. [REST](../../specifications/restful-api.md), [MQTT](../../specifications/mqtt-protocol.md), [보안](../../guidelines/security.md) 명세를 따른다.
 
 ## 검증 및 완료 기준
 

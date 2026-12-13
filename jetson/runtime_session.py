@@ -2,6 +2,7 @@
 
 import asyncio
 import sqlite3
+import threading
 from time import monotonic, monotonic_ns
 from uuid import uuid4
 from collections.abc import Awaitable, Callable, Mapping
@@ -19,13 +20,46 @@ Payload = Mapping[str, int | str | bool | float | list[str]]
 Publish = Callable[[str, Payload], None]
 Log = Callable[..., None]
 Outcome = Literal["success", "failed", "unknown"]
+PENDING = "pending"  # 큐 신호: DB에 접수된 웹 요청이 있다 (요청 자체는 DB가 보관)
+EXPIRED_TEXT = "기기와 연결되지 않아 요청을 처리하지 못했습니다."
+
+
+class PendingBell:
+    """웹 접수 스레드(command_processor)에서 현재 BLE 세션에 'pending 요청 있음'을 알린다.
+
+    세션이 없으면(장치 미연결) 아무것도 하지 않는다. 다음 연결이 시작될 때 DB의 pending을 다시 확인한다.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._session: "GameSession | None" = None
+
+    def attach(self, loop: asyncio.AbstractEventLoop, session: "GameSession") -> None:
+        with self._lock:
+            self._loop, self._session = loop, session
+
+    def detach(self, session: "GameSession") -> None:
+        with self._lock:
+            if self._session is session:
+                self._loop, self._session = None, None
+
+    def ring(self, event_id: str | None = None) -> bool:
+        """command_processor의 notify(event_id) 콜백으로 그대로 쓴다. 알림만 예약하고 실행은 세션이 한다."""
+        with self._lock:
+            loop, session = self._loop, self._session
+        if loop is None or session is None or loop.is_closed():
+            return False
+        loop.call_soon_threadsafe(session.notify_pending)
+        return True
 
 
 class GameSession:
     def __init__(self, store: RuntimeStore, ids: CommandIds, places: dict[int, str],
                  ack_timeout: float, publish: Publish, log: Log,
                  detect: Callable[[], Awaitable[VisionResult | None]] | None = None,
-                 ai=None, ai_extra_events: bool = False, env_cooldown: float = 60.0) -> None:
+                 ai=None, ai_extra_events: bool = False, env_cooldown: float = 60.0,
+                 env_max_age: float | None = None, pending_ttl: float = 0.0) -> None:
         self._store: RuntimeStore = store
         self._ids: CommandIds = ids
         self._places: dict[int, str] = places
@@ -34,7 +68,7 @@ class GameSession:
         self._publish: Publish = publish
         self._log: Log = log
         self._detect: Callable[[], Awaitable[VisionResult | None]] | None = detect
-        self._queue: asyncio.Queue[tuple[EventCode, tuple[int, ...], int] | bytes | None] = asyncio.Queue(64)
+        self._queue: asyncio.Queue[tuple[EventCode, tuple[int, ...], int] | bytes | str | None] = asyncio.Queue(64)
         self._sequence: int | None = None
         self._waiting: tuple[int, asyncio.Future[int | None]] | None = None
         self._walk_pending = False
@@ -51,7 +85,31 @@ class GameSession:
         self.closed: bool = False
         self.connected: bool = False
         self.environment: dict[str, float] | None = None
+        self.environment_at: float | None = None
+        self._env_max_age = env_max_age
+        self._pending_ttl = pending_ttl
+        self._pending_flag = False
         self.vision: VisionResult | None = None
+
+    def fresh_environment(self) -> dict[str, float] | None:
+        """AI 판단에 쓸 온습도. 마지막 수신이 env_max_age초보다 오래되면 None(입력 없음)으로 본다."""
+        if self.environment is None or self._env_max_age is None:
+            return self.environment
+        if self.environment_at is None or monotonic() - self.environment_at > self._env_max_age:
+            self._log("env_stale", "rejected", "온습도 값이 오래되어 AI 판단에 쓰지 않습니다.",
+                      age=None if self.environment_at is None else round(monotonic() - self.environment_at, 1))
+            return None
+        return self.environment
+
+    def notify_pending(self) -> None:
+        """이벤트 루프 스레드에서 호출. 큐가 가득 차도 BLE 세션을 끊지 않고 다음 이벤트 뒤에 처리한다."""
+        if self.closed or self._pending_flag:
+            return
+        self._pending_flag = True
+        try:
+            self._queue.put_nowait(PENDING)
+        except asyncio.QueueFull:
+            pass
 
     def update_status(self) -> None:
         write_runtime_status(self._store.directory / STATUS_FILE, True, self.connected and not self.closed,
@@ -77,6 +135,7 @@ class GameSession:
         self.walking = False
         self._display = None
         self.environment = None
+        self.environment_at = None
         self.vision = None
         if self._waiting and not self._waiting[1].done():
             self._waiting[1].set_result(None)
@@ -177,15 +236,36 @@ class GameSession:
         self._publish("boodi/chat/out", {"event_id": event_id, "text": text})
 
     async def _ai_event(self, write, event: str, sequence: int | str, **data) -> None:
+        """게임기 이벤트(먹이·흔들기·환경·산책)를 새 이벤트로 기록하고 AI 경로로 실행한다."""
+        if self.closed or self._ai is None:
+            return
+        event_id = f"nano-{self._session_id}-{event}-{sequence}-{uuid4().hex}"
+        await self._ai_run(write, event_id, self._ai.run_event, event_id, event,
+                           environment=self.fresh_environment(), walking=self._walk_pending, **data)
+
+    async def _drain_pending(self, write) -> None:
+        """DB에 접수된 웹 요청을 접수 순서대로 이 BLE 세션에서 한 건씩 실행한다."""
+        self._pending_flag = False
+        if self.closed or self._ai is None:
+            return
+        expired = await asyncio.to_thread(self._ai.expire_pending, self._pending_ttl) if self._pending_ttl > 0 else []
+        for event_id, request_id in expired:
+            self._log("web_request_expired", "rejected", "오래된 웹 요청을 실행하지 않고 닫았습니다.", event_id=event_id)
+            self._publish("boodi/chat/out", {"event_id": event_id, "request_id": request_id,
+                                             "execution_status": "failed", "text": EXPIRED_TEXT})
+        for event_id in await asyncio.to_thread(self._ai.pending_events):
+            if self.closed:
+                return
+            await self._ai_run(write, event_id, self._ai.run_pending_event, event_id,
+                               environment=self.fresh_environment(), walking=self._walk_pending)
+
+    async def _ai_run(self, write, event_id: str, run, *args, **kwargs) -> None:
         """동기 AI/SQLite를 워커에서, BLE Write·ACK는 원래 이벤트 루프에서 처리한다.
 
         run()은 완료까지 다음 게임 이벤트를 꺼내지 않는다. EXEC_ACK는 receive_event에서
         즉시 처리하므로 교착하지 않는다. 종료 시에도 워커가 끝날 때까지 새 세션을 시작하지 않는다.
         """
-        if self.closed or self._ai is None:
-            return
         loop = asyncio.get_running_loop()
-        event_id = f"nano-{self._session_id}-{event}-{sequence}-{uuid4().hex}"
 
         async def command(code, args):
             if self.closed:
@@ -204,19 +284,20 @@ class GameSession:
             loop.call_soon_threadsafe(self._publish, topic, payload)
 
         worker = asyncio.create_task(asyncio.to_thread(
-            self._ai.run_event, event_id, event, send,
-            environment=self.environment, walking=self._walk_pending,
-            publish=publish, is_active=lambda: not self.closed, **data))
+            run, *args, send, publish=publish, is_active=lambda: not self.closed, **kwargs))
         try:
             rec = await asyncio.shield(worker)
         except asyncio.CancelledError:
             self.close()
             await asyncio.gather(worker, return_exceptions=True)
             raise
+        report = rec.get("report") or {}
         self._log("ai_event", "success" if rec.get("db_status") == "success" else "failure",
                   "AI 이벤트 처리 결과", event_id=rec.get("event_id"),
                   validation_status=rec.get("validation_status"), execution_status=rec.get("db_status"),
-                  expected_rule=rec.get("expected_rule"), latency_ms=rec.get("latency_ms"))
+                  expected_rule=rec.get("expected_rule"), latency_ms=rec.get("latency_ms"),
+                  duplicate=rec.get("duplicate", False), report_source=report.get("source"),
+                  report_latency_ms=report.get("latency_ms"))
 
     async def _feed(self, write: Callable[[bytes], Awaitable[None]], pet: Pet, sequence: int) -> None:
         self.vision = None
@@ -250,6 +331,7 @@ class GameSession:
         if code == EventCode.ENV:
             environment: dict[str, float] = {"temp": args[0] / 10, "humidity": args[1] / 10}
             self.environment = environment
+            self.environment_at = monotonic()
             self._publish("boodi/sensor/env", environment)
             if self._ai is not None and self._ai_extra_events and not self._walk_pending:
                 from llm import thresholds as T
@@ -262,14 +344,17 @@ class GameSession:
                     self._env_last_ai = monotonic()
                     await self._ai_event(write, "env_change", sequence)
         elif code == EventCode.SHAKE:
+            ai_shake = self._ai is not None and self._ai_extra_events and not self._walk_pending
+            prev: Pet | None = await asyncio.to_thread(self._store.state) if ai_shake else None
             pet: Pet | None = await asyncio.to_thread(self._store.shake)
-            if self._ai is not None and self._ai_extra_events and not self._walk_pending:
-                # 기존 흔들기 보상(+5, 깨어 있을 때만)은 엔진이 소유한다.
+            if ai_shake:
+                # 기존 흔들기 보상(+5, 깨어 있을 때만)은 엔진이 소유한다. 보고에는 보상 전후 값을 전달한다.
                 if pet is not None:
                     self._publish("boodi/pet/state", pet.mqtt_state())
                     if not await self._sync(write, pet):
                         return
-                await self._ai_event(write, "shake", sequence)
+                extra = {"shake_happiness": [prev.happiness, pet.happiness]} if prev and pet else None
+                await self._ai_event(write, "shake", sequence, report_extra=extra)
             elif pet is not None:
                 self._publish("boodi/pet/state", pet.mqtt_state())
                 try:
@@ -339,15 +424,22 @@ class GameSession:
             return
         self.connected = True
         ready()
+        if self._ai is not None:
+            self.notify_pending()  # 연결 전에 접수된 웹 요청 (오래된 것은 만료 처리)
         while not self.closed:
             item = await self._queue.get()
             if self.closed or item is None:
                 break
             try:
-                if isinstance(item, bytes):
+                if item == PENDING:
+                    if self._pending_flag:
+                        await self._drain_pending(write)
+                elif isinstance(item, bytes):
                     await self._settle(write, item)
                 else:
                     await self._event(write, *item)
+                if self._pending_flag and not self.closed and self._queue.empty():
+                    await self._drain_pending(write)  # 큐가 가득 차 신호를 못 넣은 경우
             except (ValueError, sqlite3.Error) as error:
                 self._log("game_input_rejected", "rejected", "장치 입력 또는 DB 처리를 완료하지 못했습니다.",
                           error_type=type(error).__name__)

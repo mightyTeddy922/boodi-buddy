@@ -16,7 +16,7 @@ Nano 메뉴(FEED) → GameSession → VisionClient → Jetson 호스트의 visio
 - `JETSON_AI_ENABLED=0`이면 기존 밥 주기 거절 경로가 유지된다. `1`이면 새 경로를 사용한다.
 - 먹이기: 실제 음식, 온습도와 현재 펫 상태를 전달한다. 인식 서비스 장애/프레임 없음은 실패로 기록하고 행동을 실행하지 않는다. 분석한 프레임에서 음식이 없거나 여러 종류가 검출되면 기존 F2/F3 규칙으로 판단한다. 신뢰도는 반올림하지 않는다.
 - 흔들기·환경 변화·산책 복귀: `JETSON_AI_EXTRA_EVENTS=1`일 때만 활성화한다. 기존 흔들기 보상(+5) 및 산책 정산은 엔진에서 그대로 수행하며 AI가 다시 보상하지 않는다. 환경은 첫 센서값에서 반응하지 않고 15°C/30°C/70% 규칙 구간 변화 시 쿨다운(기본 60초)으로 호출한다. 산책 복귀는 정산과 WALK_ACK/STATE 성공 후에만 호출한다. 이미 정산한 산책은 재호출하지 않는다.
-- 정기 점검(tick), 웹 자연어 명령 큐 소비 및 UI 503 해제는 이번 범위에 없다. 기존 수동 재우기/깨우기/캐릭터 선택/상태 보기 흐름은 보존한다.
+- 웹 자연어 명령: `JETSON_AI_ENABLED=1`이면 런타임이 웹 명령 접수 서버(`command-intake:8100`)를 함께 띄운다. 웹 요청은 `pending`으로 접수(202)되고, 현재 BLE 세션이 `pending` 요청을 한 건씩 선점(`processing`)해 기존 단일 BLE 실행 경로로 처리한다. 같은 `request_id`는 한 번만 실행된다. AI가 꺼져 있으면 접수 서버가 없으므로 웹은 기존처럼 503을 받는다. 정기 점검(tick)은 이번 범위에 없다. 기존 수동 재우기/깨우기/캐릭터 선택/상태 보기 흐름은 보존한다.
 - BLE 실행은 기존 단일 이벤트 큐에서 순차 진행한다. LLM/SQLite는 별도 워커에서 실행해도 ACK 수신은 기존 asyncio 루프에서 처리한다. 연결 종료 후 도착한 모델 응답은 실행하지 않는다. 물리 실행의 재시작 경계 중복 방지에는 기존 BLE 프로토콜의 한계가 남는다.
 - 먹기 ACTION 성공 ACK 후 +20(최대 100)을 한 번 반영한다. STATE ACK 실패 시 확정된 먹기 보상은 취소하지 않고 대사는 숨긴다. 재접속 후 DB의 STATE를 다시 맞춘다. ACTION ACK 유실이면 포만감 증가 없음, unknown, 자동 재실행 없음.
 - 기존 Nano UI는 수면 중에는 깨우기 메뉴를 표시한다. 수면 중 FEED 신호가 들어오는 경우에 대한 Guard/기상 경로는 가상 테스트했지만, 현재 실물 UI에서 수면 중 FEED를 직접 선택할 수 있다는 뜻은 아니다.
@@ -27,7 +27,7 @@ Nano 메뉴(FEED) → GameSession → VisionClient → Jetson 호스트의 visio
 
 1. `llm/models.json`에 명시된 exp03 Q8_0 GGUF를 `models/qwen3_0.6b_exp03-Q8_0.gguf`에 준비한다. exp01도 복구용으로 보존한다.
 2. 기존 JetPack GPU Python 환경에서 `python3 jetson/yolo/env_check.py`를 실행한다. 기존 YOLO 엔진이 없다면 `python3 jetson/yolo/export_engines.py FP16`으로 우선 생성한다. FP16/INT8 비교 및 최종 선택은 기존 YOLO README를 따른다. 이미 다른 엔진을 실제로 검증했다면 그 파일을 사용한다.
-3. Docker 컨테이너에서 호스트 서비스에 접근할 주소를 확인한다. 아래 명령은 기본 Docker bridge gateway 예시다. Docker의 `host-gateway`가 다른 주소로 지정되어 있다면 실제 주소를 사용한다.
+3. Docker 컨테이너에서 호스트 서비스에 접근할 주소를 확인한다. `172.17.0.1` 같은 값을 고정해서 쓰지 말고 실제 설정을 확인한다. 아래 명령은 기본 Docker bridge gateway를 읽는다. `/etc/docker/daemon.json`의 `host-gateway-ip` 등으로 `host-gateway`가 다른 주소로 지정되어 있다면 그 주소를 사용한다. 런타임 시작 후 컨테이너 안에서 `getent hosts host.docker.internal` 결과가 아래 `AI_HOST_IP`와 같은지 확인한다.
 
 ```bash
 cd ~/boodi-buddy
@@ -39,8 +39,12 @@ LLM과 Vision은 인증 없는 내부 개발 서비스다. 외부망에 공개�
 
 ### 터미널 A — llama-server
 
+llama.cpp를 이전 실행 가이드대로 `~/llama.cpp-b13209/`에 빌드했다면 그 빌드를 그대로 쓴다. 다시 빌드할 필요는 없다. `~/llama.cpp/`에 빌드한 경우에는 아래 첫 줄의 경로만 바꾼다.
+
 ```bash
-~/llama.cpp/build/bin/llama-server \
+LLAMA_SERVER=~/llama.cpp-b13209/build/bin/llama-server   # ~/llama.cpp에 빌드했다면 ~/llama.cpp/build/bin/llama-server
+"$LLAMA_SERVER" --version
+"$LLAMA_SERVER" \
   -m ~/boodi-buddy/models/qwen3_0.6b_exp03-Q8_0.gguf \
   --alias boodi-exp03 --jinja -c 4096 --host "$AI_HOST_IP" --port 8081 \
   -ngl 99 --chat-template-kwargs '{"enable_thinking": false}'
@@ -82,7 +86,18 @@ JETSON_LLM_TIMEOUT_SECONDS=30
 JETSON_VISION_HOST=host.docker.internal
 JETSON_VISION_PORT=8080
 JETSON_VISION_BUDGET_SECONDS=3
+JETSON_GUARD_MODE=validate
+JETSON_AI_REPORT=0
+JETSON_LLM_REPORT_TIMEOUT_SECONDS=8
+JETSON_ENV_MAX_AGE_SECONDS=15
+JETSON_PENDING_TTL_SECONDS=0
 ```
+
+- `JETSON_GUARD_MODE=validate`: 실행 가능한 Qwen3 판단은 규칙 정답과 달라도 유지하고, 실행할 수 없는 호출(형식·허용 함수, 인식 음식과 다른 feed, 미검출·복수·저신뢰, 배부름·비선호·더위 먹기, 수면 중 반응, 상태 모순)만 막는다. `strict`는 기존 규칙 보정 방식이며 92.7% 시스템 평가는 strict 결과다. 시연 중 문제가 있으면 `strict`로 바꾸고 재시작한다.
+- `JETSON_AI_REPORT=0`(시연 기본, 방법 B): 실행이 ACK로 확인되고 DB에 반영된 경우에만 1회차 캐릭터 대사를 보내고, 실제 행동과 DB 확정 상태를 Python이 붙인다(예: `좋아하는 바나나다! 냠냠 부기~ (먹기 완료 · 포만감 30→50)`). 재우기·깨우기·감정 반응·흔들기 보상·환경 수치·산책 정산도 같은 방식이다. 실패·ACK 유실은 시스템 문구(웹 요청) 또는 대사 없음(게임기 이벤트)으로 처리하고, 부분 실행은 `ai_result.confirmed_note`와 웹 시스템 문구에 확인된 결과만 남긴다. LLM 추가 호출은 없다. `1`은 실험용 2회차 호출(13주차 흐름: assistant tool_calls + role: tool 결과 → 보고)이며, [비교 실험](../llm/results/report_variants/README.md)에서 함수 재호출·대사 품질 저하·실패를 성공으로 보고하는 문제가 있어 시연에 쓰지 않는다.
+- `JETSON_ENV_MAX_AGE_SECONDS`: 마지막 DHT11 수신 뒤 이 시간이 지나면 온습도를 AI 입력에서 뺀다(먹기 판단은 입력 오류로 실행되지 않음, 로그 `env_stale`). 재연결 직후 첫 ENV 전에도 같다. `0`이면 검사하지 않는다.
+- `JETSON_PENDING_TTL_SECONDS`: 기본 0이면 pending 웹 요청은 재연결·재시작 뒤에도 실행한다(명세). 양수면 그 시간보다 오래 기다린 요청은 실행하지 않고 `failed`로 닫는다. 런타임 시작 시 이전 실행에서 `processing`으로 남은 행은 `unknown`으로 닫고 다시 실행하지 않는다.
+- AI가 켜져 있으면 런타임이 웹 명령 접수 서버(`command-intake:8100`, 전용 내부망)를 함께 띄운다. 로그 `command_intake`에서 기동 여부를 확인한다.
 
 `JETSON_LLM_VERSION`은 런타임에만 적용되는 선택이다. 저장소 공통 `models.json`의 active는 exp01로 보존했다. 모델 alias/파일명은 선택 버전과 반드시 일치해야 한다. Vision 서비스의 timeout과 `JETSON_VISION_BUDGET_SECONDS`를 일치시키고, 필요한 경우 현장 실측을 바탕으로 둘을 함께 늘린다. HTTP 연결에는 1초 여유가 있다.
 
@@ -108,7 +123,9 @@ docker compose --env-file jetson/.env -f jetson/compose.runtime.yaml \
 | 깨어 있는 상상부기, 포만감 30, 실제 DHT11 정상, 바나나 | 정상 인식/Guard 결과 → 먹기 ACTION 및 ACK → 포만감 50, 화면과 DB/MQTT 일치 |
 | 싫어하는 음식/배부름/더위 | 규칙상 거절 시 포만감 불변. 펌웨어에 맞는 거절 동작과 웹 이력, LED·소리 확인 |
 | 음식 없음/여러 종류/낮은 신뢰도 | 먹기 ACTION 없음, 포만감 불변 |
-| Vision 또는 LLM 서버 연결 장애 | Vision 장애 또는 모델 확인 실패는 먹기 실행 차단. 모델 확인 이후 LLM 요청 실패는 기존 Guard의 규칙 기반 대체 처리 가능(`fallback` 기록 확인) |
+| Vision 또는 LLM 서버 연결 장애 | Vision 장애 또는 모델 확인 실패는 먹기 실행 차단. 모델 확인 이후 LLM 요청 실패는 validate 모드에서 아무것도 실행하지 않고 `failed`(`llm_failed`), strict 모드에서는 규칙 기반 대체 처리(`fallback` 기록 확인) |
+| 배고픈 펫인데 모델이 거절 | validate 모드에서는 정상 판단으로 유지(`rule_mismatch_allowed`). 시연 기준 시험이 먹기여야 하면 strict로 실행 |
+| 웹 “재워줘” 재전송 | 같은 request_id는 한 번만 실행, 보고 문장과 `GET /api/chat/<id>` 일치 |
 | 실행 실패/ACK 유실 | 성공 대사 없음, 먹기 보상 중복 없음, 재연결 상태 확인 |
 | 환경/흔들기/산책 | 기본 먹이기 검증 완료 후 `JETSON_AI_EXTRA_EVENTS=1` 및 런타임 재시작. 기존 보상/정산 중복 없는지 확인 |
 

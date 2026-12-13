@@ -726,7 +726,8 @@ class Dashboard {
       const result = await request("/api/chat", {
         method: "POST", body: { request_id: id, text }, csrf: this.#csrf, signal,
       });
-      if (signal.aborted) return;
+      // 빠른 MQTT 결과 조회가 접수 응답보다 먼저 끝날 수 있다.
+      if (signal.aborted || this.#activeRequest !== id) return;
       if (result.status !== 202 || result.data?.request_id !== id) {
         throw new ApiError(200, "invalid_response");
       }
@@ -734,7 +735,7 @@ class Dashboard {
       display("chat-status", "요청을 접수했습니다. 처리 중입니다.");
       element("check-chat").hidden = false;
     } catch (error) {
-      if (signal.aborted) return;
+      if (signal.aborted || this.#activeRequest !== id) return;
       if (error.status === 401) return this.#session("세션이 만료되었습니다.", true);
       if (error.status === 503) {
         this.#finishChat("지금은 대화하기 어려워요. 잠시 후 다시 시도해 주세요.");

@@ -1,141 +1,163 @@
-"""실물/GPU 없는 명령 처리기 검사. 기존 가상 Arduino 코덱·MockRuntime(Guard)·개발 DB 사용."""
+"""실물·모델 없이 웹 명령 접수의 트랜잭션과 알림 경계를 검증한다."""
+
 import json
 import sqlite3
-import sys
-import tempfile
-import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
-from http.client import HTTPConnection
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Barrier
+from unittest.mock import Mock, patch
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "simulator"))
-from ble_codec import CommandCode, EventCode, parse_event
-from arduino.device import VirtualArduino
-from jetson.peer import VirtualJetson
+from jetson import game_data
 from jetson.ai_bridge import AIEventBridge
-from jetson.command_processor import CommandProcessor, FakeTransport, make_server
-from llm.guard import Guard
+from jetson.command_processor import CommandProcessor
+
+SQL = Path(__file__).resolve().parents[2] / "docs/specifications"
 
 
-class MockRuntime:
-    """정확도 시험이 아님: Guard를 통해 명령 처리 경로만 확인한다."""
-    version = "exp01"
-
-    def __init__(self, calls=None, text="", error=None):
-        self.guard = Guard(self.version)
-        self.calls = calls or []
-        self.text = text
-        self.error = error
-        self.count = 0
-
-    def ask(self, situation):
-        self.count += 1
-        return self.guard.check(situation, self.calls, self.text, llm_error=self.error)
+def initialize(path: Path, seed: str) -> None:
+    with closing(sqlite3.connect(path)) as db:
+        for name in ("ddl.sql", seed):
+            db.executescript((SQL / name).read_text(encoding="utf-8"))
 
 
 class CommandProcessorTests(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        self.path = Path(self.tmp.name) / "test.db"
-        with closing(sqlite3.connect(self.path)) as db:
-            for name in ("ddl.sql", "seed-dev.sql"):
-                db.executescript((ROOT / "docs/specifications" / name).read_text(encoding="utf-8"))
-        self.arduino = VirtualArduino(frozenset({1}))
-        self.arduino.connected = True
-        self.peer = VirtualJetson(frozenset({1}))
-        self.published = []
-        self.runtime = MockRuntime(calls=[{"name": "get_status", "arguments": {}}])
-        self.bridge = AIEventBridge(self.path, self.runtime, allow_degraded=True)
-        self.processor = CommandProcessor(self.bridge, self.send, self.publish)
+    def setUp(self) -> None:
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = Path(directory.name) / "test.db"
+        initialize(self.path, "seed-dev.sql")
+        self.notified: list[str] = []
+        self.processor = CommandProcessor(self.path, self.notified.append)
 
-    def send(self, code, args):
-        packet = self.peer.command(CommandCode(int(code)), args)
-        execution = self.arduino.receive(packet)
-        if execution.packet is None:
-            return "unknown"
-        _, kind, ack = parse_event(execution.packet)
-        self.assertEqual(kind, EventCode.EXEC_ACK)
-        return "success" if ack[1] == 0 else "failed"
-
-    def publish(self, topic, payload):
-        self.published.append((topic, payload))
-
-    def row(self, request_id):
-        with closing(sqlite3.connect(self.path)) as db:
+    def execute(self, sql: str, parameters: tuple = ()) -> list[sqlite3.Row]:
+        with closing(sqlite3.connect(self.path)) as db, db:
             db.row_factory = sqlite3.Row
-            found = db.execute("SELECT * FROM game_events WHERE request_id=?", (request_id,)).fetchone()
-            return dict(found) if found is not None else None
+            return db.execute(sql, parameters).fetchall()
 
-    def test_status_command_accepted(self):
-        status, body = self.processor.submit("req-1", "기분 어때?")
-        self.assertEqual(status, 202)
-        self.assertEqual(body["request_id"], "req-1")
-        self.assertEqual(body["execution_status"], "success")
-        row = self.row("req-1")
-        self.assertEqual(row["function_name"], "get_status")
-        self.assertEqual(row["execution_status"], "success")
-        self.assertEqual(self.runtime.count, 1)
+    def test_notification_observes_committed_row_in_both_environments(self) -> None:
+        for seed in ("seed-dev.sql", "seed-prod.sql"):
+            path = self.path.with_name(seed + ".db")
+            initialize(path, seed)
+            observed: list[sqlite3.Row] = []
 
-    def test_duplicate_request_id_blocked(self):
-        self.processor.submit("dup", "기분 어때?")
-        status, body = self.processor.submit("dup", "또 물어봄")
-        self.assertEqual(status, 202)
-        self.assertEqual(body["request_id"], "dup")
-        self.assertEqual(self.runtime.count, 1)  # 두 번째는 재실행하지 않는다
+            def notify(event_id: str) -> None:
+                with closing(sqlite3.connect(path)) as db:
+                    db.row_factory = sqlite3.Row
+                    observed.extend(db.execute(
+                        """SELECT e.* FROM game_events AS e JOIN active_pet AS a ON a.pet_id = e.pet_id
+                           WHERE e.event_id = ? AND a.selection_id = 1;""", (event_id,),
+                    ))
 
-    def test_invalid_input_rejected(self):
-        self.assertEqual(self.processor.submit("bad id!", "안녕")[0], 400)
-        self.assertEqual(self.processor.submit("ok", "   ")[0], 400)
-        self.assertEqual(self.processor.submit("ok", "x" * 501)[0], 400)
-        self.assertEqual(self.processor.submit(123, "안녕")[0], 400)
-        self.assertEqual(self.runtime.count, 0)
+            processor = CommandProcessor(path, notify)
+            self.assertEqual(processor.submit("req_1", "  재워줘\n"), (202, {"request_id": "req_1"}))
+            self.assertEqual(len(observed), 1)
+            row = observed[0]
+            self.assertEqual(row["request_id"], "req_1")
+            self.assertEqual(row["event_type"], "user_command")
+            self.assertEqual(json.loads(row["input_json"]), {"text": "재워줘"})
+            self.assertEqual(row["execution_status"], "pending")
+            self.assertIsNone(row["report_text"])
+            self.assertIsNone(row["function_name"])
 
-    def test_server_error_reports_failure(self):
-        self.runtime.error = "timeout"
-        status, body = self.processor.submit("err-1", "놀자")
-        self.assertEqual(status, 202)
-        self.assertEqual(body["execution_status"], "failed")
-        row = self.row("err-1")
-        self.assertEqual(row["execution_status"], "failed")
-        self.assertIsNotNone(row["report_text"])  # 실패여도 시스템 보고 문장은 남긴다
-        chat = [p for t, p in self.published if t == "boodi/chat/out"]
-        self.assertTrue(chat)
-        self.assertEqual(chat[-1]["request_id"], "err-1")
-        self.assertEqual(chat[-1]["execution_status"], "failed")
+    def test_invalid_inputs(self) -> None:
+        for identifier, text in (("bad id", "안녕"), ("가", "안녕"), (123, "안녕"), ("a" * 65, "안녕"),
+                                 ("ok", "\ud800"), ("ok", " \n"), ("ok", "가" * 501), ("ok", [])):
+            self.assertEqual(self.processor.submit(identifier, text)[0], 400)
+        self.assertFalse(self.notified)
+        self.assertEqual(self.processor.submit("x" * 64, "가" * 500)[0], 202)
 
-    def test_fake_transport_success_without_device(self):
-        processor = CommandProcessor(self.bridge, FakeTransport(), self.publish)
-        status, body = processor.submit("fake-1", "기분 어때?")
-        self.assertEqual(status, 202)
-        self.assertEqual(body["execution_status"], "success")
+    def test_duplicate_after_execution_and_conflict(self) -> None:
+        self.processor.submit("req", "기분 어때?")
+        for status in ("pending", "processing", "success", "failed", "unknown"):
+            self.execute("UPDATE game_events SET execution_status = ? WHERE request_id = 'req';", (status,))
+            self.assertEqual(self.processor.submit("req", " 기분 어때? ")[0], 202)
+            self.assertEqual(self.processor.submit("req", "다른 요청")[0], 409)
+        self.execute("UPDATE game_events SET delete_yn = 'Y' WHERE request_id = 'req';")
+        self.assertEqual(self.processor.submit("req", "기분 어때?")[0], 409)
+        self.assertEqual(len(self.notified), 1)
 
-    def test_http_intake_round_trip(self):
-        server = make_server(self.processor, host="127.0.0.1", port=0)
-        thread = threading.Thread(target=server.serve_forever, daemon=True)
-        thread.start()
-        self.addCleanup(server.server_close)
-        self.addCleanup(server.shutdown)
-        host, port = server.server_address
+    def test_existing_bridge_failure_matches_poll_and_is_not_requeued(self) -> None:
+        # 이전 버전이 저장한 최종 행과 발행 인자를 만든다. pending 행에 run_event를 호출하지 않는다.
+        runtime = Mock(version="exp01")
+        runtime.ask.side_effect = RuntimeError("offline")
+        publish, send = Mock(), Mock()
+        bridge = AIEventBridge(self.path, runtime)
+        bridge.run_event("old-event", "user_command", send, user="놀자", request_id="old", publish=publish)
+        with patch.object(game_data, "DATABASE", self.path.as_uri() + "?mode=ro"):
+            code, result = game_data.read_game_data("/chat/old")
+        self.assertEqual(code, 200)
+        self.assertEqual(result["execution_status"], "failed")
+        publish.assert_called_once_with("boodi/chat/out", result)
+        self.assertEqual(self.processor.submit("old", "놀자")[0], 202)
+        runtime.ask.assert_called_once()
+        send.assert_not_called()
+        self.assertFalse(self.notified)
 
-        def post(path, body):
-            connection = HTTPConnection(host, port, timeout=5)
-            try:
-                connection.request("POST", path, body, {"Content-Type": "application/json"})
-                response = connection.getresponse()
-                return response.status, response.read()
-            finally:
-                connection.close()
+    def test_changed_or_missing_active_pet(self) -> None:
+        self.processor.submit("req", "깨워줘")
+        self.execute("UPDATE active_pet SET pet_id = (SELECT MAX(pet_id) FROM pets);")
+        self.assertEqual(self.processor.submit("req", "깨워줘")[0], 409)
+        self.execute("UPDATE active_pet SET delete_yn = 'Y';")
+        self.assertEqual(self.processor.submit("new", "깨워줘")[0], 503)
+        self.assertEqual(len(self.notified), 1)
+        self.assertFalse(self.execute("SELECT 1 FROM game_events WHERE request_id = 'new';"))
 
-        status, data = post("/chat", json.dumps({"request_id": "http-1", "text": "기분 어때?"}))
-        self.assertEqual(status, 202)
-        self.assertEqual(json.loads(data)["request_id"], "http-1")
-        self.assertEqual(post("/chat", "not-json")[0], 400)
-        self.assertEqual(post("/other", json.dumps({"request_id": "x", "text": "y"}))[0], 404)
+    def race(self, identifiers: list[str]) -> list[int]:
+        barrier = Barrier(len(identifiers), timeout=5)
+
+        def submit(identifier: str) -> int:
+            processor = CommandProcessor(self.path, self.notified.append)
+            barrier.wait()
+            return processor.submit(identifier, "안녕")[0]
+
+        with ThreadPoolExecutor(max_workers=len(identifiers)) as pool:
+            return sorted(pool.map(submit, identifiers))
+
+    def test_concurrent_duplicate_notifies_once(self) -> None:
+        self.assertEqual(self.race(["same"] * 6), [202] * 6)
+        self.assertEqual(len(self.notified), 1)
+        self.assertEqual(len(self.execute("SELECT 1 FROM game_events WHERE request_id = 'same';")), 1)
+
+    def test_last_slot_and_duplicate_at_capacity(self) -> None:
+        for index in range(19):
+            self.assertEqual(self.processor.submit(str(index), "안녕")[0], 202)
+        self.assertEqual(self.race(["a", "b"]), [202, 503])
+        self.assertEqual(self.processor.submit("0", "안녕")[0], 202)
+        self.assertEqual(self.processor.submit("0", "새 요청")[0], 409)
+        self.assertEqual(len(self.notified), 20)
+        self.assertEqual(len(self.execute("SELECT 1 FROM game_events WHERE execution_status = 'pending';")), 20)
+        self.execute("UPDATE game_events SET execution_status = 'processing' WHERE request_id = '0';")
+        self.assertEqual(self.processor.submit("extra", "안녕")[0], 202)
+        self.execute("UPDATE game_events SET delete_yn = 'Y' WHERE request_id = '1';")
+        self.assertEqual(self.processor.submit("extra2", "안녕")[0], 202)
+
+    def test_failed_insert_rolls_back_without_notification(self) -> None:
+        self.execute("""CREATE TRIGGER fail AFTER INSERT ON game_events
+                        BEGIN SELECT RAISE(FAIL, 'test'); END;""")
+        self.assertEqual(self.processor.submit("fail", "안녕")[0], 503)
+        self.assertFalse(self.execute("SELECT 1 FROM game_events WHERE request_id = 'fail';"))
+        missing = self.path.with_name("missing.db")
+        self.assertEqual(CommandProcessor(missing, self.notified.append).submit("fail", "안녕")[0], 503)
+        self.assertFalse(missing.exists())
+        self.assertFalse(self.notified)
+
+    def test_lost_notification_keeps_accepted_id_without_resubmission(self) -> None:
+        notify = Mock(side_effect=RuntimeError("sensitive"))
+        processor = CommandProcessor(self.path, notify)
+        with self.assertLogs("jetson.command_processor", level="INFO") as logs:
+            self.assertEqual(processor.submit("lost", "비공개 입력")[0], 202)
+            self.assertEqual(processor.submit("lost", "비공개 입력")[0], 202)
+        row = self.execute("SELECT * FROM game_events WHERE request_id = 'lost';")[0]
+        self.assertEqual(row["execution_status"], "pending")
+        notify.assert_called_once_with(row["event_id"])
+        for record in logs.records:
+            self.assertEqual(json.loads(record.getMessage())["request_id"], "lost")
+            self.assertNotIn("비공개 입력", record.getMessage())
+            self.assertNotIn("sensitive", record.getMessage())
 
 
 if __name__ == "__main__":
-    unittest.main(verbosity=2)
+    unittest.main()

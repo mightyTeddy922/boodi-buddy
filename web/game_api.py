@@ -131,16 +131,38 @@ def submit_chat() -> tuple[dict, int]:
     request.max_content_length = 8192
     try:
         payload = request.get_json(silent=True)
-    except RequestEntityTooLarge:
+    except (RequestEntityTooLarge, RecursionError):
         return error(400)
-    if not isinstance(payload, dict):
+    if not isinstance(payload, dict) or set(payload) != {"request_id", "text"}:
         return error(400)
     identifier, text = payload.get("request_id"), payload.get("text")
     if not isinstance(identifier, str) or not REQUEST_ID.fullmatch(identifier):
         return error(400)
     if not isinstance(text, str) or not 1 <= len(text.strip()) <= 500:
         return error(400)
-    return error(503)
+    try:
+        body: bytes = json.dumps({"request_id": identifier, "text": text.strip()}, ensure_ascii=False).encode("utf-8")
+    except UnicodeEncodeError:
+        return error(400)
+
+    connection: HTTPConnection = HTTPConnection("command-intake", port=8100, timeout=3)
+    try:
+        connection.request("POST", "/chat", body, {"Content-Type": "application/json"})
+        response = connection.getresponse()
+        if response.status == 409:
+            return {"error": {"code": "request_conflict", "message": "이미 사용된 요청 ID입니다."}}, 409
+        if response.status in {400, 415, 503}:
+            return error(response.status)
+        if response.status != 202 or response.headers.get_content_type() != "application/json":
+            return error(503)
+        data: bytes = response.read(8193)
+        if len(data) > 8192 or json.loads(data) != {"request_id": identifier}:
+            return error(503)
+        return {"request_id": identifier}, 202
+    except (HTTPException, OSError, ValueError, RecursionError):
+        return error(503)
+    finally:
+        connection.close()
 
 
 @game_api.get("/chat/<request_id>")

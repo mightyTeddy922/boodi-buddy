@@ -4,6 +4,9 @@ include:
 services:
   web:
     build: .
+    networks:
+      default:
+      chat:
     user: "${WEB_UID:-10001}:${WEB_GID:-10001}"
     init: true
     restart: unless-stopped
@@ -29,3 +32,7 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+networks:
+  chat:
+    internal: true
