@@ -1,6 +1,8 @@
 # 부디버디 LLM 파트 정리 (담당: 장수정)
 
-Function Calling 모델은 **Qwen3 0.6B + LoRA**로 정했다. 데이터셋 v3 Final(1,500건)로 학습했고, 실험 이름은 `v3_final_exp01`이다.
+현재 배포 모델은 **Qwen3 0.6B exp04 Q8_0**이다. [학습·변환 노트북과 입력 준비](colab/README.md), [Jetson 평가 결과](../jetson/analysis/README.md#exp04)를 참고한다.
+
+초기 Function Calling 모델은 **Qwen3 0.6B + LoRA**로 정했다. 데이터셋 v3 Final(1,500건)로 학습했고, 실험 이름은 `v3_final_exp01`이다.
 
 이 문서는 두 가지를 정리한다.
 1. GitHub에 올릴 파일
@@ -59,10 +61,13 @@ boodi-buddy/
     ├── data_hint/                        ← exp03 데이터 (data에 hint와 exp03 프롬프트만 반영, 정답·대사·분할 동일)
     │   ├── dataset.jsonl  train.jsonl  val.jsonl  test.jsonl
     │   └── hint_report.json              ← 건수·해시
-    ├── colab/                            ← Colab에서 실행이 끝난 노트북 (.ipynb 다운로드)
+    ├── colab/                            ← 학습·평가·변환 소스와 재현 절차
     │   ├── boodi_finetune_qwen3.ipynb
     │   ├── boodi_finetune_functiongemma.ipynb
-    │   └── boodi_finetune_qwen3_hint.ipynb   ← exp03
+    │   ├── boodi_finetune_qwen3_hint.ipynb   ← exp03
+    │   ├── Boodi_Colab.ipynb                ← exp03 캐릭터 반응 확인
+    │   ├── exp04/                           ← 추가 학습, CPU 변환, 보고 입력 예제
+    │   └── README.md                        ← 파일별 용도와 실행 설정
     └── results/                          ← 두 계정 드라이브 boodi_llm/<모델>/v3_final_exp01/ 에서
         ├── qwen3/
         │   ├── summary.json              ← 전체 지표·학습 설정·버전
@@ -78,7 +83,7 @@ boodi-buddy/
 
 **주의**
 - 데이터와 `data_gen/` 코드는 **v3 최종본 폴더**(`BoodiBuddy_dataset_v3_final`)에서 가져온다. 다른 곳에 있는 데이터는 대사를 검수하기 전 버전일 수 있다. 데이터 파일 SHA-256 앞자리는 train `d57f59f4ae1b`, val `541d91a99cf8`, test `87e65c8d7c5b`이다.
-- 노트북은 Colab에서 `파일 → 다운로드 → .ipynb 다운로드`로 받는다. 실행 결과와 직접 고친 셀(메모리 설정 등)이 함께 남는다.
+- 노트북은 Colab에서 `파일 → 다운로드 → .ipynb 다운로드`로 받는다. 직접 고친 셀을 대조하고 실행 출력, 토큰과 세션 정보는 제외한다.
 - exp02 등 다른 실험을 쓰게 되면 `results/`에 그 실험 폴더를 추가하고, 이 문서의 모델 정보를 고친다.
 
 **올리지 않는 것**
