@@ -1,6 +1,6 @@
 <a id="top"></a>
 <p align="center">
-  <a href="https://youtu.be/CbN2s2bzBYE?si=YzBZCbq3NQHqVHr5"><img src="docs/assets/boodi-banner.png" width="100%" alt="Boodi Buddy · 한성대 캠퍼스에서 상찌, 상상부기, 한성냥이와 함께하기 — 시연 영상 재생"></a>
+  <a href="https://www.youtube.com/watch?v=CbN2s2bzBYE"><img src="docs/assets/boodi-banner.png" width="100%" alt="Boodi Buddy · 한성대 캠퍼스에서 상찌, 상상부기, 한성냥이와 함께하기 — 시연 영상 재생"></a>
 </p>
 
 <h1 align="center">부디버디 · Boodi Buddy</h1>
@@ -19,10 +19,18 @@
 </p>
 
 <p align="center">
-  <a href="https://youtu.be/CbN2s2bzBYE?si=YzBZCbq3NQHqVHr5"><strong>▶ 시연 영상</strong></a>　·　
+  <a href="#demo"><strong>▶ 시연 영상</strong></a>　·　
   <a href="docs/BoodiBuddy_12조.pdf"><strong>발표 PDF</strong></a>　·　
   <a href="docs/BoodiBuddy_12조.pptx"><strong>발표 PPTX</strong></a>　·　
   <a href="jetson/analysis/README.md"><strong>실험 결과</strong></a>
+</p>
+
+<a id="demo"></a>
+
+https://github.com/user-attachments/assets/a33357ae-727b-42ba-8597-ffd86d0f94f6
+
+<p align="center">
+  <strong>부디버디 시연 영상</strong>　·　1분 02초　·　<a href="https://www.youtube.com/watch?v=CbN2s2bzBYE">YouTube에서 원본 보기 ↗</a>
 </p>
 
 <p align="center">
@@ -514,5 +522,5 @@ cat "$P/exp04-test.csv"
 | 박종하 | 게임 로직, 웹 명령 처리, BLE 규격, 납땜, 2차 모델 학습, 발표 자료 공동 제작 | 20% |
 | 왕혜영 | 회로·상세 설계, Nano·GPS 구현, 웹·DB 연동, Jetson 성능 분석, 시연, 발표 자료 공동 제작 | 40% |
 
-<p align="center"><a href="#top">맨 위로</a>　·　<a href="https://youtu.be/CbN2s2bzBYE?si=YzBZCbq3NQHqVHr5">시연 영상 보기</a></p>
+<p align="center"><a href="#top">맨 위로</a>　·　<a href="https://www.youtube.com/watch?v=CbN2s2bzBYE">시연 영상 보기</a></p>
 
