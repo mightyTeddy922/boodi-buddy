@@ -86,7 +86,7 @@ PYTHONPATH="$PWD:$PWD/arduino" dbus-run-session -- sh -c \
 
 ## 팀 전용망에서 Raspberry Pi MQTT 사용
 
-[실물 Nano 실행 준비](../arduino/nano-game/README.md)를 마친 뒤 Pi에서 [시연용 Mosquitto 설정](../raspberry-pi/demo/mos.conf)을 사용한다. Jetson과 브라우저를 같은 팀 전용망에 연결한다. Jetson은 `192.168.137.201:1883`으로 발행하고 브라우저는 `ws://192.168.137.201:9001/mqtt`로 구독한다.
+[실물 Nano 실행 준비](../arduino/nano-game/README.md)를 마친 뒤 Pi에서 [시연용 Mosquitto 설정](../raspberry-pi/demo/mos.conf)을 사용한다. Jetson과 브라우저를 같은 팀 전용망에 연결한다. Jetson은 Pi의 MQTT 브로커에 포트 `1883`으로 상태를 발행하고 브라우저는 WebSocket 포트 `9001`의 `/mqtt` 경로로 구독한다.
 
 ```bash
 # 저장소 루트에서 기존 실행을 전환할 때 먼저 정지한다.
@@ -95,6 +95,6 @@ PYTHONPATH="$PWD:$PWD/arduino" dbus-run-session -- sh -c \
 ./jetson/nano.sh status
 ```
 
-기본 주소는 [jetson/.env.example](.env.example)의 `JETSON_MQTT_HOST=192.168.137.201`이다. 기존 `jetson/.env`에 빈 값이 있으면 위 주소로 채운다. Pi IP가 바뀌면 이 항목만 변경한다. 재시작 후 열려 있던 대시보드는 브라우저에서 새로고침한다.
+[설정 예시](.env.example)를 참고해 `jetson/.env`의 `JETSON_MQTT_HOST`에 Jetson과 브라우저에서 모두 접근할 수 있는 Pi의 호스트 이름을 지정한다. 브로커가 바뀌면 이 항목을 수정하고 서비스를 재시작한 뒤 대시보드를 새로고침한다.
 
 이 모드에서는 웹 로그인 후 Pi에 익명으로 접속한다. 팀 전용망에서만 사용하고 두 포트를 외부에 노출하지 않는다. 계정 파일은 그대로 유지한다. 로컬로 돌아갈 때는 `./jetson/nano.sh stop` 후 `./jetson/nano.sh start`를 실행한다. 운영 브로커에는 계정 인증 구성을 사용한다.
