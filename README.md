@@ -55,7 +55,10 @@ https://github.com/user-attachments/assets/a33357ae-727b-42ba-8597-ffd86d0f94f6
   <br><sub>시스템 아키텍처 · 발표 자료 3쪽 · 그림을 누르면 원본을 볼 수 있습니다.</sub>
 </p>
 
-**Jetson Orin Nano Super**에서 YOLO26n과 Qwen3를 모두 실행합니다. 인터넷을 끊어도 로컬 추론이 가능하며, 웹 알림에는 Raspberry Pi와 연결된 내부망을 사용합니다.
+**Jetson Orin Nano Super · JetPack 6.2 (L4T 36.4.3)**에서 두 모델을 실행합니다. 외부 인터넷 연결 없이 추론할 수 있으며, 웹 알림은 Raspberry Pi와 연결된 내부망을 사용합니다.
+
+- **딥러닝 전문가 모델 · YOLO26n**은 웹캠 영상에서 음식의 종류와 신뢰도를 구해 게임 런타임에 전달합니다.
+- **LLM 오케스트레이터 · Qwen3 0.6B**는 사용자 명령, 음식 인식 결과, 센서값과 캐릭터 상태를 종합해 함수를 선택합니다. 장치의 실행 결과를 받으면 처리 결과와 이유를 설명합니다.
 
 | 단계 | 처리 과정 | 확인할 결과 |
 | --- | --- | --- |
@@ -269,7 +272,26 @@ cmake --build ~/llama.cpp-b13209/build --target llama-server -j 2
 ~/llama.cpp-b13209/build/bin/llama-server --version
 ```
 
-`cuda: True`와 Bluetooth의 `Powered: yes`를 확인합니다. [3절](#vision)과 [4절](#weights)에서 모델을 준비한 뒤 다음 단계를 진행합니다.
+`cuda: True`와 Bluetooth의 `Powered: yes`를 확인합니다. 정밀도 비교 실험에는 `/usr/src/tensorrt/bin/trtexec`도 필요합니다.
+
+### 모델 파일 배치와 llama-server 실행 옵션
+
+[3절에서 엔진을 빌드](#vision)하고 [4절에서 GGUF를 전송](#weights)합니다. 아래 경로는 저장소 루트 `~/boodi-buddy` 기준입니다.
+
+| 파일 | 배치 경로 | 용도 |
+| --- | --- | --- |
+| Qwen3 0.6B · exp04 | `models/boodi-exp04-epoch4-Q8_0.gguf` | 함수 선택과 실행 결과 보고 |
+| YOLO26n · FP16 | `jetson/yolo/work/yolo26n_fp16.engine` | 최초 설치 시 음식 인식 |
+| YOLO26n · 선정 엔진 | `jetson/yolo/work/yolo26n_selected.engine` | [정밀도 비교](#measure) 후 설치한 경우 우선 사용 |
+
+[자동 기동 코드](jetson/ai_services.py)는 `~/llama.cpp-b13209/build/bin/llama-server`를 아래 설정으로 실행합니다. 직접 기동할 때는 [6절의 터미널별 명령](#manual)에서 같은 옵션을 확인할 수 있습니다.
+
+| 실행 옵션 | 설정 의미 |
+| --- | --- |
+| `-m models/boodi-exp04-epoch4-Q8_0.gguf` · `--alias boodi-exp04` | 불러올 가중치와 게임이 확인할 모델 이름 |
+| `-c 4096` · `-ngl 99` | 문맥 길이 4,096토큰, GPU에 올릴 레이어 수의 상한 99 |
+| `--jinja` · `--chat-template-kwargs '{"enable_thinking":false}'` | Jinja 채팅 템플릿 사용, Qwen3의 생각 모드 비활성화 |
+| `--host` · `--port 8081` | 자동 기동은 로컬 서버를 Docker 브리지에 연결하고, 수동 기동은 브리지 주소에 직접 바인딩 |
 
 <details>
 <summary><strong>최초 1회</strong> · Nano 게임 펌웨어 빌드와 업로드</summary>
@@ -336,6 +358,10 @@ JETSON_AI_REPORT=1
 
 ## 6. 실행 방법
 
+**실행 순서**　Pi의 MQTT 브로커 → Jetson의 llama-server → YOLO26n Vision 서버 → 웹 대시보드 → 게임 런타임
+
+처음 실행한다면 [5절](#install)의 펌웨어 업로드, DB 초기화와 웹 계정 설정을 먼저 마칩니다. 아래 ②의 `play 2`가 Jetson 쪽 서비스를 순서대로 준비합니다.
+
 ### ① Raspberry Pi에서 MQTT 브로커 시작
 
 Pi에도 저장소를 복제하고 루트에서 실행합니다. [시연 설정](raspberry-pi/demo/mos.conf)은 익명 접속을 허용하므로 팀 전용망에서만 사용합니다. 기존 브로커가 같은 포트를 사용 중이면 두 번째 브로커를 띄우지 않습니다.
@@ -360,6 +386,8 @@ source .venv/bin/activate
 ```
 
 **정상 기동 표시** — `LLM 2회 모드`, `Nano BLE 연결됨`, DHT11 온도·습도가 표시되면 웹 대시보드(포트 `5000`)에 로그인합니다. 조이스틱으로 이동하고 D5로 캐릭터와 메뉴를 선택합니다.
+
+<a id="manual"></a>
 
 <details>
 <summary>직접 실행하는 경우 · llama-server 옵션과 Vision 서버 명령</summary>
@@ -407,7 +435,7 @@ curl -fsS "http://$AI_HOST:8080/health"
 
 포만감·행복도·체력은 최대 100입니다. 증가량을 확인할 때는 여유가 있는 캐릭터를 선택합니다.
 
-| 입력과 조건 | 인식 결과 | 기대 함수 또는 처리 | 확인할 동작 |
+| 입력 · 센서 조건과 명령 | 전문가 모델 결과 또는 센서값 | 기대 함수 호출 또는 처리 | 기대 동작 |
 | --- | --- | --- | --- |
 | 깨어 있는 한성냥이, 포만감 50, 23°C에서 사과를 보여 주고 “밥 먹자” | `apple` 단독 확정, 신뢰도 0.5 이상 | `feed("apple")` | 먹기 표정·초록 LED·성공음, ACK 후 포만감 50 → 70 |
 | 같은 조건에서 당근 제시 | `carrot` 확정 | `react("refuse", "red", "fast", "refuse")` | 거절 표정·빨간 LED·경고음, 먹기 보상 없음 |
@@ -440,22 +468,11 @@ sqlite3 -readonly jetson/data/development/sqlite/boodi.db \
 
 </details>
 
-<a id="offline"></a>
+### LLM 튜닝 전후 비교
 
-### 장비 없이 결과 확인
+[4절의 exp03 노트북](#train)에서 7단계와 9단계의 검증 결과를 비교합니다. 모델을 선정한 후 13단계에서 `RUN_TEST = True`로 실행하면 튜닝 전후 모델을 동일한 시험 240건으로 평가합니다. 함수를 호출할 때는 함수명과 인자가 모두 맞아야 완전 일치로 집계합니다. 호출이 필요 없는 상황에서는 함수를 호출하지 않아야 정답입니다.
 
-저장소 루트에서 Python 3.10과 Bash를 사용합니다. `verify`는 원본 분할, 정답, 파일 해시, 규칙 41개의 표본 순서를 검사합니다. 저장된 노트북 측정값으로 튜닝 전후 표를 다시 만듭니다.
-
-```bash
-python3 -m venv .venv-check
-source .venv-check/bin/activate
-python3 -m pip install requests matplotlib
-./jetson/analysis/run.sh verify
-./jetson/analysis/run.sh test
-cat jetson/analysis/results/colab-test.csv
-cat jetson/analysis/exp04-test.csv
-deactivate
-```
+다음 표의 첫 행은 Colab의 `qwen3_exp03` 결과입니다. 나머지 두 행은 Jetson에 배포한 GGUF의 평가 결과입니다.
 
 | 평가 | 결과 | 근거 |
 | --- | --- | --- |
@@ -465,11 +482,39 @@ deactivate
 
 보고 시험은 성공·실패·응답 미확인을 가정한 입력으로 채점했습니다. 실제 게임기의 동작 성공률은 별도로 측정해야 합니다.
 
+<a id="offline"></a>
+
+### 장비 없이 저장된 결과 확인
+
+저장소 루트에서 아래 명령을 실행합니다. `verify`는 데이터 분할, 정답, 파일 해시와 41개 규칙의 표본 순서를 검사하고 [저장된 Colab 기록](jetson/analysis/notebooks.json)으로 비교표를 다시 만듭니다. [팀의 측정 기록](jetson/analysis/results/yolo/20261214-043021-precision-556679/)을 임시 폴더에 복사한 뒤 `vision-compare`로 분석합니다. 원본은 그대로 유지됩니다.
+
+> Linux 환경의 Bash와 Python 3.10을 기준으로 합니다. Windows에서는 WSL의 Linux 파일 시스템에 저장소를 복제하고 LF 줄바꿈을 유지하세요. Windows 기본 줄바꿈이나 파일 잠금 방식에 따라 분할 해시 검사와 엔진 교체 테스트가 실패할 수 있습니다.
+
+```bash
+python3 -m venv .venv-check
+source .venv-check/bin/activate
+python3 -m pip install requests matplotlib
+./jetson/analysis/run.sh verify
+./jetson/analysis/run.sh test
+cat jetson/analysis/results/colab-test.csv
+cat jetson/analysis/exp04-test.csv
+
+BENCH=$(mktemp -d) &&
+  cp -R jetson/analysis/results/yolo/20261214-043021-precision-556679/. "$BENCH/" &&
+  ./jetson/analysis/run.sh vision-compare "$BENCH"
+deactivate
+```
+
+**기대 결과**　`colab-test.csv`의 `qwen3_exp03` 완전 일치 건수는 튜닝 전 76건, 튜닝 후 212건입니다. 정밀도 비교 명령은 `FP16`을 출력합니다.
+
 <a id="measure"></a>
 
-### Jetson 재측정
+### YOLO26n 정밀도별 추론 지연시간 측정
 
-[3절](#vision)의 비교용 엔진 세 개를 만든 뒤 아래 명령을 실행합니다. 평가 사진 210장으로 정확도를 측정하고, 각 구성에서 100회 예열 후 200장씩 3회 처리합니다. 장당 시간에는 사진 읽기와 전후 처리가 포함됩니다.
+[3절](#vision)의 비교용 엔진 세 개를 만든 뒤 Jetson에서 아래 명령을 실행합니다. 평가 사진 210장으로 정확도를 측정하고, 각 구성에서 100회 예열 후 200장씩 3회 처리합니다.
+
+- `yolo --measure`로 PyTorch FP32와 TensorRT FP32·FP16·INT8을 측정합니다. `metrics.csv`에서 `infer_ms_mean`은 평균 추론 시간, `image_ms_mean`은 사진 읽기와 전후 처리까지 포함한 장당 평균 시간입니다.
+- `vision-compare`는 정확도와 장당 지연시간을 비교해 `decision.csv`에 선정 결과를 기록합니다.
 
 ```bash
 cd ~/boodi-buddy
@@ -484,6 +529,8 @@ source .venv/bin/activate
   cat "$RUN/decision.csv"
 )
 ```
+
+**기대 결과**　아래는 팀의 Jetson 측정값입니다. 같은 조건에서 실행해도 보드 부하와 클럭에 따라 지연시간은 달라질 수 있습니다.
 
 | 구성 | mAP50–95 | 평균 추론 | 장당 평균 | 장당 p95 |
 | --- | ---: | ---: | ---: | ---: |
@@ -510,7 +557,7 @@ P="$PWD/reference/exp04"
 cat "$P/exp04-test.csv"
 ```
 
-팀 시험에서는 판단 240건 중 214건이 일치하고 보고 83건 중 77건이 통과했습니다. 측정 시 보드 부하와 클럭에 따라 지연시간이 달라집니다. [세부 조건과 비교 절차](jetson/analysis/README.md#exp04)
+팀 시험에서는 판단 240건 중 214건이 일치하고 보고 83건 중 77건이 통과했습니다. [세부 조건과 비교 절차](jetson/analysis/README.md#exp04)
 
 </details>
 
