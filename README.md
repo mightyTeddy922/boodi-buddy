@@ -42,6 +42,11 @@
 
 ## 1. 시스템 구성
 
+<p align="center">
+  <a href="docs/assets/boodi-architecture.png"><img src="docs/assets/boodi-architecture.png" width="100%" alt="시스템 아키텍처. Jetson은 YOLO26n과 Qwen3로 판단하고 BLE로 Nano를 제어합니다. Nano는 GPS 좌표를 받고, Raspberry Pi는 MQTT로 웹에 상태를 전달합니다."></a>
+  <br><sub>시스템 아키텍처 · 발표 자료 3쪽 · 그림을 누르면 원본을 볼 수 있습니다.</sub>
+</p>
+
 **Jetson Orin Nano Super**에서 YOLO26n과 Qwen3를 모두 실행합니다. 인터넷을 끊어도 로컬 추론이 가능하며, 웹 알림에는 Raspberry Pi와 연결된 내부망을 사용합니다.
 
 | 단계 | 처리 과정 | 확인할 결과 |
@@ -156,16 +161,42 @@ PY
 | 1차 · 함수 선택 | [boodi_finetune_qwen3_hint.ipynb](llm/colab/boodi_finetune_qwen3_hint.ipynb) | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/mightyTeddy922/boodi-buddy/blob/main/llm/colab/boodi_finetune_qwen3_hint.ipynb) |
 | 2차 · 실행 결과 보고 | [Boodi_Exp04_Start.ipynb](llm/colab/exp04/Boodi_Exp04_Start.ipynb) | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/mightyTeddy922/boodi-buddy/blob/main/llm/colab/exp04/Boodi_Exp04_Start.ipynb) |
 
-| 학습 데이터 | 학습 | 검증 | 시험 | 합계 |
-| --- | ---: | ---: | ---: | ---: |
-| [exp03 · 판단 힌트 포함](llm/data_hint/) | 1,013 | 247 | 240 | 1,500 |
-| [exp04 · 판단과 결과 보고](https://drive.google.com/drive/folders/1pYcVYeuWXs8gPBI_CKk6Zzway-sIs1fG) | 3,278 | 772 | 747 | 4,797 |
+### 학습 데이터와 하이퍼파라미터
 
-UTF-8 JSONL 한 줄이 한 학습 예시입니다. `messages`에 상황과 정답 대사·함수 호출을, `tools`에 허용 함수 정의를 담습니다. exp04는 기존 1,500개 상황에 보고 예시 3,297행을 더했습니다. 같은 상황에서 나온 판단과 보고는 같은 집합에 둡니다.
+1차에서는 Qwen3가 상황에 맞는 함수를 선택하도록 학습했습니다. 2차에서는 1차에서 선정한 LoRA 어댑터를 이어서 학습해, 장치의 응답을 보고 실행 결과까지 설명하도록 했습니다.
 
-1. **exp03** — Colab T4에서 1–6단계를 실행합니다. 3단계에서 `llm/data_hint/`의 `train.jsonl`, `val.jsonl`, `test.jsonl`을 올립니다. 7–9단계에서 튜닝 전 평가, LoRA 학습, 튜닝 후 평가를 진행합니다. 10–12단계에서 병합·변환과 서버 검사를 마칩니다. 검증으로 모델을 고른 뒤에만 13단계의 `RUN_TEST = True`로 시험합니다.
-2. **exp04** — 새 실험이면 먼저 고유한 `RUN` 이름을 지정합니다. [학습 데이터 ZIP](https://drive.google.com/file/d/15FjhKjI6ExOeN0W608EdQVoy6_yE_Ax_/view)과 [exp03 어댑터](https://drive.google.com/drive/folders/1oEIrDyjRh3NdIciDf9nrrkwrSWPulxzd)를 사용합니다. 자동 복사가 실패하면 2단계에서 ZIP, `adapter_config.json`, `adapter_model.safetensors`를 선택합니다. 발표 실험은 `A100 = True`, 배치 8, 누적 2, 시드 12, 4에포크입니다. T4 기본 설정은 배치 1, 누적 16입니다.
-3. **검증과 내보내기** — 6단계 검증 후 7단계에서 팀 선정값 `PICK = 4`를 지정하고 최종 시험에만 `FINAL_TEST = True`를 사용합니다. 8단계의 `EXPORT = True`로 Q8_0을 변환하고 출력된 `OUT` 폴더에서 GGUF를 다운로드합니다. [노트북별 안내](llm/colab/README.md) · [CPU 변환 노트북](llm/colab/exp04/Boodi_Exp04_CPU_Export.ipynb)
+| 비교 항목 | 1차 · exp03 | 2차 · exp04 |
+| :--- | :--- | :--- |
+| **데이터 구성** | 이벤트 6종과 규칙 41개에 따른 판단 | 판단과 결과 보고 4종<br>성공, 보정 후 성공, 실패, 응답 미확인 |
+| **전체 예시** | [판단 1,500행](llm/data_hint/) | [판단 1,500행 + 보고 3,297행 = 4,797행](https://drive.google.com/drive/folders/1pYcVYeuWXs8gPBI_CKk6Zzway-sIs1fG) |
+| **학습 / 검증 / 시험** | 1,013 / 247 / 240 | 3,278 / 772 / 747 |
+| **LoRA r / α / 드롭아웃** | 16 / 32 / 0.05 | 16 / 32 / 0.05 |
+| **학습률 / 워밍업 비율** | 2 × 10⁻⁴ / 10% | 5 × 10⁻⁵ / 5% |
+| **배치 크기 × 기울기 누적 횟수** | 2 × 8 = **16** | 8 × 2 = **16** |
+| **에포크 / 업데이트** | 4에포크 / 256회 | 4에포크 / 820회 |
+| **학습률 스케줄러 / 시드** | Cosine / 12 | Cosine / 12 |
+| **학습 환경 / 소요 시간** | **Colab T4** / 5시간 7분 | **Colab A100** / 약 55분 11초 |
+
+> **2차 학습의 GPU 설정**　발표 실험을 재현하려면 A100 런타임에서 `A100 = True`로 설정합니다. 노트북 기본값인 T4(`A100 = False`)에서는 배치 크기 1 × 누적 16회로 동일한 유효 배치 크기 16을 유지합니다.
+
+UTF-8 JSONL 한 줄이 한 학습 예시입니다. `messages`에 상황과 정답 대사·함수 호출을, `tools`에 허용 함수 정의를 담습니다. 같은 상황의 판단과 결과 보고는 학습·검증·시험 중 같은 집합에 둡니다.
+
+### Colab 실행 순서
+
+**1차 · exp03**
+
+1. **1–6단계**에서 환경과 데이터를 확인합니다. 3단계에서 `llm/data_hint/`의 `train.jsonl`, `val.jsonl`, `test.jsonl`을 올립니다.
+2. **7–9단계**에서 튜닝 전 평가, LoRA 학습, 튜닝 후 평가를 차례로 진행합니다.
+3. **10–12단계**에서 가중치를 병합하고 GGUF 변환과 서버 검사를 마칩니다. 검증 결과로 모델을 고른 뒤에만 **13단계**에서 `RUN_TEST = True`로 시험합니다.
+
+**2차 · exp04**
+
+1. **1–2단계**에서 GPU에 맞게 설정하고 새 실험에는 고유한 `RUN` 이름을 지정합니다. [학습 데이터 ZIP](https://drive.google.com/file/d/15FjhKjI6ExOeN0W608EdQVoy6_yE_Ax_/view)과 [exp03 어댑터](https://drive.google.com/drive/folders/1oEIrDyjRh3NdIciDf9nrrkwrSWPulxzd)가 자동으로 복사되지 않으면 ZIP과 `adapter_config.json`, `adapter_model.safetensors`를 직접 선택합니다.
+2. **3–6단계**에서 학습 대상을 확인하고 exp03과 비교한 뒤 에포크별 검증 결과를 확인합니다.
+3. **7단계**에서 검증으로 고른 에포크를 `PICK`에 지정합니다. 팀이 선정한 값은 `PICK = 4`입니다. 최종 시험에만 `FINAL_TEST = True`를 사용합니다.
+4. **8단계**에서 `EXPORT = True`로 Q8_0 변환을 실행하고 `OUT` 폴더에서 GGUF를 다운로드합니다.
+
+[노트북별 안내](llm/colab/README.md) · [CPU 변환 노트북](llm/colab/exp04/Boodi_Exp04_CPU_Export.ipynb)
 
 <a id="weights"></a>
 
@@ -173,7 +204,7 @@ UTF-8 JSONL 한 줄이 한 학습 예시입니다. `messages`에 상황과 정�
 
 [팀 배포본 다운로드 · exp04 Q8_0](https://drive.google.com/file/d/13kqLHAAnl_cTjLOiMjsswjnSemviN-v1/view) · [실험 기록](https://drive.google.com/drive/folders/1oSGqttqwGpyIuTLswz_720H8-tTNRo-x)
 
-Jetson에 저장소를 복제한 뒤, **다운로드한 PC**에서 파일이 있는 폴더를 열고 실행합니다. `USER@HOST`는 Jetson의 SSH 계정과 주소로 바꿉니다.
+Jetson에 저장소를 복제한 뒤, **다운로드한 PC**에서 파일이 있는 폴더를 열고 실행합니다. `USER@HOST`는 Jetson의 SSH 계정과 호스트 이름으로 바꿉니다.
 
 ```bash
 ssh USER@HOST 'mkdir -p ~/boodi-buddy/models'
@@ -273,11 +304,10 @@ cd ~/boodi-buddy
 ./web/run.sh start
 ```
 
-Jetson의 브라우저에서 [로컬 대시보드](http://127.0.0.1:5000/)를 열어 웹 계정을 만듭니다. `jetson/.env`에서 다음 키를 찾아 값을 수정합니다. `JETSON_MQTT_HOST`에는 같은 팀 전용망에 연결된 Pi의 실제 IP를 입력합니다. 아래 예시는 팀 시연 주소입니다.
+Jetson에서 웹 서비스를 시작한 뒤 브라우저로 대시보드(포트 `5000`)를 열고 웹 계정을 만듭니다. `jetson/.env`에서 `JETSON_MQTT_HOST`를 같은 네트워크에 있는 Raspberry Pi의 호스트 이름으로 설정하고 나머지 값을 아래와 같이 맞춥니다.
 
 ```dotenv
 APP_ENV=development
-JETSON_MQTT_HOST=192.168.137.201
 JETSON_BLE_MODE=demo
 JETSON_AI_ENABLED=1
 JETSON_AI_EXTRA_EVENTS=1
@@ -321,7 +351,7 @@ source .venv/bin/activate
 ./jetson/nano.sh status
 ```
 
-**정상 기동 표시** — `LLM 2회 모드`, `Nano BLE 연결됨`, DHT11 온도·습도가 표시되면 [웹 대시보드](http://127.0.0.1:5000/)에 로그인합니다. 조이스틱으로 이동하고 D5로 캐릭터와 메뉴를 선택합니다.
+**정상 기동 표시** — `LLM 2회 모드`, `Nano BLE 연결됨`, DHT11 온도·습도가 표시되면 웹 대시보드(포트 `5000`)에 로그인합니다. 조이스틱으로 이동하고 D5로 캐릭터와 메뉴를 선택합니다.
 
 <details>
 <summary>직접 실행하는 경우 · llama-server 옵션과 Vision 서버 명령</summary>
@@ -331,26 +361,26 @@ source .venv/bin/activate
 **터미널 A · Qwen3**
 
 ```bash
-AI_HOST_IP=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
+AI_HOST=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
 ~/llama.cpp-b13209/build/bin/llama-server \
   -m models/boodi-exp04-epoch4-Q8_0.gguf --alias boodi-exp04 \
-  --jinja -c 4096 -ngl 99 --host "$AI_HOST_IP" --port 8081 \
+  --jinja -c 4096 -ngl 99 --host "$AI_HOST" --port 8081 \
   --chat-template-kwargs '{"enable_thinking":false}'
 ```
 
 **터미널 B · YOLO26n**
 
 ```bash
-AI_HOST_IP=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
-python -m jetson.yolo.vision_server --bind "$AI_HOST_IP" --port 8080 --source 0 --timeout 3
+AI_HOST=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
+python -m jetson.yolo.vision_server --bind "$AI_HOST" --port 8080 --source 0 --timeout 3
 ```
 
 **터미널 C · 상태 확인 후 게임 기동**
 
 ```bash
-AI_HOST_IP=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
-curl -fsS "http://$AI_HOST_IP:8081/v1/models"
-curl -fsS "http://$AI_HOST_IP:8080/health"
+AI_HOST=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
+curl -fsS "http://$AI_HOST:8081/v1/models"
+curl -fsS "http://$AI_HOST:8080/health"
 ./jetson/nano.sh start-pi --calls 2
 ./jetson/nano.sh status
 ```
@@ -387,9 +417,9 @@ curl -fsS "http://$AI_HOST_IP:8080/health"
 팀 내부망을 유지한 채 외부 인터넷 연결을 끊고 밥 주기를 반복합니다. `tegrastats`로 Jetson 사용량을 확인합니다. 아래 `/detect`는 새 사진을 촬영하므로 게임 요청이 끝난 뒤 음식만 비춰서 호출합니다.
 
 ```bash
-AI_HOST_IP=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
-curl -fsS "http://$AI_HOST_IP:8081/v1/models"
-curl -fsS --max-time 10 -X POST "http://$AI_HOST_IP:8080/detect"
+AI_HOST=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
+curl -fsS "http://$AI_HOST:8081/v1/models"
+curl -fsS --max-time 10 -X POST "http://$AI_HOST:8080/detect"
 sqlite3 -readonly jetson/data/development/sqlite/boodi.db \
   "SELECT json_extract(input_json,'$.ai_result.executed_call'),
           json_extract(input_json,'$.ai_result.transport_results'),
